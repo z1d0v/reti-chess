@@ -22,7 +22,7 @@ enum class ChessSetId(
     MODERN(
         id = "modern",
         displayName = "Modern",
-        tagline = "OLED obsidian & champagne gold",
+        tagline = "Obsidian, alabaster & champagne gold",
         pieceStyleName = "Architectural",
     ),
     WASHI(

@@ -22,15 +22,24 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Super-crafted, piece-specific ~680 ms storybook capture fight renderer for **Fable**.
+ * Super-crafted, matchup-reactive ~680 ms storybook capture fight renderer for **Fable**
+ * (6 attacker personalities × 6 defender storybook wards & exits + matchup accents = 36 unique feels).
  *
- * Every chess piece fights with its own unmistakable storybook personality, prop, and particle physics:
+ * Every attacker fights with its own unmistakable storybook prop & particle physics:
  * - [PieceType.PAWN]:   Plucky sprint + carved wooden buckler **Shield-Bash** & woodland leaves.
  * - [PieceType.ROOK]:   High sky-launch shadow drop + **Meteoric Earthquake Stomp** with cracks & cobblestones.
  * - [PieceType.KNIGHT]: Soaring **360° Acrobat Somersault** + spinning **Double-Hoof Kick** & golden horseshoes.
  * - [PieceType.BISHOP]: Glowing star-wand **Magic Spellbeam** dissolving the defender in starry fairy mist.
  * - [PieceType.QUEEN]:  Twin silk-ribbon sweep + **360° Royal Pirouette** & 8-petal prism burst.
  * - [PieceType.KING]:   Stately march + **Golden Scepter Decree Slam** with triple solar rings & floating crowns.
+ *
+ * And every defender braces and tumbles in character:
+ * - [PieceType.PAWN]:   Trembling wooden buckler + comic sweat drops → shield & woodland leaves bounce away.
+ * - [PieceType.ROOK]:   Stone battlement fortress brace → heavy stubborn topple popping loose 3 castle bricks.
+ * - [PieceType.KNIGHT]: Playful hind-hoof rear-up → dizzy 540° pinwheel trailing golden horseshoes.
+ * - [PieceType.BISHOP]: Glowing violet magic bubble shield → bubble POPS into fairy sparkles & floating bubbles.
+ * - [PieceType.QUEEN]:  Twirling coral & gold silk veil → graceful ribbon-spiral float-away.
+ * - [PieceType.KING]:   Sovereign sunburst ward → tiny golden crown hops playfully off in a comic arc!
  */
 object FableFightOverlay {
 
@@ -107,8 +116,7 @@ object FableFightOverlay {
                         cap = StrokeCap.Round,
                     )
                 }
-                val shiver = if (u > 0.65f) sin(u * 55f) * s * 0.035f else 0f
-                drawPiece(defender, set, Offset(toTl.x + shiver, toTl.y), s, rotationDeg = defRot)
+                drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = u)
                 drawPiece(attacker, set, cur, s, rotationDeg = atkRot + dir * 14f, scale = 1.06f, fableExpression = FableExpression.CHARGING)
                 // Raised wooden squire buckler shield in front!
                 drawSquireShield(Offset(cur.x + s * 0.5f + dir * s * 0.34f, cur.y + s * 0.54f), s * 0.24f, dir)
@@ -131,19 +139,8 @@ object FableFightOverlay {
                     center = targetC,
                     style = Stroke(width = s * 0.055f),
                 )
-                // Defender knocked backwards with dazed X-eyes
-                val recoilX = dir * s * (0.14f + 0.42f * u)
-                val recoilY = -sin(u * PI).toFloat() * s * 0.24f
-                drawPiece(
-                    defender,
-                    set,
-                    Offset(toTl.x + recoilX, toTl.y + recoilY),
-                    s,
-                    alpha = (1f - (u - 0.55f).coerceAtLeast(0f) * 1.4f).coerceIn(0f, 1f),
-                    rotationDeg = defRot + dir * (22f + 65f * u),
-                    scale = 0.94f,
-                    fableExpression = FableExpression.DAZED,
-                )
+                // Defender knocked backwards with piece-specific storybook break & dazed expression
+                drawFableDefenderDefeat(u * 0.62f, toTl, attacker, defender, set, s, defRot, dir)
                 // Squire lunging firmly forward behind the buckler
                 val lungeX = -dir * s * 0.10f * (1f - u)
                 drawPiece(attacker, set, Offset(toTl.x + lungeX, toTl.y), s, rotationDeg = atkRot + dir * 10f * (1f - u), scale = 1f + 0.12f * slam, fableExpression = FableExpression.CHARGING)
@@ -166,7 +163,7 @@ object FableFightOverlay {
 
             else -> {
                 val u = ((p - 0.70f) / 0.30f).coerceIn(0f, 1f)
-                drawDefenderTumbleOff(u, toTl, defender, set, s, defRot, dir)
+                drawFableDefenderDefeat(0.62f + u * 0.38f, toTl, attacker, defender, set, s, defRot, dir)
                 val proudHop = sin(u * PI).toFloat()
                 drawPiece(attacker, set, Offset(toTl.x, toTl.y - proudHop * s * 0.12f), s, rotationDeg = atkRot, scale = 1f + 0.09f * proudHop, fableExpression = FableExpression.NORMAL)
             }
@@ -205,8 +202,7 @@ object FableFightOverlay {
                     topLeft = Offset(targetC.x - s * 0.45f * shadowScale, targetC.y + s * 0.22f),
                     size = Size(s * 0.90f * shadowScale, s * 0.26f * shadowScale),
                 )
-                val panicShake = sin(u * 65f) * s * 0.05f * u
-                drawPiece(defender, set, Offset(toTl.x + panicShake, toTl.y), s, rotationDeg = defRot + sin(u * 45f) * 6f)
+                drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = u)
                 drawPiece(attacker, set, Offset(curX, curY), s, rotationDeg = atkRot, scale = 1f + 0.32f * rise, fableExpression = FableExpression.CHARGING)
             }
 
@@ -261,20 +257,9 @@ object FableFightOverlay {
                     }
                 }
 
-                // Defender popping sideways out from under the colossal tower!
-                if (afterImpact < 0.85f) {
-                    val popX = dir * s * (0.18f + 0.65f * afterImpact)
-                    val popY = -sin(afterImpact * PI).toFloat() * s * 0.52f
-                    drawPiece(
-                        defender,
-                        set,
-                        Offset(toTl.x + popX, toTl.y + popY),
-                        s,
-                        alpha = (1f - afterImpact).coerceIn(0f, 1f),
-                        rotationDeg = defRot + dir * (35f + 170f * afterImpact),
-                        scale = 0.90f,
-                        fableExpression = FableExpression.DAZED,
-                    )
+                // Defender popping sideways out from under the colossal tower in character!
+                if (afterImpact < 0.95f) {
+                    drawFableDefenderDefeat(afterImpact, toTl, attacker, defender, set, s, defRot, dir)
                 }
 
                 // Heavy Rook slamming down from above with juicy squash-impact!
@@ -336,7 +321,7 @@ object FableFightOverlay {
                     drawFourPointStar(Offset(tx, ty), s * 0.09f * (1f - k * 0.1f), STAR_GOLD.copy(alpha = a))
                 }
 
-                drawPiece(defender, set, toTl, s, rotationDeg = defRot)
+                drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = u)
                 drawPiece(
                     attacker,
                     set,
@@ -367,19 +352,8 @@ object FableFightOverlay {
                     )
                 }
 
-                // Defender launched flying like a pinwheel!
-                val flyX = dir * s * (0.20f + 0.75f * u)
-                val flyY = -sin(u * PI).toFloat() * s * 0.45f
-                drawPiece(
-                    defender,
-                    set,
-                    Offset(toTl.x + flyX, toTl.y + flyY),
-                    s,
-                    alpha = (1f - u * 0.85f).coerceIn(0f, 1f),
-                    rotationDeg = defRot + dir * (40f + 260f * u),
-                    scale = 0.92f - 0.20f * u,
-                    fableExpression = FableExpression.DAZED,
-                )
+                // Defender breaks guard & flies off in character!
+                drawFableDefenderDefeat(u, toTl, attacker, defender, set, s, defRot, dir)
 
                 // Pony kicking back playfully on the target square!
                 drawPiece(
@@ -451,19 +425,12 @@ object FableFightOverlay {
                 val runeR = s * 0.44f * sin(u * PI).toFloat()
                 drawCircle(MAGIC_VIOLET.copy(alpha = 0.55f * sin(u * PI).toFloat()), runeR, Offset(casterPos.x + s * 0.5f, casterPos.y + s * 0.72f), style = Stroke(s * 0.03f))
 
-                // Defender sparkling & dissolving into dreamy starry mist as beam hits!
+                // Defender braces with its own storybook ward, then pops/dissolves when the spellbeam hits!
                 val dissolve = ((castT - 0.25f) / 0.75f).coerceIn(0f, 1f)
-                if (dissolve < 0.96f) {
-                    drawPiece(
-                        defender,
-                        set,
-                        Offset(toTl.x + sin(castT * 45f) * s * 0.04f, toTl.y - dissolve * s * 0.18f),
-                        s,
-                        alpha = (1f - dissolve).coerceIn(0f, 1f),
-                        rotationDeg = defRot + dissolve * dir * 35f,
-                        scale = 1f - 0.35f * dissolve,
-                        fableExpression = if (castT > 0.2f) FableExpression.DAZED else FableExpression.NORMAL,
-                    )
+                if (dissolve <= 0.02f) {
+                    drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = (u * 1.4f).coerceAtMost(1f))
+                } else if (dissolve < 0.96f) {
+                    drawFableDefenderDefeat(dissolve, toTl, attacker, defender, set, s, defRot, dir, magicDissolve = true)
                 }
 
                 // Draw Wizard & wooden star-wand!
@@ -581,7 +548,7 @@ object FableFightOverlay {
                     }
                     drawPath(ribbon, col.copy(alpha = 0.78f * sin(u * PI).toFloat()), style = Stroke(width = s * 0.06f, cap = StrokeCap.Round))
                 }
-                drawPiece(defender, set, toTl, s, rotationDeg = defRot)
+                drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = u)
                 drawPiece(attacker, set, cur, s, rotationDeg = atkRot + dir * 10f * sin(u * PI).toFloat(), scale = 1.08f, fableExpression = FableExpression.CHARGING)
             }
 
@@ -613,8 +580,8 @@ object FableFightOverlay {
                     )
                 }
 
-                // Defender whisked gently upward & away in sparkles
-                drawDefenderTumbleOff(u, toTl, defender, set, s, defRot, dir)
+                // Defender breaks ward & whisks away in character!
+                drawFableDefenderDefeat(u, toTl, attacker, defender, set, s, defRot, dir)
 
                 // Queen completing a poised 360° royal pirouette!
                 drawPiece(
@@ -661,7 +628,7 @@ object FableFightOverlay {
                     fromTl.x + (toTl.x - dir * s * 0.14f - fromTl.x) * u,
                     fromTl.y + (toTl.y - fromTl.y) * u + strideHop,
                 )
-                drawPiece(defender, set, toTl, s, rotationDeg = defRot)
+                drawFableDefenderBrace(defender, set, toTl, s, defRot, dir, threat = u)
                 // Warm solar aura building behind King
                 drawCircle(STAR_GOLD.copy(alpha = 0.26f * u), s * 0.55f * u, Offset(cur.x + s * 0.5f, cur.y + s * 0.45f))
                 drawPiece(attacker, set, cur, s, rotationDeg = atkRot, scale = 1f + 0.10f * u, fableExpression = FableExpression.CHARGING)
@@ -688,7 +655,7 @@ object FableFightOverlay {
                     )
                 }
 
-                drawDefenderTumbleOff(u, toTl, defender, set, s, defRot, dir)
+                drawFableDefenderDefeat(u, toTl, attacker, defender, set, s, defRot, dir)
 
                 drawPiece(attacker, set, toTl, s, rotationDeg = atkRot + dir * 8f * slam, scale = 1f + 0.13f * slam, fableExpression = FableExpression.CHARGING)
                 // Scepter sweeping firmly down onto the board!
@@ -731,29 +698,317 @@ object FableFightOverlay {
         drawCircle(STAR_GOLD, radius = length * 0.18f, center = tip, style = Stroke(length * 0.06f))
     }
 
-    private fun DrawScope.drawDefenderTumbleOff(
+    // -------------------------------------------------------------------------
+    // Piece-Specific Storybook Defender Braces, Pops & Exits (6 × 6 = 36 Feels)
+    // -------------------------------------------------------------------------
+
+    private fun DrawScope.drawFableDefenderBrace(
+        defender: Piece,
+        set: ChessSetSpec,
+        toTl: Offset,
+        s: Float,
+        defRot: Float,
+        dir: Float,
+        threat: Float,
+    ) {
+        val t = threat.coerceIn(0f, 1f)
+        val c = Offset(toTl.x + s * 0.5f, toTl.y + s * 0.5f)
+        val guardSide = -dir // face toward incoming attacker
+
+        when (defender.type) {
+            PieceType.PAWN -> {
+                // Plucky squire shivers & hoists a tiny wooden buckler shield + comic sweat drops!
+                val shiver = if (t > 0.35f) sin(t * 58f) * s * 0.032f else 0f
+                drawPiece(defender, set, Offset(toTl.x + shiver, toTl.y), s, rotationDeg = defRot + guardSide * 6f * t)
+                if (t > 0.18f) {
+                    val sa = ((t - 0.18f) / 0.30f).coerceIn(0f, 1f)
+                    drawSquireShield(Offset(c.x + guardSide * s * 0.28f + shiver, c.y + s * 0.06f), s * 0.19f * sa, guardSide)
+                    // Cute sky-blue comic sweat droplet flying off brow
+                    drawCircle(SPARK_SKY.copy(alpha = 0.85f * sa), s * 0.042f, Offset(c.x - guardSide * s * 0.26f, c.y - s * (0.30f + 0.12f * t)))
+                }
+            }
+
+            PieceType.ROOK -> {
+                // Castle tower drops into a sturdy battlement crouch with stone shield plates!
+                val brace = sin(t * PI * 0.65).toFloat().coerceIn(0f, 1f)
+                drawPiece(defender, set, Offset(toTl.x, toTl.y + s * 0.04f * brace), s, rotationDeg = defRot, scale = 1f + 0.05f * brace)
+                if (t > 0.20f) {
+                    val a = ((t - 0.20f) / 0.35f).coerceIn(0f, 1f)
+                    for (side in intArrayOf(-1, 1)) {
+                        val bx = c.x + side * s * 0.34f
+                        val by = c.y + s * 0.16f
+                        drawRect(DUST_CREAM.copy(alpha = 0.90f * a), Offset(bx - s * 0.09f, by - s * 0.14f), Size(s * 0.18f, s * 0.24f))
+                        drawRect(WOOD_RIM.copy(alpha = 0.78f * a), Offset(bx - s * 0.09f, by - s * 0.14f), Size(s * 0.18f, s * 0.24f), style = Stroke(2.2f))
+                    }
+                }
+            }
+
+            PieceType.KNIGHT -> {
+                // Pony playfully rears up on hind hooves with tiny golden spark!
+                val rear = sin(t * PI).toFloat()
+                drawPiece(
+                    defender,
+                    set,
+                    Offset(toTl.x, toTl.y - s * 0.10f * rear),
+                    s,
+                    rotationDeg = defRot - guardSide * 18f * rear,
+                    scale = 1f + 0.06f * rear,
+                )
+                if (rear > 0.2f) {
+                    drawFourPointStar(Offset(c.x + guardSide * s * 0.28f, c.y - s * 0.28f), s * 0.10f * rear, STAR_GOLD.copy(alpha = 0.85f * rear))
+                }
+            }
+
+            PieceType.BISHOP -> {
+                // Wizard conjures a shimmering translucent violet & starry magic bubble shield!
+                drawPiece(defender, set, Offset(toTl.x, toTl.y - s * 0.04f * sin(t * PI).toFloat()), s, rotationDeg = defRot)
+                val bubbleA = (t * 1.4f).coerceIn(0f, 1f)
+                val r = s * (0.44f + 0.06f * sin(t * 14f))
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color.Transparent, MAGIC_VIOLET.copy(alpha = 0.24f * bubbleA), SPARK_SKY.copy(alpha = 0.32f * bubbleA)),
+                        center = c,
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = c,
+                )
+                drawCircle(MAGIC_VIOLET.copy(alpha = 0.78f * bubbleA), r, c, style = Stroke(width = s * 0.036f))
+                drawFourPointStar(Offset(c.x + guardSide * r * 0.75f, c.y - r * 0.45f), s * 0.11f * bubbleA, STAR_GOLD.copy(alpha = 0.92f * bubbleA))
+            }
+
+            PieceType.QUEEN -> {
+                // Queen twirls a shimmering coral & gold protective silk halo!
+                drawPiece(defender, set, toTl, s, rotationDeg = defRot + sin(t * 10f) * 6f, scale = 1.04f)
+                val veilA = (t * 1.3f).coerceIn(0f, 1f)
+                val r = s * 0.46f
+                drawArc(
+                    color = STAR_CORAL.copy(alpha = 0.75f * veilA),
+                    startAngle = t * 180f,
+                    sweepAngle = 160f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r, c.y - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = s * 0.042f, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = STAR_GOLD.copy(alpha = 0.80f * veilA),
+                    startAngle = t * 180f + 180f,
+                    sweepAngle = 140f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r * 0.86f, c.y - r * 0.86f),
+                    size = Size(r * 1.72f, r * 1.72f),
+                    style = Stroke(width = s * 0.034f, cap = StrokeCap.Round),
+                )
+            }
+
+            PieceType.KING -> {
+                // King holds sovereign poise behind a warm golden crown-crest sunburst!
+                val a = (t * 1.3f).coerceIn(0f, 1f)
+                drawCircle(STAR_GOLD.copy(alpha = 0.24f * a), s * 0.48f * a, c)
+                drawPiece(defender, set, toTl, s, rotationDeg = defRot, scale = 1.03f)
+                drawCircle(STAR_GOLD.copy(alpha = 0.72f * a), s * 0.44f, c, style = Stroke(width = s * 0.036f))
+            }
+        }
+    }
+
+    private fun DrawScope.drawFableDefenderDefeat(
         u: Float,
         toTl: Offset,
+        attacker: Piece,
         defender: Piece,
         set: ChessSetSpec,
         s: Float,
         defRot: Float,
         dir: Float,
+        magicDissolve: Boolean = false,
     ) {
-        val fade = (1f - u).coerceIn(0f, 1f)
+        val t = u.coerceIn(0f, 1f)
+        val fade = (1f - t).coerceIn(0f, 1f)
         if (fade <= 0.03f) return
-        val flyX = dir * s * (0.28f + 0.72f * u)
-        val flyY = -sin(u * PI).toFloat() * s * 0.46f + s * 0.18f * u * u
+        val originC = Offset(toTl.x + s * 0.5f, toTl.y + s * 0.5f)
+
+        // Piece-specific trajectory & physics!
+        val (flyX, flyY, spinDeg, pieceScale) = when (defender.type) {
+            PieceType.PAWN -> Quad(
+                dir * s * (0.20f + 0.72f * t),
+                -sin(t * PI).toFloat() * s * 0.48f + s * 0.14f * t * t,
+                defRot + dir * (35f + 210f * t),
+                0.90f - 0.28f * t,
+            )
+            PieceType.ROOK -> Quad(
+                // Heavy tower barely slides — stubborn topple!
+                dir * s * (0.12f + 0.44f * t),
+                -sin(t * PI).toFloat() * s * 0.24f + s * 0.18f * t * t,
+                defRot + dir * (18f + 98f * t),
+                0.96f - 0.20f * t,
+            )
+            PieceType.KNIGHT -> Quad(
+                // Dizzy 540° acrobatic pinwheel!
+                dir * s * (0.22f + 0.82f * t),
+                -sin(t * PI).toFloat() * s * 0.62f + s * 0.12f * t * t,
+                defRot + dir * (45f + 495f * t),
+                0.92f - 0.28f * t,
+            )
+            PieceType.BISHOP -> Quad(
+                // Starry fairy mist float-up (especially dreamy on spellbeam!)
+                dir * s * (if (magicDissolve) 0.16f * t else 0.20f + 0.56f * t),
+                -s * (0.20f + 0.42f * t),
+                defRot + dir * (25f + 135f * t),
+                0.94f - 0.42f * t,
+            )
+            PieceType.QUEEN -> Quad(
+                // Graceful twirling ribbon float-away
+                dir * s * (0.22f + 0.68f * t),
+                -sin(t * PI * 0.85).toFloat() * s * 0.50f,
+                defRot + dir * (30f + 320f * t),
+                0.92f - 0.30f * t,
+            )
+            PieceType.KING -> Quad(
+                // Royal tumble as tiny golden crown pops free!
+                dir * s * (0.18f + 0.62f * t),
+                -sin(t * PI).toFloat() * s * 0.36f + s * 0.14f * t * t,
+                defRot + dir * (25f + 155f * t),
+                0.94f - 0.26f * t,
+            )
+        }
+
         drawPiece(
             piece = defender,
             set = set,
             topLeft = Offset(toTl.x + flyX, toTl.y + flyY),
             squareSize = s,
-            alpha = fade * 0.92f,
-            rotationDeg = defRot + dir * (40f + 190f * u),
-            scale = 0.88f - 0.32f * u,
+            alpha = fade * 0.94f,
+            rotationDeg = spinDeg,
+            scale = pieceScale.coerceAtLeast(0.35f),
             fableExpression = FableExpression.DAZED,
         )
+
+        // Piece-specific storybook exit props & bubble/brick/crown pops!
+        when (defender.type) {
+            PieceType.PAWN -> {
+                // Mini wooden buckler bouncing cheerfully off in the opposite arc!
+                val sx = originC.x - dir * s * (0.18f + 0.42f * t)
+                val sy = originC.y - sin(t * PI).toFloat() * s * 0.44f + s * 0.22f * t
+                drawSquireShield(Offset(sx, sy), s * 0.15f * fade.coerceAtLeast(0.35f), -dir)
+            }
+
+            PieceType.ROOK -> {
+                // 3 little wooden castle cobblestones popping loose from the stubborn tower!
+                for (i in 0 until 3) {
+                    val a = (-65.0 + i * 55.0) * PI / 180.0
+                    val bx = originC.x + dir * cos(a).toFloat() * s * (0.20f + 0.45f * t)
+                    val by = originC.y + sin(a).toFloat() * s * (0.24f + 0.38f * t) + s * 0.35f * t * t
+                    drawRect(DUST_CREAM.copy(alpha = fade), Offset(bx - s * 0.06f, by - s * 0.045f), Size(s * 0.12f, s * 0.09f))
+                    drawRect(WOOD_RIM.copy(alpha = 0.72f * fade), Offset(bx - s * 0.06f, by - s * 0.045f), Size(s * 0.12f, s * 0.09f), style = Stroke(1.6f))
+                }
+            }
+
+            PieceType.KNIGHT -> {
+                // Twin spinning golden horseshoes trailing the 540° dizzy pony!
+                for (i in 0 until 2) {
+                    val px = originC.x + flyX * 0.55f - dir * s * (0.12f + i * 0.16f)
+                    val py = originC.y + flyY * 0.65f + (i * 2 - 1) * s * 0.14f
+                    drawArc(
+                        color = STAR_GOLD.copy(alpha = 0.90f * fade),
+                        startAngle = 190f + t * 280f + i * 110f,
+                        sweepAngle = 210f,
+                        useCenter = false,
+                        topLeft = Offset(px - s * 0.075f, py - s * 0.075f),
+                        size = Size(s * 0.15f, s * 0.15f),
+                        style = Stroke(width = s * 0.032f, cap = StrokeCap.Round),
+                    )
+                }
+            }
+
+            PieceType.BISHOP -> {
+                // Magic bubble POPS into a crisp burst of violet & sky-blue fairy bubbles!
+                for (i in 0 until 8) {
+                    val a = (i * 45.0 + t * 50.0) * PI / 180.0
+                    val dist = s * (0.28f + 0.48f * t)
+                    val bp = Offset(originC.x + cos(a).toFloat() * dist, originC.y + sin(a).toFloat() * dist)
+                    if (i % 2 == 0) {
+                        drawCircle(SPARK_SKY.copy(alpha = 0.80f * fade), s * (0.065f * fade + 0.015f), bp, style = Stroke(width = s * 0.022f))
+                    } else {
+                        drawFourPointStar(bp, s * 0.11f * fade, MAGIC_VIOLET.copy(alpha = 0.90f * fade))
+                    }
+                }
+            }
+
+            PieceType.QUEEN -> {
+                // Swirling coral-and-gold silk ribbon spiraling off behind the Queen!
+                val tail = Path().apply {
+                    val qx = originC.x + flyX
+                    val qy = originC.y + flyY
+                    moveTo(qx, qy)
+                    quadraticTo(
+                        originC.x + flyX * 0.45f,
+                        originC.y + flyY * 0.45f + sin(t * 16f) * s * 0.22f,
+                        originC.x - dir * s * 0.12f,
+                        originC.y,
+                    )
+                }
+                drawPath(tail, STAR_CORAL.copy(alpha = 0.80f * fade), style = Stroke(width = s * 0.055f * fade, cap = StrokeCap.Round))
+                drawPath(tail, STAR_GOLD.copy(alpha = 0.88f * fade), style = Stroke(width = s * 0.022f * fade, cap = StrokeCap.Round))
+            }
+
+            PieceType.KING -> {
+                // Tiny golden royal crown hopping playfully off the King's head in a high comic arc!
+                val cx = originC.x + flyX * 0.72f
+                val cy = originC.y + flyY - s * (0.34f + sin(t * PI).toFloat() * 0.42f)
+                rotate(dir * (20f + 140f * t), Offset(cx, cy)) {
+                    val cw = s * 0.16f
+                    val ch = s * 0.11f
+                    val crown = Path().apply {
+                        moveTo(cx - cw, cy + ch * 0.5f)
+                        lineTo(cx - cw, cy - ch * 0.45f)
+                        lineTo(cx - cw * 0.4f, cy)
+                        lineTo(cx, cy - ch * 0.85f)
+                        lineTo(cx + cw * 0.4f, cy)
+                        lineTo(cx + cw, cy - ch * 0.45f)
+                        lineTo(cx + cw, cy + ch * 0.5f)
+                        close()
+                    }
+                    drawPath(crown, STAR_GOLD.copy(alpha = fade), style = Fill)
+                    drawPath(crown, WOOD_RIM.copy(alpha = 0.78f * fade), style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+                }
+            }
+        }
+
+        // Joyful Attacker × Defender Matchup Accents!
+        val atkVal = fableRankValue(attacker.type)
+        val defVal = fableRankValue(defender.type)
+        when {
+            // Giant-Slayer comic confetti pop (e.g. Pawn toppling Queen/Rook/King!)
+            defVal - atkVal >= 2 -> {
+                for (i in 0 until 6) {
+                    val a = (i * 60.0 + t * 90.0) * PI / 180.0
+                    val r = s * (0.22f + 0.58f * t)
+                    val col = when (i % 3) {
+                        0 -> STAR_GOLD
+                        1 -> STAR_CORAL
+                        else -> SPARK_SKY
+                    }
+                    drawFourPointStar(Offset(originC.x + cos(a).toFloat() * r, originC.y + sin(a).toFloat() * r), s * 0.12f * fade, col.copy(alpha = fade))
+                }
+            }
+            // Mirror Match comic "BOING!" double-ring (Knight vs Knight, Bishop vs Bishop, etc.)
+            attacker.type == defender.type -> {
+                drawCircle(STAR_GOLD.copy(alpha = 0.72f * fade), s * (0.22f + 0.46f * t), originC, style = Stroke(width = s * 0.036f * fade))
+                drawCircle(SPARK_SKY.copy(alpha = 0.65f * fade), s * (0.14f + 0.34f * t), originC, style = Stroke(width = s * 0.026f * fade))
+            }
+        }
+    }
+
+    private data class Quad(val x: Float, val y: Float, val rot: Float, val scale: Float)
+
+    private fun fableRankValue(type: PieceType): Int = when (type) {
+        PieceType.PAWN -> 1
+        PieceType.KNIGHT -> 3
+        PieceType.BISHOP -> 3
+        PieceType.ROOK -> 5
+        PieceType.QUEEN -> 9
+        PieceType.KING -> 10
     }
 
     private fun DrawScope.drawJaggedStarburst(center: Offset, outerR: Float, innerR: Float, points: Int, color: Color) {

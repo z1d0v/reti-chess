@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0rc-C5A164.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0rc2-C5A164.svg)](CHANGELOG.md)
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![Kotlin 2.0](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)](build.gradle.kts)
 
@@ -34,11 +34,11 @@ Switch live mid-game from the top of **Settings** — each table styles the app 
 
 | Table | Palette | Piece Craft | Character |
 | --- | --- | --- | --- |
-| **Modern** | OLED `#000000` & champagne gold `#C5A164` | Dual-Facet Architectural Sculpture | Crisp slate tap |
+| **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Dual-Facet Architectural Sculpture | Crisp slate tap |
 | **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | Dry hinoki woodblock |
 | **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | Velvety hardwood knock |
-| **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1,320 ms piece-specific martial-arts duels |
-| **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~680 ms piece-specific storybook fights |
+| **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1,320 ms matchup-reactive martial-arts duels (6×6) |
+| **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~680 ms matchup-reactive storybook fights (6×6) |
 
 ---
 
@@ -86,7 +86,7 @@ Requires **JDK 17** and **Android SDK 36**:
 # Run unit tests (FIDE perft, Kotlin AI, Maia-3 ONNX, commentary, hints, puzzles, tournaments)
 ./gradlew testDebugUnitTest
 
-# Build R8-minified per-ABI release APKs -> app/build/outputs/apk/release/reti-v1.0.0rc-*.apk
+# Build R8-minified per-ABI release APKs -> app/build/outputs/apk/release/reti-v1.0.0rc2-*.apk
 ./gradlew :app:assembleRelease
 ```
 
