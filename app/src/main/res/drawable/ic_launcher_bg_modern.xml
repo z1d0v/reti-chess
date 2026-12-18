@@ -1,8 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#000000" android:pathData="M0,0h108v108h-108z" />
+    <!-- Museum-lit obsidian gallery radial spotlight -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="50"
+                android:centerY="42"
+                android:gradientRadius="68">
+                <item android:color="#24222D" android:offset="0.0" />
+                <item android:color="#111117" android:offset="0.52" />
+                <item android:color="#050507" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle warm champagne-gold gallery spotlight kiss behind the sculpture -->
+    <path android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="50"
+                android:gradientRadius="36">
+                <item android:color="#28C5A164" android:offset="0.0" />
+                <item android:color="#0CC5A164" android:offset="0.58" />
+                <item android:color="#00C5A164" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Architectural champagne-gold hairline halo inside adaptive-icon safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3CC5A164"
+        android:strokeWidth="0.9"
+        android:pathData="M54,20.5 A33.5,33.5 0 1,1 53.99,20.5 Z" />
 </vector>

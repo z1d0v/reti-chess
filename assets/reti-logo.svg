@@ -1,11 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <rect x="0" y="0" width="108" height="108" rx="24" fill="#000000" />
-  <rect x="1" y="1" width="106" height="106" rx="23" fill="none" stroke="#222228" stroke-width="2" />
-  <g transform="translate(21,20) scale(0.66)">
-    <path d="M31,75 L35,52 L25,47 L27,35 L42,22 L48,16 L53,22 L67,27 L73,44 L69,75 Z" fill="#18181F" stroke="#C5A164" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M52,25 L63,52" fill="none" stroke="#DFC28C" stroke-width="2.6" stroke-linecap="round" />
-    <circle cx="40" cy="34" r="2.7" fill="#DFC28C" />
-    <path d="M27,75 L73,75 L78,86 L22,86 Z" fill="#18181F" stroke="#C5A164" stroke-width="3.2" stroke-linejoin="round" />
-    <line x1="30" y1="78.8" x2="70" y2="78.8" stroke="#DFC28C" stroke-width="2.1" stroke-linecap="round" />
+  <defs>
+    <radialGradient id="bgGlow" cx="46%" cy="39%" r="64%">
+      <stop offset="0%" stop-color="#24222D" />
+      <stop offset="52%" stop-color="#111117" />
+      <stop offset="100%" stop-color="#050507" />
+    </radialGradient>
+    <radialGradient id="goldAura" cx="50%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#C5A164" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#C5A164" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#C5A164" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="obsidian" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#414154" />
+      <stop offset="34%" stop-color="#252531" />
+      <stop offset="72%" stop-color="#15151D" />
+      <stop offset="100%" stop-color="#0C0C12" />
+    </linearGradient>
+    <linearGradient id="goldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1DBAC" />
+      <stop offset="52%" stop-color="#CFA968" />
+      <stop offset="100%" stop-color="#9A763B" />
+    </linearGradient>
+    <linearGradient id="goldBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9E793D" />
+      <stop offset="32%" stop-color="#F5E2B8" />
+      <stop offset="68%" stop-color="#D2AC6A" />
+      <stop offset="100%" stop-color="#8F6C33" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="108" height="108" rx="24" fill="url(#bgGlow)" />
+  <circle cx="54" cy="54" r="36" fill="url(#goldAura)" />
+  <circle cx="54" cy="54" r="34" fill="none" stroke="#C5A164" stroke-opacity="0.24" stroke-width="0.9" />
+  <rect x="1" y="1" width="106" height="106" rx="23" fill="none" stroke="#2A2832" stroke-width="1.6" />
+  <g transform="translate(21,21) scale(0.66)">
+    <path d="M50,19.6 L56.4,11.8 L59.4,21.4 Z" fill="#111118" stroke="#A78348" stroke-width="2.0" stroke-linejoin="round" />
+    <path d="M29.8,71 C30.4,57.6 41.2,52 44.6,43.2 Q38.4,46.8 31.8,48 C25.4,48.8 21,45.2 22,39 C23,33 30.2,26.8 38.8,21.4 L43.8,11.4 L50.6,18.2 C65.6,21.6 76.2,36.2 74.6,54.6 C74,61.2 72.6,66.4 70.8,71 Z" fill="url(#obsidian)" stroke="url(#goldStroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M39.4,22 L44.2,13.8 L49.4,19.6 C46.2,26.8 39.2,34.4 24.4,40.6 C25,34.4 31.4,27.6 39.4,22 Z" fill="#FFFFFF" fill-opacity="0.18" />
+    <path d="M45.2,42.6 C52.4,48.2 51.4,60.2 47.4,69.8 L35,69.8 C38.2,59.4 44.4,51.8 45.2,42.6 Z" fill="#050508" fill-opacity="0.44" />
+    <path d="M55,21.8 C67.2,31 69.6,49.4 64.2,68.4" fill="none" stroke="url(#goldStroke)" stroke-width="2.8" stroke-linecap="round" />
+    <path d="M52.4,25.8 C61.8,34.6 63.6,50.6 58.6,68.4" fill="none" stroke="#D9B778" stroke-opacity="0.54" stroke-width="1.45" stroke-linecap="round" />
+    <path d="M35.2,30.6 L38.4,28.4 L41.4,30.4 L38.2,32.2 Z" fill="#F5E1B4" />
+    <path d="M25.2,43.2 L33.4,41.4" fill="none" stroke="#C9A363" stroke-width="1.75" stroke-linecap="round" />
+    <path d="M30,31 L40.8,21.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.40" stroke-width="1.7" stroke-linecap="round" />
+    <path d="M29.2,70.6 L70.8,70.6 L73.2,75.2 L26.8,75.2 Z" fill="url(#obsidian)" stroke="#C5A164" stroke-width="2.0" stroke-linejoin="round" />
+    <path d="M25.1,75.2 L74.9,75.2 L77.5,85.4 L22.5,85.4 Z" fill="url(#obsidian)" stroke="url(#goldStroke)" stroke-width="2.35" stroke-linejoin="round" />
+    <line x1="27" y1="80.4" x2="73" y2="80.4" stroke="url(#goldBar)" stroke-width="2.35" />
   </g>
 </svg>
