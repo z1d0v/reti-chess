@@ -229,7 +229,7 @@ internal class PuzzleController(
         replyJob?.cancel()
         replyJob = scope.launch {
             val paceMs = when (captureStyle) {
-                CaptureAnimationStyle.RONIN_DUEL -> 1_450L
+                CaptureAnimationStyle.RONIN_DUEL -> 1_950L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 820L
                 CaptureAnimationStyle.CALM_FADE -> 440L
             }

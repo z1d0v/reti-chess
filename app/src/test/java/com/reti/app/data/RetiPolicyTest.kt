@@ -185,6 +185,7 @@ class RetiPolicyTest {
         assertEquals(GameEndKind.VICTORY, winVsAi!!.kind)
         assertEquals(Side.WHITE, winVsAi.winnerSide)
         assertEquals(ChessSetId.RONIN, winVsAi.setId)
+        assertTrue(winVsAi.isCheckmate)
 
         val lossVsAi = resolveGameEndAnimation(
             GameOutcome.BLACK_WINS_TIME,
@@ -196,6 +197,7 @@ class RetiPolicyTest {
         assertNotNull(lossVsAi)
         assertEquals(GameEndKind.DEFEAT, lossVsAi!!.kind)
         assertEquals(Side.BLACK, lossVsAi.winnerSide)
+        assertFalse(lossVsAi.isCheckmate)
 
         // Local 2-player checkmate always celebrates the victorious side
         val localWin = resolveGameEndAnimation(
@@ -208,6 +210,7 @@ class RetiPolicyTest {
         assertNotNull(localWin)
         assertEquals(GameEndKind.VICTORY, localWin!!.kind)
         assertEquals(Side.BLACK, localWin.winnerSide)
+        assertTrue(localWin.isCheckmate)
 
         val draw = resolveGameEndAnimation(
             GameOutcome.DRAW_STALEMATE,
@@ -219,6 +222,7 @@ class RetiPolicyTest {
         assertNotNull(draw)
         assertEquals(GameEndKind.DRAW, draw!!.kind)
         assertNull(draw.winnerSide)
+        assertFalse(draw.isCheckmate)
     }
 
     @Test

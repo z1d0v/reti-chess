@@ -45,7 +45,7 @@ enum class CeremonyTier {
     LAST,
 }
 
-/** Visual tone for the 2.8-second themed end-of-game animation. */
+/** Visual tone for the themed end-of-game & cinematic checkmate animation. */
 enum class GameEndKind {
     VICTORY,
     DEFEAT,
@@ -61,6 +61,7 @@ data class GameEndAnimation(
     val subtitle: String,
     val setId: ChessSetId,
     val nonce: Long,
+    val isCheckmate: Boolean = false,
 )
 
 /** Immutable payload driving [com.reti.app.ui.components.TournamentCeremonyOverlay]. */
@@ -230,6 +231,7 @@ fun resolveGameEndAnimation(
         mode == GameMode.VS_COMPUTER && winnerSide != humanSide -> GameEndKind.DEFEAT
         else -> GameEndKind.VICTORY
     }
+    val isCheckmate = outcome == GameOutcome.WHITE_WINS_CHECKMATE || outcome == GameOutcome.BLACK_WINS_CHECKMATE
     return GameEndAnimation(
         kind = kind,
         winnerSide = winnerSide,
@@ -237,5 +239,6 @@ fun resolveGameEndAnimation(
         subtitle = outcome.subtitle(),
         setId = setId,
         nonce = nonce,
+        isCheckmate = isCheckmate,
     )
 }

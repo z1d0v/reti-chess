@@ -35,8 +35,14 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.reti.app.chess.Piece
 import com.reti.app.chess.PieceType
 import com.reti.app.chess.Side
@@ -48,16 +54,33 @@ import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.theme.RetiType
 import com.reti.app.ui.GameEndAnimation
 import com.reti.app.ui.GameEndKind
+import com.reti.app.ui.board.RoninFighterPose
+import com.reti.app.ui.board.RoninFighterRenderer.CRIMSON_SILK
+import com.reti.app.ui.board.RoninFighterRenderer.GOLD_IMPERIAL
+import com.reti.app.ui.board.RoninFighterRenderer.GOLD_LIGHT
+import com.reti.app.ui.board.RoninFighterRenderer.INK_SUMI
+import com.reti.app.ui.board.RoninFighterRenderer.JADE_SILK
+import com.reti.app.ui.board.RoninFighterRenderer.STEEL_BRIGHT
+import com.reti.app.ui.board.RoninFighterRenderer.drawBallisticSparks
+import com.reti.app.ui.board.RoninFighterRenderer.drawCurvedBladeRibbon
+import com.reti.app.ui.board.RoninFighterRenderer.drawDriftingPetals
+import com.reti.app.ui.board.RoninFighterRenderer.drawImpactBurst
+import com.reti.app.ui.board.RoninFighterRenderer.drawMangaSpeedLines
+import com.reti.app.ui.board.RoninFighterRenderer.drawMangaWarrior
+import com.reti.app.ui.board.RoninFighterRenderer.drawSteelGlint
+import com.reti.app.ui.board.RoninFighterRenderer.drawSumiGoldenDragon
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Translucent ~2.8-second theme-specific end-of-game animation sweeping over the finished board.
+ * Theme-specific end-of-game & extended cinematic **Checkmate** overlay sweeping over the finished board.
  *
- * Keeps the final board position softly visible underneath while delivering bespoke Victory,
- * Defeat, and Draw choreography tailored to every one of Reti's five tables.
+ * - **Checkmate (~4.2 s):** Extended dramatic cinema climax with sliding widescreen letterbox bars,
+ *   two-King showdown choreography, and (in **Ronin**) a full manga *Shōbu Ari (勝負あり)* Shogun
+ *   Golden-Dragon impact-frame finale.
+ * - **Timeout / Draw (~2.8 s):** Poised, translucent table-voiced resolution.
  */
 @Composable
 fun GameEndOverlay(
@@ -66,25 +89,29 @@ fun GameEndOverlay(
 ) {
     val set = remember(anim.setId) { ChessSets.of(anim.setId) }
     val type = RetiType.current
+    val textMeasurer = rememberTextMeasurer()
     val progress = remember(anim.nonce) { Animatable(0f) }
+    val durationMs = if (anim.isCheckmate) 4200 else 2800
 
     LaunchedEffect(anim.nonce) {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 2800, easing = LinearEasing),
+            animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
         )
         onDismiss()
     }
 
     val p = progress.value
     val envelope = when {
-        p < 0.12f -> (p / 0.12f).coerceIn(0f, 1f)
-        p > 0.84f -> ((1f - p) / 0.16f).coerceIn(0f, 1f)
+        p < 0.08f -> (p / 0.08f).coerceIn(0f, 1f)
+        p > 0.87f -> ((1f - p) / 0.13f).coerceIn(0f, 1f)
         else -> 1f
     }
-    val bannerAlpha = ((p - 0.18f) / 0.18f).coerceIn(0f, 1f) * envelope
-    val bannerLift = (1f - ((p - 0.18f) / 0.22f).coerceIn(0f, 1f)) * 28f
+    // On dramatic Checkmates, reveal the title banner right after the decisive impact beat!
+    val bannerStart = if (anim.isCheckmate) 0.42f else 0.18f
+    val bannerAlpha = ((p - bannerStart) / 0.14f).coerceIn(0f, 1f) * envelope
+    val bannerLift = (1f - ((p - bannerStart) / 0.18f).coerceIn(0f, 1f)) * 34f
     val displaySide = anim.winnerSide ?: Side.WHITE
 
     Box(
@@ -94,24 +121,37 @@ fun GameEndOverlay(
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        set.bg.copy(alpha = 0.72f),
-                        set.bg.copy(alpha = 0.42f),
+                        set.bg.copy(alpha = if (anim.isCheckmate) 0.84f else 0.72f),
+                        set.bg.copy(alpha = if (anim.isCheckmate) 0.56f else 0.42f),
                     ),
                 ),
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (p >= 0.24f) onDismiss() },
+                onClick = { if (p >= 0.22f) onDismiss() },
             ),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (set.id) {
-                ChessSetId.MODERN -> drawModernEnd(p, anim.kind, displaySide, set)
-                ChessSetId.WASHI -> drawWashiEnd(p, anim.kind, displaySide, set)
-                ChessSetId.WALNUT -> drawWalnutEnd(p, anim.kind, displaySide, set)
-                ChessSetId.RONIN -> drawRoninEnd(p, anim.kind, displaySide, set)
-                ChessSetId.FABLE -> drawFableEnd(p, anim.kind, displaySide, set)
+                ChessSetId.MODERN -> drawModernEnd(p, anim.kind, displaySide, set, anim.isCheckmate)
+                ChessSetId.WASHI -> drawWashiEnd(p, anim.kind, displaySide, set, anim.isCheckmate)
+                ChessSetId.WALNUT -> drawWalnutEnd(p, anim.kind, displaySide, set, anim.isCheckmate)
+                ChessSetId.RONIN -> drawRoninEnd(p, anim.kind, displaySide, set, anim.isCheckmate, textMeasurer)
+                ChessSetId.FABLE -> drawFableEnd(p, anim.kind, displaySide, set, anim.isCheckmate)
+            }
+            // Dramatic cinema letterbox bars framing Checkmate climaxes!
+            if (anim.isCheckmate) {
+                val barSlide = when {
+                    p < 0.14f -> (p / 0.14f).let { u -> 1f - (1f - u) * (1f - u) }
+                    p > 0.88f -> ((1f - p) / 0.12f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+                val barH = size.height * 0.088f * barSlide
+                drawRect(Color(0xFF0A0C0B), Offset.Zero, Size(size.width, barH))
+                drawRect(Color(0xFF0A0C0B), Offset(0f, size.height - barH), Size(size.width, barH))
+                drawLine(set.accent.copy(alpha = 0.55f * barSlide), Offset(0f, barH), Offset(size.width, barH), 2.2f)
+                drawLine(set.accent.copy(alpha = 0.55f * barSlide), Offset(0f, size.height - barH), Offset(size.width, size.height - barH), 2.2f)
             }
         }
 
@@ -159,7 +199,7 @@ fun GameEndOverlay(
 // 1. MODERN — Precision Champagne-Gold Geometric Rays / Fracture / Symmetry
 // =============================================================================
 
-private fun DrawScope.drawModernEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec) {
+private fun DrawScope.drawModernEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec, isCheckmate: Boolean) {
     val cx = size.width * 0.5f
     val cy = size.height * 0.43f
     val unit = minOf(size.width, size.height) * 0.30f
@@ -167,35 +207,51 @@ private fun DrawScope.drawModernEnd(p: Float, kind: GameEndKind, side: Side, set
 
     when (kind) {
         GameEndKind.VICTORY -> {
-            // Aperture flash + precision rotating octagon + golden geometric rays + diamond shards
-            val flash = (1f - (p / 0.24f).coerceIn(0f, 1f))
+            // Dramatic Checkmate architectural eclipse shockwave + counter-rotating astrolabe!
+            val flash = (1f - (p / (if (isCheckmate) 0.34f else 0.24f)).coerceIn(0f, 1f))
             if (flash > 0f) {
-                drawCircle(set.accentBright.copy(alpha = 0.22f * flash), unit * (0.4f + (1f - flash) * 1.15f), Offset(cx, cy))
+                drawCircle(set.accentBright.copy(alpha = (if (isCheckmate) 0.34f else 0.22f) * flash), unit * (0.4f + (1f - flash) * 1.45f), Offset(cx, cy))
             }
-            for (i in 0 until 20) {
-                val a = (i / 20f) * 2f * PI.toFloat() + p * 0.45f
-                val r0 = unit * 0.42f
-                val r1 = unit * (0.85f + 0.48f * ease)
+            for (i in 0 until (if (isCheckmate) 28 else 20)) {
+                val a = (i / (if (isCheckmate) 28f else 20f)) * 2f * PI.toFloat() + p * 0.48f
+                val r0 = unit * 0.38f
+                val r1 = unit * (0.90f + 0.62f * ease)
                 drawLine(
-                    color = set.accent.copy(alpha = (0.18f + 0.16f * (i % 2)) * ease),
+                    color = set.accent.copy(alpha = (0.20f + 0.18f * (i % 2)) * ease),
                     start = Offset(cx + cos(a) * r0, cy + sin(a) * r0),
                     end = Offset(cx + cos(a) * r1, cy + sin(a) * r1),
-                    strokeWidth = if (i % 2 == 0) 2.4f else 1.2f,
+                    strokeWidth = if (i % 2 == 0) 2.6f else 1.2f,
                     cap = StrokeCap.Round,
                 )
             }
-            drawOctagon(Offset(cx, cy), unit * 0.84f * ease, p * 18f, set.accent.copy(alpha = 0.48f * ease), strokeWidth = 1.8f)
-            drawCircle(set.accent.copy(alpha = 0.72f * ease), unit * 0.72f * ease, Offset(cx, cy), style = Stroke(2.8f))
-            drawCircle(set.accentBright.copy(alpha = 0.36f * ease), unit * 0.96f * ease, Offset(cx, cy), style = Stroke(1.4f))
-            for (i in 0 until 12) {
-                val a = i * 0.52f + p * 1.4f
-                val d = unit * (0.52f + 0.55f * p)
+            drawOctagon(Offset(cx, cy), unit * 0.84f * ease, p * 22f, set.accent.copy(alpha = 0.54f * ease), strokeWidth = 2.0f)
+            if (isCheckmate) {
+                drawOctagon(Offset(cx, cy), unit * 1.08f * ease, -p * 16f, set.accentBright.copy(alpha = 0.36f * ease), strokeWidth = 1.4f)
+            }
+            drawCircle(set.accent.copy(alpha = 0.78f * ease), unit * 0.72f * ease, Offset(cx, cy), style = Stroke(3.0f))
+            drawCircle(set.accentBright.copy(alpha = 0.40f * ease), unit * 0.96f * ease, Offset(cx, cy), style = Stroke(1.5f))
+            for (i in 0 until (if (isCheckmate) 18 else 12)) {
+                val a = i * 0.42f + p * 1.5f
+                val d = unit * (0.48f + 0.68f * p)
                 val sx = cx + cos(a) * d
                 val sy = cy + sin(a) * d
-                drawDiamond(Offset(sx, sy), 6f * (1f - p * 0.4f), set.accentBright.copy(alpha = 0.85f * (1f - p * 0.4f)))
+                drawDiamond(Offset(sx, sy), 6.5f * (1f - p * 0.35f), set.accentBright.copy(alpha = 0.88f * (1f - p * 0.35f)))
             }
-            val pieceSz = unit * 1.04f
-            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f, cy - pieceSz * 0.5f - sin(p * PI).toFloat() * 14f), pieceSz)
+            // On Checkmate: toppled enemy King falls softly in shadow beside the ascending victor!
+            if (isCheckmate) {
+                val fall = ((p - 0.12f) / 0.36f).coerceIn(0f, 1f)
+                val fallenSz = unit * 0.76f
+                drawPiece(
+                    Piece(side.opposite(), PieceType.KING),
+                    set,
+                    Offset(cx + unit * (0.30f + 0.18f * fall) - fallenSz * 0.5f, cy + unit * 0.24f - fallenSz * 0.5f),
+                    fallenSz,
+                    alpha = 0.52f * (1f - p * 0.25f),
+                    rotationDeg = 86f * fall,
+                )
+            }
+            val pieceSz = unit * (if (isCheckmate) 1.12f else 1.04f)
+            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f - (if (isCheckmate) unit * 0.12f else 0f), cy - pieceSz * 0.5f - sin(p * PI).toFloat() * 16f), pieceSz)
         }
 
         GameEndKind.DEFEAT -> {
@@ -227,29 +283,33 @@ private fun DrawScope.drawModernEnd(p: Float, kind: GameEndKind, side: Side, set
 // 2. WASHI — Sumi-e Brush Ensō & Vermilion Hanko / Autumn Maple Leaves / Harmony
 // =============================================================================
 
-private fun DrawScope.drawWashiEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec) {
+private fun DrawScope.drawWashiEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec, isCheckmate: Boolean) {
     val cx = size.width * 0.5f
     val cy = size.height * 0.43f
     val unit = minOf(size.width, size.height) * 0.30f
 
     when (kind) {
         GameEndKind.VICTORY -> {
-            val sweep = ((p - 0.04f) / 0.42f).coerceIn(0f, 1f) * 336f
-            val r = unit * 0.84f
-            drawArc(Color(0xFF24211E).copy(alpha = 0.86f), -108f, sweep, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(13f, cap = StrokeCap.Round))
-            drawArc(Color(0xFF24211E).copy(alpha = 0.25f), -102f, sweep * 0.9f, false, Offset(cx - r + 5f, cy - r + 5f), Size((r - 5f) * 2f, (r - 5f) * 2f), style = Stroke(5f, cap = StrokeCap.Round))
+            val sweep = ((p - 0.04f) / (if (isCheckmate) 0.38f else 0.42f)).coerceIn(0f, 1f) * 340f
+            val r = unit * (if (isCheckmate) 0.90f else 0.84f)
+            drawArc(Color(0xFF24211E).copy(alpha = 0.88f), -108f, sweep, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(if (isCheckmate) 16f else 13f, cap = StrokeCap.Round))
+            drawArc(Color(0xFF24211E).copy(alpha = 0.28f), -102f, sweep * 0.9f, false, Offset(cx - r + 5f, cy - r + 5f), Size((r - 5f) * 2f, (r - 5f) * 2f), style = Stroke(5.5f, cap = StrokeCap.Round))
 
             // Drifting antique gold leaf flecks
-            for (i in 0 until 18) {
-                val fx = cx + cos(i * 1.9f + p * 1.6f) * unit * (0.45f + (i % 4) * 0.22f)
-                val fy = cy + sin(i * 2.1f - p * 1.3f) * unit * (0.35f + (i % 3) * 0.24f)
-                rotate(p * 140f + i * 35f, Offset(fx, fy)) {
-                    drawRect(Color(0xFFC29B59).copy(alpha = 0.70f), Offset(fx - 4f, fy - 4f), Size(8f, 8f))
+            for (i in 0 until (if (isCheckmate) 28 else 18)) {
+                val fx = cx + cos(i * 1.9f + p * 1.7f) * unit * (0.45f + (i % 4) * 0.24f)
+                val fy = cy + sin(i * 2.1f - p * 1.4f) * unit * (0.35f + (i % 3) * 0.26f)
+                rotate(p * 160f + i * 35f, Offset(fx, fy)) {
+                    drawRect(Color(0xFFC29B59).copy(alpha = 0.74f), Offset(fx - 4.5f, fy - 4.5f), Size(9f, 9f))
                 }
             }
-
-            val pieceSz = unit * 1.02f
-            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f, cy - pieceSz * 0.5f), pieceSz)
+            if (isCheckmate) {
+                val bow = ((p - 0.16f) / 0.34f).coerceIn(0f, 1f)
+                val fallenSz = unit * 0.74f
+                drawPiece(Piece(side.opposite(), PieceType.KING), set, Offset(cx + unit * 0.42f - fallenSz * 0.5f, cy + unit * 0.20f - fallenSz * 0.5f), fallenSz, alpha = 0.52f, rotationDeg = 76f * bow)
+            }
+            val pieceSz = unit * (if (isCheckmate) 1.08f else 1.02f)
+            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f - (if (isCheckmate) unit * 0.10f else 0f), cy - pieceSz * 0.5f), pieceSz)
 
             // Crisp vermilion hanko chop seal slamming into the upper-right with calligraphy strokes!
             val sealT = ((p - 0.34f) / 0.16f).coerceIn(0f, 1f)
@@ -301,7 +361,7 @@ private fun DrawScope.drawWashiEnd(p: Float, kind: GameEndKind, side: Side, set:
 // 3. WALNUT — Warm Parlor Hearth Embers / Tipping Staunton King / Facing Knights
 // =============================================================================
 
-private fun DrawScope.drawWalnutEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec) {
+private fun DrawScope.drawWalnutEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec, isCheckmate: Boolean) {
     val cx = size.width * 0.5f
     val cy = size.height * 0.43f
     val unit = minOf(size.width, size.height) * 0.30f
@@ -310,25 +370,44 @@ private fun DrawScope.drawWalnutEnd(p: Float, kind: GameEndKind, side: Side, set
     when (kind) {
         GameEndKind.VICTORY -> {
             drawCircle(
-                Brush.radialGradient(listOf(set.accent.copy(alpha = 0.34f * ease), Color.Transparent), Offset(cx, cy), unit * 1.45f),
-                unit * 1.45f,
+                Brush.radialGradient(listOf(set.accent.copy(alpha = (if (isCheckmate) 0.44f else 0.34f) * ease), Color.Transparent), Offset(cx, cy), unit * 1.55f),
+                unit * 1.55f,
                 Offset(cx, cy),
             )
-            for (i in 0 until 28) {
+            for (i in 0 until (if (isCheckmate) 40 else 28)) {
                 val drift = (p * 1.35f + i * 0.11f) % 1f
-                val ex = cx + sin(i * 2.5f + p * 3.4f) * unit * 1.15f
-                val ey = cy + unit * 0.90f - drift * unit * 2.0f
-                val a = sin(drift * PI).toFloat().coerceIn(0f, 1f) * 0.78f
-                drawCircle(Color(0xFFF3C677).copy(alpha = a), 2.5f + (i % 3) * 1.4f, Offset(ex, ey))
+                val ex = cx + sin(i * 2.5f + p * 3.4f) * unit * 1.25f
+                val ey = cy + unit * 0.92f - drift * unit * 2.1f
+                val a = sin(drift * PI).toFloat().coerceIn(0f, 1f) * 0.82f
+                drawCircle(Color(0xFFF3C677).copy(alpha = a), 2.5f + (i % 3) * 1.5f, Offset(ex, ey))
             }
-            drawCircle(set.accent.copy(alpha = 0.78f * ease), unit * 0.80f * ease, Offset(cx, cy), style = Stroke(3.2f))
-            drawCircle(set.accentBright.copy(alpha = 0.42f * ease), unit * 0.90f * ease, Offset(cx, cy), style = Stroke(1.6f))
+            drawCircle(set.accent.copy(alpha = 0.82f * ease), unit * 0.82f * ease, Offset(cx, cy), style = Stroke(3.4f))
+            drawCircle(set.accentBright.copy(alpha = 0.46f * ease), unit * 0.94f * ease, Offset(cx, cy), style = Stroke(1.8f))
             for (k in 0 until 4) {
                 val ka = k * (PI.toFloat() * 0.5f)
-                drawDiamond(Offset(cx + cos(ka) * unit * 0.85f * ease, cy + sin(ka) * unit * 0.85f * ease), 5.5f * ease, set.accentBright.copy(alpha = 0.9f))
+                drawDiamond(Offset(cx + cos(ka) * unit * 0.88f * ease, cy + sin(ka) * unit * 0.88f * ease), 6f * ease, set.accentBright.copy(alpha = 0.92f))
             }
-            val pieceSz = unit * 1.06f
-            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f, cy - pieceSz * 0.5f), pieceSz)
+            // Classic OTB Staunton Checkmate: enemy King dramatically tips onto the parlor walnut!
+            if (isCheckmate) {
+                val tableY = cy + unit * 0.48f
+                drawLine(set.accentHairline, Offset(cx - unit * 1.2f, tableY), Offset(cx + unit * 1.2f, tableY), 3f)
+                val roll = ((p - 0.12f) / 0.36f).coerceIn(0f, 1f)
+                val fallenSz = unit * 0.78f
+                drawPiece(
+                    Piece(side.opposite(), PieceType.KING),
+                    set,
+                    Offset(cx + unit * (0.28f + 0.22f * roll) - fallenSz * 0.5f, tableY - fallenSz * 0.82f),
+                    fallenSz,
+                    alpha = 0.78f,
+                    rotationDeg = 88f * roll,
+                )
+                if (roll > 0.72f) {
+                    val puff = ((roll - 0.72f) / 0.28f).coerceIn(0f, 1f)
+                    drawCircle(Color(0xFFE6C896).copy(alpha = 0.32f * (1f - puff)), 12f + puff * 28f, Offset(cx + unit * 0.62f, tableY - 6f - puff * 10f))
+                }
+            }
+            val pieceSz = unit * (if (isCheckmate) 1.10f else 1.06f)
+            drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f - (if (isCheckmate) unit * 0.14f else 0f), cy - pieceSz * 0.5f), pieceSz)
         }
 
         GameEndKind.DEFEAT -> {
@@ -365,7 +444,7 @@ private fun DrawScope.drawWalnutEnd(p: Float, kind: GameEndKind, side: Side, set
 // 4. FABLE — Sunlit Storybook Confetti / Dizzy King / Rainbow Friends Draw
 // =============================================================================
 
-private fun DrawScope.drawFableEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec) {
+private fun DrawScope.drawFableEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec, isCheckmate: Boolean) {
     val cx = size.width * 0.5f
     val cy = size.height * 0.43f
     val unit = minOf(size.width, size.height) * 0.30f
@@ -373,18 +452,34 @@ private fun DrawScope.drawFableEnd(p: Float, kind: GameEndKind, side: Side, set:
     when (kind) {
         GameEndKind.VICTORY -> {
             val cols = listOf(Color(0xFFE59B38), Color(0xFF83B27A), Color(0xFFE05A52), Color(0xFFF3C969), Color(0xFF5D8BD4))
-            for (i in 0 until 30) {
-                val a = i * 2.39996f
-                val d = unit * (0.34f + (i % 5) * 0.24f) * (p * 1.6f).coerceAtMost(1.1f)
-                val sx = cx + cos(a + p * 0.9f) * d
-                val sy = cy + sin(a + p * 0.9f) * d + p * p * unit * 0.30f
-                drawStar8(Offset(sx, sy), 7f + (i % 3) * 3f, cols[i % cols.size].copy(alpha = 0.9f))
+            if (isCheckmate) {
+                // Grand storybook checkmate rainbow fanfare arch!
+                val sweep = ((p / 0.34f).coerceIn(0f, 1f)) * 180f
+                for ((idx, col) in cols.take(4).withIndex()) {
+                    val r = unit * (1.24f - idx * 0.08f)
+                    drawArc(col.copy(alpha = 0.55f), 180f, sweep, false, Offset(cx - r, cy - r + unit * 0.25f), Size(r * 2f, r * 2f), style = Stroke(8f, cap = StrokeCap.Round))
+                }
             }
-            val hop = abs(sin(p * PI * 4.0)).toFloat() * unit * 0.28f
-            val pieceSz = unit * 1.06f
+            for (i in 0 until (if (isCheckmate) 44 else 30)) {
+                val a = i * 2.39996f
+                val d = unit * (0.34f + (i % 5) * 0.26f) * (p * 1.7f).coerceAtMost(1.18f)
+                val sx = cx + cos(a + p * 1.0f) * d
+                val sy = cy + sin(a + p * 1.0f) * d + p * p * unit * 0.32f
+                drawStar8(Offset(sx, sy), 7.5f + (i % 3) * 3.2f, cols[i % cols.size].copy(alpha = 0.92f))
+            }
+            if (isCheckmate) {
+                // Defeated King tumbling playfully off to the right with dizzy stars!
+                val tum = ((p - 0.10f) / 0.45f).coerceIn(0f, 1f)
+                if (tum < 0.95f) {
+                    val fSz = unit * 0.80f
+                    drawPiece(Piece(side.opposite(), PieceType.KING), set, Offset(cx + unit * (0.32f + 0.55f * tum) - fSz * 0.5f, cy - sin(tum * PI).toFloat() * unit * 0.38f - fSz * 0.4f), fSz, alpha = (1f - tum).coerceIn(0f, 1f), rotationDeg = 180f * tum, fableExpression = FableExpression.DAZED)
+                }
+            }
+            val hop = abs(sin(p * PI * (if (isCheckmate) 5.0 else 4.0))).toFloat() * unit * 0.28f
+            val pieceSz = unit * (if (isCheckmate) 1.12f else 1.06f)
             drawPiece(Piece(side, PieceType.KING), set, Offset(cx - pieceSz * 0.5f, cy - pieceSz * 0.45f - hop), pieceSz, rotationDeg = sin(p * PI * 4.0).toFloat() * 8f, fableExpression = FableExpression.NORMAL)
             // Cheerful bouncing storybook crown glint overhead
-            drawStar8(Offset(cx, cy - pieceSz * 0.62f - hop * 1.18f), 14f, Color(0xFFF3C969).copy(alpha = 0.94f))
+            drawStar8(Offset(cx, cy - pieceSz * 0.62f - hop * 1.18f), 15f, Color(0xFFF3C969).copy(alpha = 0.96f))
         }
 
         GameEndKind.DEFEAT -> {
@@ -420,14 +515,27 @@ private fun DrawScope.drawFableEnd(p: Float, kind: GameEndKind, side: Side, set:
 }
 
 // =============================================================================
-// 5. RONIN — Samurai Katana Cross-Slash & Sakura Storm / Wind Dusk / Crossed Blades
+// 5. RONIN — Full Manga Checkmate Climax (勝負あり!) / Katana Cross-Slash / Crossed Blades
 // =============================================================================
 
-private fun DrawScope.drawRoninEnd(p: Float, kind: GameEndKind, side: Side, set: ChessSetSpec) {
+private fun DrawScope.drawRoninEnd(
+    p: Float,
+    kind: GameEndKind,
+    side: Side,
+    set: ChessSetSpec,
+    isCheckmate: Boolean,
+    textMeasurer: TextMeasurer,
+) {
     val cx = size.width * 0.5f
     val cy = size.height * 0.43f
     val unit = minOf(size.width, size.height) * 0.30f
-    val gold = Color(0xFFD9AE54)
+    val gold = GOLD_IMPERIAL
+
+    // FULL DRAMATIC MANGA CHECKMATE CLIMAX (4.2 seconds!)
+    if (isCheckmate && kind != GameEndKind.DRAW) {
+        drawRoninCheckmateClimax(p, kind, side, textMeasurer)
+        return
+    }
 
     when (kind) {
         GameEndKind.VICTORY -> {
@@ -520,6 +628,198 @@ private fun DrawScope.drawRoninEnd(p: Float, kind: GameEndKind, side: Side, set:
                 }
             }
             drawBalancedPair(cx, cy, unit, PieceType.KING, set)
+        }
+    }
+}
+
+/**
+ * Full-screen 4.2-second **Manga Checkmate Climax (勝負あり!)** for **Ronin**:
+ * - Act 1 (`0.00..0.34`): Rising crimson sun + roaring **Golden Sumi-e Ink Dragon** surging across
+ *   the dojo behind the victorious Shogun as radial speed lines converge!
+ * - Act 2 (`0.34..0.41`): **Stark B&W Manga Impact Frame (黒白反転)** — bone-white flash, solid black
+ *   Shogun silhouettes, 64 explosive radial focus lines, and colossal crimson cross-slash!
+ * - Act 3 (`0.41..1.00`): Defeated Shogun takes a dignified knee planting the great *Odachi* upright
+ *   as 54 cherry-blossom petals storm across the giant crimson moon & vermilion **勝負** seal slams!
+ */
+private fun DrawScope.drawRoninCheckmateClimax(
+    p: Float,
+    kind: GameEndKind,
+    winnerSide: Side,
+    textMeasurer: TextMeasurer,
+) {
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.5f
+    val groundY = h * 0.58f
+    val fighterH = minOf(w, h) * 0.44f
+    val isVictory = kind == GameEndKind.VICTORY
+
+    val winCloth = if (winnerSide == Side.WHITE) Color(0xFFF7F1E2) else Color(0xFF1F2631)
+    val winShade = if (winnerSide == Side.WHITE) Color(0xFFD9CDBA) else Color(0xFF12171E)
+    val winSash = if (winnerSide == Side.WHITE) CRIMSON_SILK else JADE_SILK
+    val loseCloth = if (winnerSide == Side.WHITE) Color(0xFF1F2631) else Color(0xFFF7F1E2)
+    val loseShade = if (winnerSide == Side.WHITE) Color(0xFF12171E) else Color(0xFFD9CDBA)
+    val loseSash = if (winnerSide == Side.WHITE) JADE_SILK else CRIMSON_SILK
+
+    // ACT 2: STARK B&W MANGA IMPACT INVERSION FRAME (p = 0.34 .. 0.41)!
+    if (p in 0.34f..0.41f) {
+        val u = (p - 0.34f) / 0.07f
+        drawRect(Color(0xFFFFFDF7), Offset.Zero, Size(w, h))
+        drawMangaSpeedLines(Offset(cx, groundY - fighterH * 0.48f), 0f, 0f, w, h, 64, fighterH * 0.32f, INK_SUMI, 0.95f, seed = 1921)
+        drawMangaWarrior(
+            RoninFighterPose(Offset(cx + w * 0.16f, groundY), -1f, -0.42f, 0.54f, -1.6f, 1.2f, -2.0f, cloakBillow = 1.6f, silhouetteOnly = true),
+            PieceType.KING, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, fighterH, 1f,
+        )
+        drawMangaWarrior(
+            RoninFighterPose(Offset(cx - w * 0.08f, groundY), 1f, 0.46f, 0.44f, 0.72f, 1.3f, 0.55f, cloakBillow = 1.8f, silhouetteOnly = true),
+            PieceType.KING, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, fighterH, 1f,
+        )
+        // Colossal crimson & black cross-screen decisive cleave!
+        val sy = groundY - fighterH * 0.50f
+        drawLine(INK_SUMI, Offset(0f, sy + fighterH * 0.46f), Offset(w, sy - fighterH * 0.46f), strokeWidth = fighterH * (0.28f - 0.06f * u), cap = StrokeCap.Round)
+        drawLine(CRIMSON_SILK, Offset(0f, sy + fighterH * 0.46f), Offset(w, sy - fighterH * 0.46f), strokeWidth = fighterH * 0.16f, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(0f, sy + fighterH * 0.46f), Offset(w, sy - fighterH * 0.46f), strokeWidth = fighterH * 0.065f, cap = StrokeCap.Round)
+        return
+    }
+
+    // Camera shake immediately following the Impact Frame!
+    val shake = if (p in 0.41f..0.56f) {
+        val su = (p - 0.41f) / 0.15f
+        val mag = w * 0.020f * (1f - su)
+        Offset(sin(p * 320f) * mag, cos(p * 270f) * mag * 0.7f)
+    } else {
+        Offset.Zero
+    }
+
+    // Giant rising imperial crimson moon + atmospheric eclipse glow!
+    val moonGrowth = (p / 0.34f).coerceIn(0f, 1f)
+    val moonR = minOf(w, h) * (0.26f + 0.08f * moonGrowth)
+    val moonC = Offset(cx + shake.x, groundY - fighterH * 0.58f + shake.y)
+    drawCircle(
+        Brush.radialGradient(
+            listOf(
+                (if (isVictory) CRIMSON_SILK else Color(0xFF424B54)).copy(alpha = 0.42f * moonGrowth),
+                (if (isVictory) GOLD_IMPERIAL else Color(0xFF1F272E)).copy(alpha = 0.16f * moonGrowth),
+                Color.Transparent,
+            ),
+            center = moonC,
+            radius = moonR * 1.95f,
+        ),
+        moonR * 1.95f,
+        moonC,
+    )
+    drawCircle((if (isVictory) CRIMSON_SILK else Color(0xFF564B48)).copy(alpha = 0.28f * moonGrowth), moonR, moonC)
+    drawCircle(GOLD_IMPERIAL.copy(alpha = 0.52f * moonGrowth), moonR * 1.06f, moonC, style = Stroke(3.2f))
+
+    // Calligraphic courtyard horizon & ground contact shadows
+    drawLine(INK_SUMI.copy(alpha = 0.75f), Offset(0f, groundY + shake.y), Offset(w, groundY + shake.y), 3.6f)
+
+    if (p < 0.34f) {
+        // ACT 1: Shogun Golden-Dragon Draw & Charging Showdown!
+        val u = (p / 0.34f).coerceIn(0f, 1f)
+        val ease = 1f - (1f - u) * (1f - u)
+        drawMangaSpeedLines(moonC, 0f, 0f, w, h, 44, fighterH * 0.48f, INK_SUMI, 0.28f * u, seed = 404)
+
+        val atkX = cx - w * (0.34f - 0.24f * ease)
+        val defX = cx + w * (0.28f - 0.06f * ease)
+        drawOval(INK_SUMI.copy(alpha = 0.24f), Offset(atkX - fighterH * 0.30f, groundY - 12f), Size(fighterH * 0.60f, 24f))
+        drawOval(INK_SUMI.copy(alpha = 0.22f), Offset(defX - fighterH * 0.30f, groundY - 12f), Size(fighterH * 0.60f, 24f))
+
+        // Roaring Golden Ink Dragon coiling behind the charging Shogun!
+        if (u > 0.25f) {
+            val du = (u - 0.25f) / 0.75f
+            drawSumiGoldenDragon(
+                start = Offset(atkX - fighterH * 0.42f, groundY - fighterH * 0.48f),
+                end = Offset(atkX + fighterH * (0.20f + 0.85f * du), groundY - fighterH * 0.56f),
+                amplitude = fighterH * 0.22f,
+                accent = GOLD_IMPERIAL,
+                alpha = du * 0.90f,
+                phase = u * 6f,
+            )
+        }
+        drawMangaWarrior(
+            RoninFighterPose(Offset(defX, groundY), -1f, 0.08f, 0.28f, -1.25f, 0.65f, -1.58f, cloakBillow = 1.3f, sashPhase = u * 8f, expressionIntensity = 0.85f),
+            PieceType.KING, loseCloth, loseShade, GOLD_IMPERIAL, loseSash, fighterH, 1f,
+        )
+        drawMangaWarrior(
+            RoninFighterPose(Offset(atkX, groundY), 1f, 0.36f * ease, 0.36f, -2.1f + 2.4f * ease, 1.15f, -2.65f + 2.75f * ease, cloakBillow = 1.6f, sashPhase = u * 10f, expressionIntensity = 1f),
+            PieceType.KING, winCloth, winShade, GOLD_IMPERIAL, winSash, fighterH, 1f,
+        )
+        if (u > 0.55f) {
+            val g = sin(((u - 0.55f) / 0.45f) * PI).toFloat()
+            drawSteelGlint(Offset(cx, groundY - fighterH * 0.54f), fighterH * 0.48f * g, g, GOLD_LIGHT)
+        }
+    } else {
+        // ACT 3: AFTERMATH — Fallen Shogun Kneeling Beside Upright Odachi & 54-Petal Sakura Storm!
+        val u = ((p - 0.41f) / 0.59f).coerceIn(0f, 1f)
+        val postBlast = (u / 0.35f).coerceIn(0f, 1f)
+        val fadeBlast = (1f - postBlast).coerceIn(0f, 1f)
+        val kneel = (u / 0.30f).coerceIn(0f, 1f)
+
+        val atkX = cx - w * 0.16f + shake.x
+        val defX = cx + w * (0.20f + 0.04f * kneel) + shake.x
+        drawOval(INK_SUMI.copy(alpha = 0.24f), Offset(atkX - fighterH * 0.30f, groundY + shake.y - 12f), Size(fighterH * 0.60f, 24f))
+        drawOval(INK_SUMI.copy(alpha = 0.22f), Offset(defX - fighterH * 0.30f, groundY + shake.y - 12f), Size(fighterH * 0.60f, 24f))
+
+        // Lingering Golden Dragon & twin diagonal cross-slash fading majestically!
+        if (fadeBlast > 0.02f) {
+            drawSumiGoldenDragon(
+                Offset(atkX - fighterH * 0.30f, groundY - fighterH * 0.46f),
+                Offset(w * 0.92f, groundY - fighterH * 0.58f),
+                amplitude = fighterH * 0.26f,
+                accent = GOLD_IMPERIAL,
+                alpha = fadeBlast * 0.92f,
+                phase = 6f + u * 8f,
+            )
+            drawCurvedBladeRibbon(moonC, fighterH * 0.95f, -2.55f, 3.85f, CRIMSON_SILK, STEEL_BRIGHT, fadeBlast * 0.90f, fighterH * 0.14f)
+            drawImpactBurst(Offset(defX, groundY - fighterH * 0.50f), postBlast, GOLD_IMPERIAL, fighterH * 1.15f)
+            drawBallisticSparks(Offset(defX, groundY - fighterH * 0.50f), postBlast, 56, fighterH * 1.20f, seed = 2026, accentTint = GOLD_IMPERIAL)
+        }
+
+        // Defeated Shogun drops onto one dignified knee planting the colossal Odachi blade upright!
+        drawMangaWarrior(
+            RoninFighterPose(
+                Offset(defX, groundY + shake.y), -1f,
+                torsoLean = 0.22f * kneel, crouch = 0.42f + 0.46f * kneel,
+                frontArmAngle = 0.72f, backArmAngle = 1.0f, weaponAngle = 1.55f,
+                cloakBillow = 1.35f, sashPhase = 10f + u * 6f, expressionIntensity = 0.2f,
+            ),
+            PieceType.KING, loseCloth, loseShade, GOLD_IMPERIAL, loseSash, fighterH, 0.92f,
+        )
+
+        // Victorious Shogun stands poised & composed with blade lowered against the giant moon!
+        drawMangaWarrior(
+            RoninFighterPose(
+                Offset(atkX, groundY + shake.y), 1f,
+                torsoLean = 0.08f, crouch = 0.18f,
+                frontArmAngle = 0.48f, backArmAngle = 1.1f, weaponAngle = 0.78f,
+                cloakBillow = 1.55f, sashPhase = 10f + u * 8f, expressionIntensity = 0.90f,
+            ),
+            PieceType.KING, winCloth, winShade, GOLD_IMPERIAL, winSash, fighterH, 1f,
+        )
+
+        // Sweeping 54-petal cherry-blossom tempest across the entire screen!
+        drawDriftingPetals(Offset(cx - w * 0.25f, groundY - fighterH * 0.55f), u * 0.9f, 1f, 30, fighterH * 1.65f)
+        drawDriftingPetals(Offset(cx + w * 0.10f, groundY - fighterH * 0.25f), (u * 0.85f + 0.15f).coerceAtMost(1f), 1f, 24, fighterH * 1.45f)
+
+        // Bold vermilion calligraphy hanko seal ("勝負" — Match Decided!) slamming cleanly!
+        val sealT = ((p - 0.48f) / 0.12f).coerceIn(0f, 1f)
+        if (sealT > 0f) {
+            val sc = 1.65f - 0.65f * sealT
+            val sz = fighterH * 0.34f * sc
+            val sx = cx + fighterH * 0.64f - sz * 0.5f
+            val sy = moonC.y - fighterH * 0.52f - sz * 0.5f
+            drawRoundRect(CRIMSON_SILK.copy(alpha = 0.95f * sealT), Offset(sx, sy), Size(sz, sz), CornerRadius(8f, 8f))
+            drawRoundRect(Color(0xFFFFF7E8).copy(alpha = 0.90f * sealT), Offset(sx + 5f, sy + 5f), Size(sz - 10f, sz - 10f), CornerRadius(5f, 5f), style = Stroke(2.4f))
+            val stampText = textMeasurer.measure(
+                "勝負",
+                style = TextStyle(
+                    color = Color(0xFFFFF7E8).copy(alpha = 0.96f * sealT),
+                    fontSize = (sz * 0.34f / density).coerceIn(12f, 26f).sp,
+                    fontWeight = FontWeight.Black,
+                ),
+            )
+            drawText(stampText, topLeft = Offset(sx + (sz - stampText.size.width) * 0.5f, sy + (sz - stampText.size.height) * 0.5f))
         }
     }
 }

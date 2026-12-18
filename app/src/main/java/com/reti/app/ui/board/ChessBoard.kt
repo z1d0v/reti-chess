@@ -138,7 +138,7 @@ fun ChessBoard(
 
     var activeDrag by remember { mutableStateOf<ActiveDrag?>(null) }
 
-    // Drive move glide, Fable comic scuffle (580 ms), or Ronin martial-arts duel (1,250 ms)
+    // Drive move glide, Fable comic scuffle (680 ms), or cinematic Ronin manga duel (1,850 ms)
     val animProgress = remember { Animatable(1f) }
     val captureStyle = if (moveAnim != null && moveAnim.capturedPiece != null) {
         chessSet.id.captureStyle
@@ -152,7 +152,7 @@ fun ChessBoard(
             animProgress.snapTo(0f)
             val duration = when (captureStyle) {
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 680
-                CaptureAnimationStyle.RONIN_DUEL -> 1320
+                CaptureAnimationStyle.RONIN_DUEL -> 1850
                 CaptureAnimationStyle.CALM_FADE -> chessSet.slideDurationMs
             }
             val easing = if (hasCaptureFight) LinearEasing else FastOutSlowInEasing
@@ -342,15 +342,81 @@ fun ChessBoard(
                 }
                 val draggedFromSq = activeDrag?.fromSquare ?: Squares.NONE
 
+                // Cinematic spectator reactions: during Ronin & Fable fights, nearby pieces physically
+                // step back to clear the arena, lean inward to watch, and flinch on the Impact Frame!
+                val spectatorEnv = if (animRunning && hasCaptureFight) {
+                    val p = animProgress.value
+                    when (captureStyle) {
+                        CaptureAnimationStyle.RONIN_DUEL -> when {
+                            p < 0.16f -> (p / 0.16f).let { u -> u * u * (3f - 2f * u) }
+                            p > 0.84f -> ((1f - p) / 0.16f).let { u -> u * u * (3f - 2f * u) }
+                            else -> 1f
+                        }
+                        CaptureAnimationStyle.FABLE_SCUFFLE -> kotlin.math.sin(p * kotlin.math.PI).toFloat()
+                        CaptureAnimationStyle.CALM_FADE -> 0f
+                    }
+                } else {
+                    0f
+                }
+                val impactFlinch = if (animRunning && captureStyle == CaptureAnimationStyle.RONIN_DUEL) {
+                    val p = animProgress.value
+                    if (p in 0.585f..0.72f) kotlin.math.sin(((p - 0.585f) / 0.135f) * kotlin.math.PI).toFloat() else 0f
+                } else if (animRunning && captureStyle == CaptureAnimationStyle.FABLE_SCUFFLE) {
+                    val p = animProgress.value
+                    if (p in 0.42f..0.64f) kotlin.math.sin(((p - 0.42f) / 0.22f) * kotlin.math.PI).toFloat() else 0f
+                } else {
+                    0f
+                }
+                val fightToSq = if (animRunning && hasCaptureFight) moveAnim!!.move.to else Squares.NONE
+                val fightToCenter = if (fightToSq != Squares.NONE) {
+                    val tl = squareToTopLeft(fightToSq)
+                    Offset(tl.x + squarePx * 0.5f, tl.y + squarePx * 0.5f)
+                } else {
+                    Offset.Zero
+                }
+
                 for (sq in 0..63) {
                     if (sq == draggedFromSq || sq == hiddenDestSq || sq == hiddenCastleRookSq) continue
                     val piece = state.pieceAt(sq) ?: continue
+                    val baseTl = squareToTopLeft(sq)
+                    var drawTl = baseTl
+                    var extraRot = 0f
+
+                    if (spectatorEnv > 0.01f && fightToSq != Squares.NONE) {
+                        val df = kotlin.math.abs(Squares.fileOf(sq) - Squares.fileOf(fightToSq))
+                        val dr = kotlin.math.abs(Squares.rankOf(sq) - Squares.rankOf(fightToSq))
+                        val cheb = maxOf(df, dr)
+                        val myC = Offset(baseTl.x + squarePx * 0.5f, baseTl.y + squarePx * 0.5f)
+                        val vx = myC.x - fightToCenter.x
+                        val vy = myC.y - fightToCenter.y
+                        val distPx = hypot(vx.toDouble(), vy.toDouble()).toFloat().coerceAtLeast(1f)
+                        val ux = vx / distPx
+                        val uy = vy / distPx
+                        val isRonin = captureStyle == CaptureAnimationStyle.RONIN_DUEL
+
+                        val pushFrac = when {
+                            cheb == 1 -> if (isRonin) 0.26f else 0.16f
+                            cheb == 2 -> if (isRonin) 0.14f else 0.07f
+                            isRonin -> 0.045f // Outer ranks also step subtly on full-board Ronin manga duel!
+                            else -> 0f
+                        }
+                        if (pushFrac > 0f) {
+                            val stepDist = squarePx * (pushFrac * spectatorEnv + 0.075f * impactFlinch * (if (cheb <= 2) 1f else 0.6f))
+                            val hopY = -squarePx * 0.085f * impactFlinch * (if (cheb <= 2) 1f else 0.55f)
+                            drawTl = Offset(baseTl.x + ux * stepDist, baseTl.y + uy * stepDist + hopY)
+                            // Lean/tilt subtly inward facing the fight to watch!
+                            val towardX = if (vx > 1f) -1f else if (vx < -1f) 1f else 0f
+                            val maxTilt = if (cheb <= 2) 10f else 5.5f
+                            extraRot = towardX * maxTilt * spectatorEnv - towardX * 4.5f * impactFlinch
+                        }
+                    }
+
                     drawPiece(
                         piece = piece,
                         set = chessSet,
-                        topLeft = squareToTopLeft(sq),
+                        topLeft = drawTl,
                         squareSize = squarePx,
-                        rotationDeg = pieceRotation(piece.side),
+                        rotationDeg = pieceRotation(piece.side) + extraRot,
                     )
                 }
 
@@ -390,6 +456,7 @@ fun ChessBoard(
                                 squareSize = squarePx,
                                 attackerRotationBase = pieceRotation(activeAnim.movedPiece.side),
                                 defenderRotationBase = pieceRotation(captured.side),
+                                textMeasurer = textMeasurer,
                             )
                         }
 

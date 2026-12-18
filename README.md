@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0rc2-C5A164.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0rc3-C5A164.svg)](CHANGELOG.md)
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![Kotlin 2.0](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)](build.gradle.kts)
 
@@ -37,8 +37,8 @@ Switch live mid-game from the top of **Settings** — each table styles the app 
 | **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Dual-Facet Architectural Sculpture | Crisp slate tap |
 | **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | Dry hinoki woodblock |
 | **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | Velvety hardwood knock |
-| **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1,320 ms matchup-reactive martial-arts duels (6×6) |
-| **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~680 ms matchup-reactive storybook fights (6×6) |
+| **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1.85 s widescreen manga clash duels (6×6) + spectator pieces |
+| **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~0.68 s matchup-reactive storybook fights (6×6) + spectator reactions |
 
 ---
 
@@ -49,7 +49,8 @@ Switch live mid-game from the top of **Settings** — each table styles the app 
   - **Built-in Kotlin Engine (default):** Iterative-deepening Negamax with Alpha-Beta, Quiescence, Transposition Table, MVV-LVA/Killer ordering, tapered PeSTO evaluation, and an ~82-line opening book across 5 tiers (*Sprout ~600 · Casual ~1000 · Club ~1400 · Strong ~1800 · Master ~2200*).
   - **Maia-3 (`5M` FP16 ONNX, optional in Settings):** Bundled offline human-like Chessformer (`10.8 MB`) via ONNX Runtime, matching human play cleanly to your chosen Elo tier.
 - **Local 2-Player (`Pass & Play` & `Tabletop`):** Auto-flipping turns in **Pass & Play**, or lay the phone flat in **Tabletop** where Black's pieces, top clock, material strip, and promotion picker rotate 180° — strict **no undo**.
-- **Local Tournaments & Themed Ceremonies:** Mix 1–6 humans and any number of computer tiers (3–8 players) across **Round Robin**, **Double Round Robin**, and **Knockout** (4 or 8 players, with automatic color-swapped draw tiebreaks), optional clocks, FIDE + Sonneborn-Berger standings, and real background bot-vs-bot games. Every finished match plays a **2.8 s themed end-of-game animation**, and finishing **1st**, **2nd**, **3rd**, or **Last** in a tournament unlocks a **4.4 s finale ceremony** unique to your active table.
+- **Cinematic Manga Duels & Spectator Pieces (`Ronin` & `Fable`):** On every capture in **Ronin**, nearby chessboard pieces physically step back, lean inward to watch, and flinch on impact while a slanted ~1.85 s **widescreen *sumi-e* manga cut-in panel** unfolds across the board — featuring heroic cel-shaded anatomical warriors, **6 × 6 matchup-reactive counter-parries** (e.g., Knight's *Phantom Warhorse* & *naginata* dive shattering Bishop's 12-bead *Emerald Chi Mandala* vs slicing Pawn's bamboo *kasa* hat in two), stark black-and-white **Manga Impact Frames**, and full-panel *ukiyo-e* finishers. **Fable** brings playful 6 × 6 storybook wards, bubble pops, flying bricks, and bouncing crowns.
+- **Local Tournaments, Dramatic Checkmates & Themed Ceremonies:** Mix 1–6 humans and any number of computer tiers (3–8 players) across **Round Robin**, **Double Round Robin**, and **Knockout** (4 or 8 players, with automatic color-swapped draw tiebreaks), optional clocks, FIDE + Sonneborn-Berger standings, and real background bot-vs-bot games. Every **Checkmate** triggers an extended **4.2 s dramatic widescreen climax** unique to your active table (including Ronin's full *Shōbu Ari / 勝負あり* Shogun Golden-Dragon impact-frame finale, Walnut's tipping Staunton King, and Modern's architectural eclipse), timeouts & draws resolve in **2.8 s**, and finishing **1st**, **2nd**, **3rd**, or **Last** in a tournament unlocks a **4.4 s finale ceremony**.
 - **20 Offline Puzzles & Studies:** Curated *Beginner · Intermediate · Advanced · Studies* sets (Morphy's Opera Game, Philidor's Legacy, Saavedra's 1895 underpromotion, Réti's 1921 study, and more) with animated square hints, auto-replies, and persistent solved progress.
 - **Balanced Move Commentary & Opt-In Coaching Hints:** Natural 1–2 sentence chess insights centered below the board (including in Zen mode) with balanced line wrapping and **swipe-left recall** for the previous move. Enable **Settings → Coaching hints** (casual vs Computer only) for an animated corner-bracket focus reticle, curved Knight / light-comet trajectory, and strategic explanation.
 - **Quiet Craft:** Optional OTB clocks (`Untimed`, `3+2`, `5+0`, `10+0`, `15+10`), Zen mode, instant per-ply auto-save, procedural audio & haptics, dynamic per-table home-screen icons, and the interactive **1921 Réti Study** inside *Settings → About*.
@@ -86,7 +87,7 @@ Requires **JDK 17** and **Android SDK 36**:
 # Run unit tests (FIDE perft, Kotlin AI, Maia-3 ONNX, commentary, hints, puzzles, tournaments)
 ./gradlew testDebugUnitTest
 
-# Build R8-minified per-ABI release APKs -> app/build/outputs/apk/release/reti-v1.0.0rc2-*.apk
+# Build R8-minified per-ABI release APKs -> app/build/outputs/apk/release/reti-v1.0.0rc3-*.apk
 ./gradlew :app:assembleRelease
 ```
 

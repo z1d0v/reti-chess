@@ -38,6 +38,7 @@ class SoundEngine(context: Context) {
     private val fableFightIds = HashMap<PieceType, Int>()
     private val roninDuelIds = HashMap<PieceType, Int>()
     private val gameEndWinIds = HashMap<SoundProfile, Int>()
+    private val gameEndCheckmateIds = HashMap<SoundProfile, Int>()
     private val gameEndLossIds = HashMap<SoundProfile, Int>()
     private val gameEndDrawIds = HashMap<SoundProfile, Int>()
     private val ceremonyFirstIds = HashMap<SoundProfile, Int>()
@@ -50,7 +51,7 @@ class SoundEngine(context: Context) {
     private var lowTimeId = 0
 
     init {
-        val dir = File(context.cacheDir, "reti_sfx_v6").apply { mkdirs() }
+        val dir = File(context.cacheDir, "reti_sfx_v7").apply { mkdirs() }
         fun load(name: String, samples: ShortArray): Int {
             val f = File(dir, "$name.wav")
             if (!f.exists() || f.length() < 48L) {
@@ -82,10 +83,11 @@ class SoundEngine(context: Context) {
             roninDuelIds[pt] = load("ronin_duel_$tag", synthRoninDuel(pt))
         }
 
-        // Per-theme game-end & tournament finale cues
+        // Per-theme game-end, dramatic checkmate & tournament finale cues
         for (profile in SoundProfile.entries) {
             val tag = profile.name.lowercase()
             gameEndWinIds[profile] = load("end_${tag}_win", synthGameEndCue(profile, kind = 0))
+            gameEndCheckmateIds[profile] = load("end_${tag}_checkmate", synthCheckmateCue(profile))
             gameEndLossIds[profile] = load("end_${tag}_loss", synthGameEndCue(profile, kind = 1))
             gameEndDrawIds[profile] = load("end_${tag}_draw", synthGameEndCue(profile, kind = 2))
             ceremonyFirstIds[profile] = load("cer_${tag}_first", synthCeremonyFanfare(profile, isChampion = true))
@@ -130,18 +132,20 @@ class SoundEngine(context: Context) {
         enabled: Boolean,
         profile: SoundProfile? = null,
         isDefeat: Boolean = false,
+        isCheckmate: Boolean = false,
     ) {
         if (!enabled) return
         val id = if (profile != null) {
             when {
                 isDraw -> gameEndDrawIds[profile] ?: drawId
                 isDefeat -> gameEndLossIds[profile] ?: drawId
+                isCheckmate -> gameEndCheckmateIds[profile] ?: gameEndWinIds[profile] ?: winId
                 else -> gameEndWinIds[profile] ?: winId
             }
         } else {
             if (isDraw) drawId else winId
         }
-        playId(id, 0.82f)
+        playId(id, if (isCheckmate) 0.92f else 0.82f)
     }
 
     fun playLowTimeTick(enabled: Boolean) {
@@ -305,9 +309,9 @@ class SoundEngine(context: Context) {
         return out
     }
 
-    /** Piece-specific ~1,260 ms martial-arts & samurai weapon acoustics for Ronin. */
+    /** Piece-specific ~1,800 ms cinematic manga duel acoustics for Ronin (synced to 1,850 ms cut-in). */
     private fun synthRoninDuel(type: PieceType): ShortArray {
-        val durSec = 1.26
+        val durSec = 1.80
         val n = (sampleRate * durSec).toInt()
         val out = ShortArray(n)
         val rng = Random(1921 + type.ordinal * 53)
@@ -323,8 +327,8 @@ class SoundEngine(context: Context) {
             val dLen = (lenSec * sampleRate).toInt()
             for (k in 0 until dLen) {
                 val u = k.toDouble() / dLen
-                val env = sin(PI * u) * exp(-u * 1.4) * 0.36
-                val f = fStart + 1800.0 * u
+                val env = sin(PI * u) * exp(-u * 1.4) * 0.40
+                val f = fStart + 1850.0 * u
                 val s = sin(2.0 * PI * f * k / sampleRate) * 0.55 +
                     sin(2.0 * PI * (f * 1.53) * k / sampleRate) * 0.25 +
                     (rng.nextDouble() * 2.0 - 1.0) * 0.30
@@ -337,8 +341,8 @@ class SoundEngine(context: Context) {
             val len = (lenSec * sampleRate).toInt()
             for (k in 0 until len) {
                 val t = k.toDouble() / sampleRate
-                val env = exp(-t * (6.8 / lenSec))
-                val spark = (rng.nextDouble() * 2.0 - 1.0) * exp(-t * 140.0) * 0.50
+                val env = exp(-t * (6.2 / lenSec))
+                val spark = (rng.nextDouble() * 2.0 - 1.0) * exp(-t * 135.0) * 0.52
                 val steel = 0.42 * sin(2.0 * PI * baseFreq * t) +
                     0.34 * sin(2.0 * PI * (baseFreq * 1.49) * t) +
                     0.26 * sin(2.0 * PI * (baseFreq * 2.38) * t) * exp(-t * 14.0) +
@@ -353,7 +357,7 @@ class SoundEngine(context: Context) {
             for (k in 0 until len) {
                 val u = k.toDouble() / len
                 val env = sin(PI * u) * amp
-                val f = (240.0 + 520.0 * sin(PI * u)) * pitchMul
+                val f = (240.0 + 540.0 * sin(PI * u)) * pitchMul
                 val v = sin(2.0 * PI * f * k / sampleRate) * 0.35 + (rng.nextDouble() * 2.0 - 1.0) * 0.65
                 mix(s0 + k, v * env)
             }
@@ -365,64 +369,117 @@ class SoundEngine(context: Context) {
             var ph = 0.0
             for (k in 0 until bLen) {
                 val t = k.toDouble() / sampleRate
-                val freq = fTop * exp(-t * 4.8) + fFloor
+                val freq = fTop * exp(-t * 4.5) + fFloor
                 ph += 2.0 * PI * freq / sampleRate
-                val env = exp(-t * (6.8 / lenSec.coerceAtLeast(0.2)))
+                val env = exp(-t * (5.8 / lenSec.coerceAtLeast(0.2)))
                 mix(b0 + k, (sin(ph) * 0.8 + sin(ph * 1.62) * 0.2) * env * amp)
             }
         }
 
+        // Synced directly to 1,850 ms timeline:
+        //   0.18s panel open & unsheathe -> 0.76s defender clash parry -> 1.12s Manga Impact Frame finisher!
         when (type) {
             PieceType.PAWN -> {
-                // Iaijutsu: silver hilt glint -> blinding dash zip -> quiet click -> delayed razor steel slice!
-                addUnsheathe(0.14, 0.16, 1750.0)
-                addAirSlash(0.36, 0.22, 0.56, 1.45)
-                addSteelParry(0.72, 1820.0, 0.52, 0.14) // crisp saya click
-                addSteelParry(0.84, 1540.0, 0.78, 0.36) // delayed lethal slice!
-                addTaikoOrGong(0.84, 0.36, 118.0, 48.0, 0.72)
+                addUnsheathe(0.16, 0.22, 1750.0)
+                addSteelParry(0.74, 1460.0, 0.62, 0.22)
+                addAirSlash(0.96, 0.24, 0.62, 1.50)
+                addSteelParry(1.12, 1920.0, 0.56, 0.16) // crisp saya click!
+                addSteelParry(1.22, 1580.0, 0.84, 0.46) // delayed lethal slice!
+                addTaikoOrGong(1.14, 0.52, 122.0, 44.0, 0.82)
             }
             PieceType.KNIGHT -> {
-                // Whirling naginata wind -> soaring spear clash -> sweeping crescent halberd cleave!
-                addAirSlash(0.06, 0.18, 0.34, 1.15)
-                addAirSlash(0.28, 0.18, 0.44, 1.25)
-                addSteelParry(0.54, 1280.0, 0.70, 0.24)
-                addAirSlash(0.74, 0.16, 0.48, 0.95)
-                addSteelParry(0.86, 1520.0, 0.74, 0.34)
-                addTaikoOrGong(0.86, 0.34, 132.0, 52.0, 0.74)
+                addAirSlash(0.14, 0.24, 0.38, 1.12)
+                addAirSlash(0.56, 0.22, 0.48, 1.28)
+                addSteelParry(0.76, 1280.0, 0.74, 0.28)
+                addAirSlash(1.00, 0.18, 0.54, 0.96)
+                addSteelParry(1.12, 1540.0, 0.82, 0.48)
+                addTaikoOrGong(1.10, 0.54, 138.0, 48.0, 0.84)
             }
             PieceType.BISHOP -> {
-                // Whirling bo-staff wood whooshes -> crisp roundhouse kick thwack -> resonant jade chi gong!
-                addAirSlash(0.08, 0.16, 0.34, 0.85)
-                addAirSlash(0.30, 0.18, 0.46, 1.30)
-                addTaikoOrGong(0.46, 0.18, 220.0, 95.0, 0.76) // martial kick impact!
-                addAirSlash(0.68, 0.14, 0.40, 0.90)
-                addTaikoOrGong(0.82, 0.42, 310.0, 148.0, 0.80) // resonant jade chi shockwave!
-                addSteelParry(0.82, 880.0, 0.44, 0.38)
+                addAirSlash(0.16, 0.22, 0.36, 0.86)
+                addAirSlash(0.58, 0.20, 0.48, 1.32)
+                addTaikoOrGong(0.74, 0.24, 230.0, 92.0, 0.78)
+                addAirSlash(0.98, 0.16, 0.44, 0.92)
+                addTaikoOrGong(1.12, 0.58, 320.0, 142.0, 0.86) // resonant emerald chi gong!
+                addSteelParry(1.12, 880.0, 0.52, 0.48)
             }
             PieceType.ROOK -> {
-                // Heavy armored clang -> massive ground-shattering iron tetsubo boom & stone rumble!
-                addSteelParry(0.34, 740.0, 0.72, 0.24)
-                addAirSlash(0.62, 0.18, 0.52, 0.62)
-                addSteelParry(0.80, 620.0, 0.78, 0.32)
-                addTaikoOrGong(0.79, 0.45, 112.0, 36.0, 0.92) // colossal seismic tetsubo smash!
+                addTaikoOrGong(0.18, 0.26, 98.0, 40.0, 0.65)
+                addSteelParry(0.74, 720.0, 0.78, 0.28)
+                addAirSlash(0.96, 0.22, 0.58, 0.58)
+                addSteelParry(1.12, 600.0, 0.86, 0.46)
+                addTaikoOrGong(1.10, 0.64, 118.0, 34.0, 0.96) // colossal fortress quake!
             }
             PieceType.QUEEN -> {
-                // Rapid shimmering twin-katana flurry -> twin intersecting steel X-cross slashes!
-                addUnsheathe(0.04, 0.16, 1600.0)
-                addSteelParry(0.32, 1360.0, 0.58, 0.18)
-                addSteelParry(0.48, 1620.0, 0.62, 0.18)
-                addAirSlash(0.66, 0.14, 0.44, 1.35)
-                addSteelParry(0.78, 1740.0, 0.76, 0.32) // slash 1 of X
-                addSteelParry(0.86, 1980.0, 0.74, 0.34) // slash 2 of X
-                addTaikoOrGong(0.82, 0.36, 138.0, 54.0, 0.70)
+                addUnsheathe(0.12, 0.20, 1620.0)
+                addSteelParry(0.58, 1360.0, 0.62, 0.22)
+                addSteelParry(0.76, 1640.0, 0.66, 0.22)
+                addAirSlash(0.98, 0.18, 0.50, 1.38)
+                addSteelParry(1.10, 1780.0, 0.82, 0.42) // slash 1 of X
+                addSteelParry(1.22, 2020.0, 0.80, 0.46) // slash 2 of X
+                addTaikoOrGong(1.12, 0.52, 142.0, 50.0, 0.80)
             }
             PieceType.KING -> {
-                // Deep taiko draw -> imperial heavy guard break -> towering Odachi Dragon Cleave & gong!
-                addUnsheathe(0.05, 0.22, 1050.0)
-                addSteelParry(0.46, 980.0, 0.72, 0.24)
-                addAirSlash(0.68, 0.20, 0.54, 0.78)
-                addSteelParry(0.82, 1240.0, 0.82, 0.40)
-                addTaikoOrGong(0.81, 0.44, 146.0, 44.0, 0.88)
+                addUnsheathe(0.14, 0.26, 1040.0)
+                addSteelParry(0.74, 960.0, 0.76, 0.28)
+                addAirSlash(0.96, 0.24, 0.60, 0.76)
+                addSteelParry(1.12, 1260.0, 0.86, 0.56)
+                addTaikoOrGong(1.10, 0.66, 152.0, 42.0, 0.94) // Shogun dragon gong!
+            }
+        }
+        return out
+    }
+
+    /** Dramatic ~1.85 s cinematic Checkmate fanfare (synced to 4.2 s Checkmate climax). */
+    private fun synthCheckmateCue(profile: SoundProfile): ShortArray {
+        val durSec = 1.85
+        val n = (sampleRate * durSec).toInt()
+        val out = ShortArray(n)
+        val rng = Random(4219 + profile.ordinal * 41)
+
+        fun mix(idx: Int, v: Double) {
+            if (idx !in 0 until n) return
+            val m = out[idx].toInt() + (v * Short.MAX_VALUE).toInt()
+            out[idx] = m.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+
+        // Dramatic opening low percussion/gong swell + decisive impact strike at ~0.55s!
+        val strikeAt = if (profile == SoundProfile.RONIN) 0.58 else 0.14
+        val b0 = (strikeAt * sampleRate).toInt()
+        var ph = 0.0
+        for (k in 0 until (0.85 * sampleRate).toInt()) {
+            val t = k.toDouble() / sampleRate
+            val f = 148.0 * exp(-t * 3.6) + 42.0
+            ph += 2.0 * PI * f / sampleRate
+            val env = (t / 0.008).coerceAtMost(1.0) * exp(-t * 3.8)
+            mix(b0 + k, (sin(ph) * 0.75 + sin(ph * 1.5) * 0.25) * env * 0.65)
+        }
+        if (profile == SoundProfile.RONIN) {
+            // Razor samurai unsheathe & cross-slash clang right into the checkmate impact!
+            for (k in 0 until (0.34 * sampleRate).toInt()) {
+                val t = k.toDouble() / sampleRate
+                val env = exp(-t * 8.5)
+                val v = (0.45 * sin(2.0 * PI * 1480.0 * t) + 0.35 * sin(2.0 * PI * 2220.0 * t) + (rng.nextDouble() * 2.0 - 1.0) * 0.35 * exp(-t * 60.0)) * env * 0.58
+                mix((0.55 * sampleRate).toInt() + k, v)
+            }
+        }
+
+        // Grand 4-note resonant theme-voiced triumph chord!
+        val notes = when (profile) {
+            SoundProfile.WOODBLOCK, SoundProfile.RONIN -> doubleArrayOf(293.66, 392.00, 440.00, 587.33)
+            SoundProfile.STORYBOOK -> doubleArrayOf(523.25, 659.25, 783.99, 1046.50)
+            else -> doubleArrayOf(392.00, 493.88, 587.33, 783.99)
+        }
+        val baseStart = if (profile == SoundProfile.RONIN) 0.62 else 0.18
+        for ((idx, freq) in notes.withIndex()) {
+            val s0 = ((baseStart + idx * 0.16) * sampleRate).toInt()
+            val len = ((if (idx == notes.lastIndex) 0.95 else 0.45) * sampleRate).toInt()
+            val decay = if (idx == notes.lastIndex) 2.2 else 4.8
+            for (k in 0 until len) {
+                val t = k.toDouble() / sampleRate
+                val env = (t / 0.015).coerceAtMost(1.0) * exp(-t * decay)
+                val v = (0.68 * sin(2.0 * PI * freq * t) + 0.32 * sin(2.0 * PI * freq * 2.0 * t) * exp(-t * 3.8)) * env * 0.44
+                mix(s0 + k, v)
             }
         }
         return out

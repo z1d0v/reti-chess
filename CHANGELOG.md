@@ -2,6 +2,13 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.0.0rc3] - 2026-12-18
+
+### Added
+- **Full-width cinematic Manga Duels for Ronin (~1.85 s):** Rebuilt `RoninFighterRenderer` and `RoninDuelOverlay` from the ground up as a slanted widescreen *sumi-e* manga clash cut-in panel spanning the board with moonlit pagoda backdrop, halftone screentone edges, radial *shūchūsen* speed lines, Japanese calligraphy stamps, heroic ~170 dp cel-shaded anatomical samurai warriors (faces, fierce glowing eyes, iron *menpo* masks, layered *o-yoroi* armor, pleated *hakama*, forged weaponry), *sumi-e* spirit projections (**Phantom Warhorse** for Knight, **12-bead Emerald Chi Mandala** for Bishop, **Golden Ink Dragon** for King), stark B&W **Manga Impact Frames**, and piece-specific defeats (bamboo *kasa* hat sliced cleanly in two, shattering emerald shards & scattering prayer beads, cracking iron armor, etc.).
+- **Spectator Piece Reactions on the Board:** During captures in **Ronin** and **Fable**, nearby resting chess pieces physically step back to clear the arena, lean inward to watch the fight, flinch on the Impact Frame, and calmly return to their squares afterward.
+- **Extended Dramatic Checkmate Climaxes (~4.2 s):** Checkmates across all five tables now play a longer, cinema-letterboxed finale with dramatic Checkmated-King drama and synced 1.85 s checkmate fanfares — culminating in Ronin's full *Shōbu Ari (勝負あり)* Shogun Golden-Dragon impact-frame climax with kneeling defeated King, 54-petal sakura tempest, and slamming vermilion seal.
+
 ## [1.0.0rc2] - 2026-12-18
 
 ### Added

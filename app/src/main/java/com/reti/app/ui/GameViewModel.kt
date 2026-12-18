@@ -695,7 +695,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             tournamentCoordinator.recordActiveMatchOutcome(outcome, (ucis.size + 1) / 2)
             if (_ui.value.tournamentCeremony == null) {
                 val endDelayMs = when (captureStyle) {
-                    CaptureAnimationStyle.RONIN_DUEL -> 1_320L
+                    CaptureAnimationStyle.RONIN_DUEL -> 1_880L
                     CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
                     CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
                 }
@@ -731,6 +731,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enabled = snap.settings.soundEnabled,
                 profile = activeSpec.soundProfile,
                 isDefeat = anim.kind == GameEndKind.DEFEAT,
+                isCheckmate = anim.isCheckmate,
             )
             haptics.onCheck(snap.settings.hapticsEnabled)
             _ui.update { st ->
@@ -925,7 +926,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             val startMs = System.currentTimeMillis()
             val minPaceMs = when (afterCaptureStyle) {
-                CaptureAnimationStyle.RONIN_DUEL -> 1_480L
+                CaptureAnimationStyle.RONIN_DUEL -> 1_960L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
                 CaptureAnimationStyle.CALM_FADE -> 420L
             }
