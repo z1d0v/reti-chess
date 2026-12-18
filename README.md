@@ -8,6 +8,10 @@
 
 **Chess, distilled.** A handcrafted, 100% offline Android chess app (*Reti* on your phone) blending quiet tabletop craft with lively character — five bespoke tables, animated piece duels and victory finales, local tournaments, natural move commentary, and human-like AI, with **no accounts, no `INTERNET` permission, no ads, and zero clutter**. In the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
 
+<p align="center">
+  <img src="assets/screenshots/reti-overview.jpg" alt="Reti Chess — Coaching Hint, Play Hub, Local Tournament, and Settings with Dual AI" width="100%" />
+</p>
+
 ---
 
 ## Philosophy
@@ -23,6 +27,10 @@ Reti is built to feel like a fine chessboard set on a quiet table rather than an
 ## Five Tables, One Quiet Board
 
 Switch live mid-game from the top of **Settings** — each table styles the app chrome, board, custom vector chessmen, slide cadence, synthesized acoustics, end-of-game & tournament animations, and Android home-screen Knight icon:
+
+<p align="center">
+  <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Modern, Washi, Walnut, Ronin, and Fable tables" width="100%" />
+</p>
 
 | Table | Palette | Piece Craft | Character |
 | --- | --- | --- | --- |
