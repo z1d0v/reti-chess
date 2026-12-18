@@ -2,6 +2,11 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.0.0rc5] - 2026-12-18
+
+### Changed
+- **Authentic Aikidō choreography for Ronin Pawn:** Replaced the Judo-style overhead lift & crater slam with genuine *Aikidō* blending (*awase*), an upright 180° off-line *tenkan* pivot redirecting the opponent's own momentum along a sweeping horizontal *Ki* stream, an effortless forward *ukemi* breakfall roll across water-ripple dojo rings, serene *zanshin* finish, and a crisp *tatami* mat *ukemi* slap soundscape.
+
 ## [1.0.0rc4] - 2026-12-18
 
 ### Changed

@@ -51,7 +51,7 @@ class SoundEngine(context: Context) {
     private var lowTimeId = 0
 
     init {
-        val dir = File(context.cacheDir, "reti_sfx_v8").apply { mkdirs() }
+        val dir = File(context.cacheDir, "reti_sfx_v9").apply { mkdirs() }
         fun load(name: String, samples: ShortArray): Int {
             val f = File(dir, "$name.wav")
             if (!f.exists() || f.length() < 48L) {
@@ -379,11 +379,11 @@ class SoundEngine(context: Context) {
         // Synced directly to each Feudal Japanese archetype's completely unique 1,850 ms fight style!
         when (type) {
             PieceType.PAWN -> {
-                // Bare-handed Aikidō: swift sidestep cloth whoosh -> overhead air-throw swoop -> heavy dojo floor SLAM! (Zero swords!)
-                addAirSlash(0.32, 0.20, 0.42, 1.35)
-                addAirSlash(0.68, 0.34, 0.56, 1.05) // circular overhead throw arc
-                addTaikoOrGong(1.18, 0.54, 155.0, 42.0, 0.94) // thunderous tatami body-slam!
-                addAirSlash(1.18, 0.22, 0.48, 0.65)
+                // Authentic Aikidō: serene hakama step -> circular tenkan Ki wind-flow -> crisp tatami ukemi mat slap & harmonic chime!
+                addAirSlash(0.32, 0.22, 0.34, 1.25) // light off-line step
+                addAirSlash(0.58, 0.44, 0.48, 0.92) // sweeping circular tenkan Ki flow
+                addTaikoOrGong(1.14, 0.24, 240.0, 96.0, 0.66) // crisp hollow tatami mat ukemi slap!
+                addSteelParry(1.18, 660.0, 0.24, 0.42) // calm zanshin resonance
             }
             PieceType.KNIGHT -> {
                 // Mounted Cavalry Charge: rapid galloping warhorse hoofbeats -> supersonic Yari lance pierce & rear!

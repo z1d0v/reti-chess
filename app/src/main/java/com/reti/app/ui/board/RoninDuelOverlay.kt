@@ -59,8 +59,9 @@ import kotlin.math.sin
  *
  * Every winning piece plays its own **completely distinct animation structure, camera rhythm,
  * and Feudal Japanese warrior silhouette** (zero repeated 3-stroke slash template!):
- * - [PieceType.PAWN]:   **Unarmed *Aikidō* Counter-Throw (合気):** Defender lunges in first; barefoot
- *   martial artist pivots inside a circular *Ki* spiral, hurls the defender 280° overhead & slams them flat!
+ * - [PieceType.PAWN]:   **Unarmed *Aikidō* Tenkan Pivot & *Ukemi* Roll (合気):** Opponent lunges in first;
+ *   serene upright martial artist steps off-line in a 180° *tenkan* pivot, redirects their momentum smoothly
+ *   along a circular *Ki* stream, and lets them glide away in an effortless forward *ukemi* breakfall roll!
  * - [PieceType.KNIGHT]: **Mounted Armored Cavalry *Yari* Charge (騎馬):** Full galloping armored warhorse
  *   & horned samurai lancer bursts in from off-screen with a drilling wind-cone horizontal spear impale & heroic rear-up!
  * - [PieceType.BISHOP]: **Levitating *Onmyōji* Spellcraft (陰陽):** Floating tall-hatted shrine sorcerer
@@ -209,7 +210,7 @@ object RoninDuelOverlay {
     }
 
     // =========================================================================
-    // 1. PAWN WINS — BARE-HANDED AIKIDŌ COUNTER-THROW & FLOOR SLAM! (Zero Swords!)
+    // 1. PAWN WINS — AUTHENTIC AIKIDŌ TENKAN PIVOT, KI REDIRECTION & UKEMI ROLL!
     // =========================================================================
 
     private fun DrawScope.drawPawnAikidoThrow(c: MangaCtx, tm: TextMeasurer?) {
@@ -218,88 +219,111 @@ object RoninDuelOverlay {
         val h = c.unitH
         val p = c.p
 
-        // Warm wooden tatami dojo backdrop (distinct calm martial dojo mood!)
-        drawCourtyardBackdrop(c, tm, skyTop = Color(0xFFF6EFE0), skyBot = Color(0xFFDFD5BE), speedAlpha = if (p in 0.42f..0.72f) 0.28f else 0.08f, moonTint = AIKIDO_CYAN)
+        // Calm, sunlit wooden dojo backdrop (serene flowing water-wind mood — zero brute force!)
+        drawCourtyardBackdrop(c, tm, skyTop = Color(0xFFF7F2E6), skyBot = Color(0xFFE3DAC6), speedAlpha = if (p in 0.36f..0.70f) 0.16f else 0.06f, moonTint = AIKIDO_CYAN)
 
         when {
-            p < 0.36f -> {
-                // Beat A: DEFENDER lunges aggressively IN at the calm unarmed Aikidō Budōka!
-                val u = ((p - 0.08f) / 0.28f).coerceIn(0f, 1f)
-                val atkX = c.centerX - f * w * 0.20f
-                val defX = c.centerX + f * w * (0.32f - 0.34f * u * u)
+            p < 0.32f -> {
+                // Beat A — AWASE (Blending): Opponent rushes aggressively straight at the serene Aikidōka,
+                // who stands upright & relaxed with open guiding tegatana (sword-hand) palm!
+                val u = ((p - 0.08f) / 0.24f).coerceIn(0f, 1f)
+                val atkX = c.centerX - f * w * 0.16f
+                val defX = c.centerX + f * w * (0.34f - 0.32f * u * u)
                 drawGroundShadow(atkX, c.groundY, h * 0.26f)
                 drawGroundShadow(defX, c.groundY, h * 0.34f)
-                // Defender charging recklessly forward!
+
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(defX, c.groundY), -f, torsoLean = 0.38f * u, crouch = 0.35f, frontArmAngle = -0.35f, backArmAngle = 1.2f, weaponAngle = -0.25f, gallopPhase = u * 12f, hoverHeight = 0.6f, sashPhase = u * 9f, expressionIntensity = 0.9f),
+                    RoninFighterPose(Offset(defX, c.groundY), -f, torsoLean = 0.40f * u, crouch = 0.32f, frontArmAngle = -0.25f, backArmAngle = 1.25f, weaponAngle = -0.18f, gallopPhase = u * 12f, hoverHeight = 0.55f, sashPhase = u * 9f, expressionIntensity = 0.90f),
                     c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, 1f,
                 )
-                // Pawn drops calmly into low open-palm Aikidō reception stance!
+                // Upright, calm, unstrained Aikidō hanmi stance — zero crouch/brace!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(atkX, c.groundY), f, torsoLean = 0.16f, crouch = 0.46f * u, frontArmAngle = -0.22f, backArmAngle = 0.55f, weaponAngle = -0.15f, sashPhase = u * 7f, expressionIntensity = 0.85f),
+                    RoninFighterPose(Offset(atkX, c.groundY), f, torsoLean = 0.06f, crouch = 0.18f, frontArmAngle = -0.18f, backArmAngle = 0.75f, weaponAngle = -0.12f, sashPhase = u * 5f, expressionIntensity = 0.85f),
                     PieceType.PAWN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
             }
 
             p < 0.64f -> {
-                // Beat B: CIRCULAR TENKAN SIDESTEP & 280° OVERHEAD AIKIDŌ THROW ARC!
-                val u = ((p - 0.36f) / 0.28f).coerceIn(0f, 1f)
-                val arcEase = u * u * (3f - 2f * u)
-                val atkX = c.centerX - f * w * (0.20f - 0.14f * arcEase)
-                val throwTheta = -0.15f + arcEase * PI.toFloat() * 1.08f // sweeps defender UP & OVERHEAD!
-                val defX = atkX - f * cos(throwTheta) * h * 0.62f
-                val defY = c.groundY - sin(throwTheta).coerceAtLeast(0f) * h * 0.72f
-                drawGroundShadow(atkX, c.groundY, h * 0.28f)
+                // Beat B — TENKAN (180° Off-Line Pivot & Circular Ki Redirection — NO overhead Judo lift!):
+                // The Aikidōka steps smoothly aside off the attack line and guides the opponent's OWN
+                // momentum cleanly past in a sweeping circular horizontal flow!
+                val u = ((p - 0.32f) / 0.32f).coerceIn(0f, 1f)
+                val flow = u * u * (3f - 2f * u)
+                // Aikidōka glides gracefully slightly to the rear-side & pivots facing the opponent's path!
+                val atkX = c.centerX - f * w * (0.16f - 0.22f * flow)
+                val atkFacing = if (flow < 0.45f) f else -f
 
-                // Luminous cyan Aikidō circular Ki redirection vortex right around the pivot!
-                drawAikidoKiSpiral(Offset(atkX, c.groundY - h * 0.42f), h * (0.48f + 0.18f * sin(u * PI).toFloat()), u * 4f, alpha = 0.92f)
-                // Sweeping motion-arc showing the defender flying cleanly OVER the Pawn's shoulder!
-                drawArc(
-                    color = AIKIDO_CYAN.copy(alpha = 0.78f),
-                    startAngle = if (f > 0) 200f else -20f,
-                    sweepAngle = if (f > 0) 150f * arcEase else -150f * arcEase,
-                    useCenter = false,
-                    topLeft = Offset(atkX - h * 0.62f, c.groundY - h * 1.05f),
-                    size = Size(h * 1.24f, h * 1.24f),
-                    style = Stroke(h * 0.055f, cap = StrokeCap.Round),
-                )
-                // Defender hurled head-over-heels in mid-air (`bodyRollDeg` rotating 270°!!)!
+                // Opponent's own momentum carries them smoothly PAST the Aikidōka along a low circular sweep
+                // (never hoisted over the shoulder — tilted off-balance forward into a sweeping spiral!)
+                val defX = c.centerX + f * w * (0.02f - 0.34f * flow)
+                val defArcY = -sin(flow * PI).toFloat() * h * 0.16f
+                val defTilt = -f * (52f * flow + 38f * flow * flow) // tipped off-balance forward along their rush!
+
+                drawGroundShadow(atkX, c.groundY, h * 0.26f)
+                drawGroundShadow(defX, c.groundY, h * 0.30f)
+
+                // Luminous horizontal Aikidō Ki-flow circular ribbons wrapping cleanly around the tenkan pivot!
+                val pivotC = Offset(c.centerX - f * w * 0.04f, c.groundY - h * 0.44f)
+                drawAikidoKiSpiral(pivotC, h * (0.44f + 0.16f * sin(u * PI).toFloat()), u * 4.5f, alpha = 0.90f)
+                // Twin serene calligraphic wind-stream ribbons tracing the redirected horizontal momentum
+                val stream = Path().apply {
+                    moveTo(c.centerX + f * w * 0.28f, c.groundY - h * 0.46f)
+                    cubicTo(
+                        c.centerX + f * w * 0.04f, c.groundY - h * 0.70f,
+                        c.centerX - f * w * 0.14f, c.groundY - h * 0.62f,
+                        defX - f * h * 0.18f, c.groundY - h * 0.24f,
+                    )
+                }
+                drawPath(stream, AIKIDO_CYAN.copy(alpha = 0.62f * sin(u * PI).toFloat()), style = Stroke(h * 0.068f, cap = StrokeCap.Round))
+                drawPath(stream, STEEL_BRIGHT.copy(alpha = 0.90f * sin(u * PI).toFloat()), style = Stroke(h * 0.024f, cap = StrokeCap.Round))
+
+                // Off-balance opponent swept cleanly past by their own force!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(defX, defY), -f, torsoLean = -0.45f, crouch = 0.5f, bodyRollDeg = f * (270f * arcEase), sashPhase = 8f + u * 14f, expressionIntensity = 0.3f),
+                    RoninFighterPose(Offset(defX, c.groundY + defArcY), -f, torsoLean = 0.55f, crouch = 0.32f, bodyRollDeg = defTilt, sashPhase = 8f + u * 14f, expressionIntensity = 0.25f),
                     c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, 1f,
                 )
-                // Bare-handed Pawn pivoting gracefully with extended throwing palm!
+                // Serene Aikidōka upright throughout the tenkan pivot, guiding effortlessly with downward tegatana palm!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(atkX, c.groundY), f, torsoLean = 0.36f, crouch = 0.56f, frontArmAngle = -1.6f + 2.3f * arcEase, backArmAngle = 2.0f, weaponAngle = -1.2f + 2.0f * arcEase, sashPhase = 8f + u * 12f, expressionIntensity = 1f),
+                    RoninFighterPose(Offset(atkX, c.groundY), atkFacing, torsoLean = 0.10f, crouch = 0.22f, frontArmAngle = -0.35f + 0.95f * flow, backArmAngle = 1.15f, weaponAngle = -0.20f + 0.85f * flow, sashPhase = 6f + u * 9f, expressionIntensity = 0.95f),
                     PieceType.PAWN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
             }
 
             else -> {
-                // Beat C: FLOOR SLAM IMPACT! Circular cyan Ki shockwave + dojo bounce crater!
+                // Beat C — UKEMI & ZANSHIN: Effortless forward breakfall tuck-roll gliding away along the tatami
+                // while calm water-ripple Ki rings spread gently beneath the upright Aikidōka! (Zero crater!)
                 val u = ((p - 0.64f) / 0.29f).coerceIn(0f, 1f)
                 val fade = (1f - u).coerceIn(0f, 1f)
-                val atkX = c.centerX - f * w * 0.06f
-                val slamX = c.centerX + f * w * 0.22f
-                val bounceY = -abs(sin(u * PI * 1.5)).toFloat() * h * 0.12f * fade
+                val atkX = c.centerX + f * w * 0.08f
+                val rollX = c.centerX - f * w * (0.32f + 0.24f * u)
+                val ukemiHop = -abs(sin(u * PI)).toFloat() * h * 0.14f * fade
 
-                drawGroundFractureAndDebris(Offset(slamX, c.groundY), u, h * 0.85f)
-                // Expanding horizontal tatami shockwave rings!
-                for (ring in 0..1) {
-                    val rr = h * (0.28f + (0.78f - ring * 0.22f) * u)
-                    drawOval(AIKIDO_CYAN.copy(alpha = 0.85f * fade), Offset(slamX - rr, c.groundY - rr * 0.22f), Size(rr * 2f, rr * 0.44f), style = Stroke(h * 0.045f * fade))
+                drawGroundShadow(atkX, c.groundY, h * 0.26f)
+
+                // Serene expanding water-surface Ki ripples across the wooden dojo floor (harmonious, NOT destructive!)
+                val matContact = Offset(c.centerX - f * w * 0.28f, c.groundY)
+                for (ring in 0..2) {
+                    val rr = h * (0.20f + (0.85f - ring * 0.20f) * u)
+                    drawOval(
+                        color = (if (ring == 1) STEEL_BRIGHT else AIKIDO_CYAN).copy(alpha = (0.78f - ring * 0.14f) * fade),
+                        topLeft = Offset(matContact.x - rr, matContact.y - rr * 0.20f),
+                        size = Size(rr * 2f, rr * 0.40f),
+                        style = Stroke(h * (0.032f - ring * 0.006f) * fade),
+                    )
                 }
-                // Defender slammed FLAT onto the dojo floor (`bodyRollDeg = 88°`!)
+
+                // Opponent executing a clean forward Aikidō ukemi breakfall roll smoothly off the mat!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(slamX + f * h * 0.08f * u, c.groundY + bounceY - h * 0.06f), -f, bodyRollDeg = f * 88f, crouch = 0.6f, sashPhase = 18f, expressionIntensity = 0.1f),
-                    c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, (1f - (u - 0.5f).coerceAtLeast(0f) * 1.6f).coerceIn(0.2f, 1f),
+                    RoninFighterPose(Offset(rollX, c.groundY + ukemiHop - h * 0.04f), -f, crouch = 0.65f, bodyRollDeg = -f * (90f + 270f * u), sashPhase = 16f + u * 10f, expressionIntensity = 0.10f),
+                    c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, (1f - (u - 0.35f).coerceAtLeast(0f) * 1.45f).coerceIn(0.12f, 1f),
                 )
-                // Calm barefoot Aikidōka finishing in poised zanshin palm stance!
+
+                // Upright, calm Aikidōka holding serene Zanshin posture facing the rolled opponent!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(atkX, c.groundY), f, torsoLean = 0.14f, crouch = 0.34f, frontArmAngle = 0.22f, backArmAngle = 1.6f, weaponAngle = 0.32f, sashPhase = 16f + u * 5f, expressionIntensity = 0.9f),
+                    RoninFighterPose(Offset(atkX, c.groundY), -f, torsoLean = 0.04f, crouch = 0.16f, frontArmAngle = 0.42f, backArmAngle = 1.45f, weaponAngle = 0.48f, sashPhase = 14f + u * 4f, expressionIntensity = 0.85f),
                     PieceType.PAWN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
-                drawBallisticSparks(Offset(slamX, c.groundY - h * 0.12f), u, 30, h * 0.9f, seed = 109, accentTint = AIKIDO_CYAN)
+                drawDriftingPetals(Offset(c.centerX, c.groundY - h * 0.42f), u, -f, 14, h * 1.15f)
             }
         }
     }
@@ -886,7 +910,7 @@ object RoninDuelOverlay {
 
     private fun computeArchetypeShake(attackerType: PieceType, p: Float, boardW: Float): Offset {
         val mag = when (attackerType) {
-            PieceType.PAWN -> if (p in 0.64f..0.76f) boardW * 0.016f * (1f - (p - 0.64f) / 0.12f) else 0f
+            PieceType.PAWN -> if (p in 0.64f..0.72f) boardW * 0.005f * (1f - (p - 0.64f) / 0.08f) else 0f
             PieceType.KNIGHT -> if (p in 0.54f..0.72f) boardW * 0.017f * (1f - (p - 0.54f) / 0.18f) else 0f
             PieceType.BISHOP -> if (p in 0.50f..0.78f) boardW * 0.010f * sin(((p - 0.50f) / 0.28f) * PI).toFloat() else 0f
             PieceType.ROOK -> when {
