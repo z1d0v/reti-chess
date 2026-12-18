@@ -6,7 +6,7 @@
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![Kotlin 2.0](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)](build.gradle.kts)
 
-**Chess, distilled.** A calm, free, open-source Android chess app (*Reti* on your phone) built with zero bloat. Everything runs on-device — **no accounts, no `INTERNET` permission, no ads, and no tracking** — crafted in the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
+**Chess, distilled.** A handcrafted, 100% offline Android chess app (*Reti* on your phone) blending quiet tabletop craft with lively character — five bespoke tables, animated piece duels and victory finales, local tournaments, natural move commentary, and human-like AI, with **no accounts, no `INTERNET` permission, no ads, and zero clutter**. In the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
 
 ---
 
