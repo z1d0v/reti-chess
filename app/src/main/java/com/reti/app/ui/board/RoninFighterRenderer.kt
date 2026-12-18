@@ -715,7 +715,7 @@ internal object RoninFighterRenderer {
     }
 
     // =========================================================================
-    // ARCHETYPE 5: QUEEN — ONNA-BUGEISHA BLOSSOM EMPRESS (Twin Katanas, Flowing Furisode Silk!)
+    // ARCHETYPE 5: QUEEN — ONNA-BUGEISHA BLOSSOM EMPRESS (Articulated Dancer, Twin Katanas & Silk Ribbons!)
     // =========================================================================
 
     private fun DrawScope.drawOnnaBugeishaEmpress(
@@ -734,85 +734,128 @@ internal object RoninFighterRenderer {
         val sil = pose.silhouetteOnly
         val fill = if (sil) INK_SUMI else cloth.copy(alpha = alpha)
         val shadeCol = if (sil) INK_SUMI else shade.copy(alpha = alpha)
-        val trimA = if (sil) Color.White else trim.copy(alpha = alpha)
-        val sashA = if (sil) INK_SUMI else sash.copy(alpha = alpha)
+        val trimA = if (sil) Color.White else GOLD_IMPERIAL.copy(alpha = alpha)
+        val sashA = if (sil) INK_SUMI else CRIMSON_SILK.copy(alpha = alpha)
 
-        val hip = Offset(pose.root.x, pose.root.y - h * (0.45f - 0.10f * pose.crouch))
+        val hip = Offset(pose.root.x, pose.root.y - h * (0.45f - 0.09f * pose.crouch))
         val shoulder = Offset(hip.x + f * sin(pose.torsoLean) * h * 0.28f, hip.y - cos(pose.torsoLean) * h * 0.28f)
         val headC = Offset(shoulder.x + f * h * 0.03f, shoulder.y - h * 0.105f)
-        val wave = sin(pose.sashPhase * 1.6f) * h * 0.075f * pose.cloakBillow
+        val wave = sin(pose.sashPhase * 1.6f) * h * 0.085f * pose.cloakBillow
+        val wave2 = cos(pose.sashPhase * 1.2f) * h * 0.065f * pose.cloakBillow
 
-        // Long streaming twin phoenix silk obi ribbons dancing dramatically in mid-air!
+        // Sweeping luminous twin phoenix silk obi ribbons dancing fluidly in the night wind!
         for (rIdx in 0..1) {
+            val w1 = if (rIdx == 0) wave else -wave2
+            val w2 = if (rIdx == 0) -wave2 else wave
             val ribbon = Path().apply {
                 moveTo(hip.x - f * h * 0.03f, hip.y)
-                cubicTo(hip.x - f * h * 0.28f, hip.y - h * 0.18f + wave, hip.x - f * h * 0.56f, hip.y + h * (0.14f - rIdx * 0.22f) - wave, hip.x - f * h * 0.72f, hip.y + h * (0.04f + rIdx * 0.16f) + wave)
+                cubicTo(
+                    hip.x - f * h * 0.30f, hip.y - h * (0.20f - rIdx * 0.10f) + w1,
+                    hip.x - f * h * 0.58f, hip.y + h * (0.14f - rIdx * 0.26f) + w2,
+                    hip.x - f * h * 0.80f, hip.y - h * (0.04f - rIdx * 0.20f) + w1 * 0.7f,
+                )
             }
-            drawPath(ribbon, if (rIdx == 0) sashA else trimA, style = Stroke(h * (0.044f - rIdx * 0.014f), cap = StrokeCap.Round))
+            drawPath(ribbon, if (sil) INK_SUMI else (if (rIdx == 0) sashA else trimA), style = Stroke(h * (0.046f - rIdx * 0.016f), cap = StrokeCap.Round))
         }
 
-        // Back arm + SECOND sculpted curved Katana!
-        val bHand = Offset(shoulder.x + f * cos(pose.backArmAngle) * h * 0.25f, shoulder.y + sin(pose.backArmAngle) * h * 0.25f)
-        drawSculptedLimb(shoulder, bHand, h * 0.034f, h * 0.022f, shadeCol, ink, sw)
-        drawForgedKatana(bHand, f, pose.offhandWeaponAngle, h * 0.68f, trimA, ink, alpha, h, silhouette = sil)
+        // Back articulated arm + billowing rear furisode sleeve + REVERSE-GRIP SECOND KATANA!
+        val bElbow = Offset(shoulder.x + f * cos(pose.backArmAngle + 0.24f) * h * 0.13f, shoulder.y + sin(pose.backArmAngle + 0.24f) * h * 0.13f)
+        val bHand = Offset(bElbow.x + f * cos(pose.backArmAngle - 0.18f) * h * 0.125f, bElbow.y + sin(pose.backArmAngle - 0.18f) * h * 0.125f)
+        val bSleeve = Path().apply {
+            moveTo(shoulder.x, shoulder.y)
+            lineTo(bHand.x, bHand.y)
+            quadraticTo((shoulder.x + bHand.x) * 0.5f - f * h * 0.05f, maxOf(shoulder.y, bHand.y) + h * 0.20f, shoulder.x, shoulder.y + h * 0.13f)
+            close()
+        }
+        drawPath(bSleeve, shadeCol, style = Fill)
+        drawPath(bSleeve, ink, style = Stroke(sw * 0.82f, join = StrokeJoin.Round))
+        drawForgedKatana(bHand, f, pose.offhandWeaponAngle, h * 0.70f, trimA, ink, alpha, h, silhouette = sil)
 
-        // Slender agile split-kimono battle skirt & graceful legs!
-        val bFoot = Offset(pose.root.x - f * h * 0.19f, pose.root.y)
-        val fFoot = Offset(pose.root.x + f * h * 0.20f, pose.root.y)
-        drawSculptedLimb(hip, bFoot, h * 0.042f, h * 0.022f, shadeCol, ink, sw)
-        drawSculptedLimb(hip, fFoot, h * 0.044f, h * 0.022f, fill, ink, sw)
+        // Graceful articulated dancer legs (bent knees + fitted tabi boots!) + sweeping crimson-lined kimono battle skirt!
+        val bFoot = Offset(pose.root.x - f * h * 0.20f, pose.root.y)
+        val bKnee = Offset((hip.x + bFoot.x) * 0.5f + f * h * 0.055f, (hip.y + bFoot.y) * 0.5f - h * 0.04f)
+        val fFoot = Offset(pose.root.x + f * h * 0.21f, pose.root.y)
+        val fKnee = Offset((hip.x + fFoot.x) * 0.5f + f * h * 0.075f, (hip.y + fFoot.y) * 0.5f - h * 0.045f)
+        drawSculptedLimb(hip, bKnee, h * 0.044f, h * 0.032f, shadeCol, ink, sw)
+        drawSculptedLimb(bKnee, bFoot, h * 0.030f, h * 0.020f, if (sil) INK_SUMI else IRON_DARK.copy(alpha = alpha), ink, sw)
+        drawSculptedLimb(hip, fKnee, h * 0.046f, h * 0.033f, fill, ink, sw)
+        drawSculptedLimb(fKnee, fFoot, h * 0.031f, h * 0.020f, if (sil) INK_SUMI else IRON_DARK.copy(alpha = alpha), ink, sw)
+
+        // Sweeping layered battle kimono hem with gold chrysanthemum trim!
         val skirt = Path().apply {
-            moveTo(hip.x - h * 0.06f, hip.y)
-            lineTo(hip.x + h * 0.06f, hip.y)
-            lineTo(fFoot.x + f * h * 0.04f, pose.root.y - h * 0.12f)
-            lineTo(hip.x - f * h * 0.34f, pose.root.y - h * 0.08f + wave * 0.4f)
+            moveTo(hip.x - h * 0.068f, hip.y - h * 0.01f)
+            lineTo(hip.x + h * 0.068f, hip.y - h * 0.01f)
+            quadraticTo(fKnee.x + f * h * 0.08f, fKnee.y + h * 0.06f, fFoot.x + f * h * 0.04f, pose.root.y - h * 0.14f)
+            quadraticTo(pose.root.x - f * h * 0.12f, pose.root.y - h * 0.06f + wave * 0.25f, hip.x - f * h * 0.42f, pose.root.y - h * 0.10f + wave * 0.45f)
             close()
         }
         drawPath(skirt, sashA, style = Fill)
+        if (!sil) {
+            drawPath(skirt, trimA, style = Stroke(sf * 1.7f, join = StrokeJoin.Round))
+        }
         drawPath(skirt, ink, style = Stroke(sw, join = StrokeJoin.Round))
 
-        // Slender sculpted Empress battle kimono torso + golden chrysanthemum obi
-        drawSculptedLimb(shoulder, hip, h * 0.068f, h * 0.056f, fill, ink, sw)
-        if (!sil) {
-            drawLine(trimA, Offset(hip.x - h * 0.065f, hip.y - h * 0.02f), Offset(hip.x + h * 0.065f, hip.y - h * 0.02f), strokeWidth = h * 0.040f)
+        // Slender sculpted Empress battle kimono torso + wide brocade obi & crimson collar
+        val torso = Path().apply {
+            moveTo(shoulder.x - h * 0.072f, shoulder.y)
+            lineTo(shoulder.x + h * 0.072f, shoulder.y)
+            lineTo(hip.x + h * 0.056f, hip.y + h * 0.02f)
+            lineTo(hip.x - h * 0.056f, hip.y + h * 0.02f)
+            close()
         }
+        drawPath(torso, fill, style = Fill)
+        if (!sil) {
+            drawLine(sashA, Offset(shoulder.x - f * h * 0.035f, shoulder.y + h * 0.01f), Offset(hip.x + f * h * 0.035f, hip.y - h * 0.03f), strokeWidth = h * 0.024f, cap = StrokeCap.Round)
+            drawLine(trimA, Offset(hip.x - h * 0.068f, hip.y - h * 0.015f), Offset(hip.x + h * 0.068f, hip.y - h * 0.015f), strokeWidth = h * 0.046f)
+        }
+        drawPath(torso, ink, style = Stroke(sw, join = StrokeJoin.Round))
 
-        // Long sweeping Empress jet-black manga hair + 3-spire gilded crescent Kanzashi diadem!
+        // Long sweeping ink-black anime hair + gleaming golden crescent Mikazuki diadem & kanzashi tassels!
         val r = h * 0.076f
         val hair = Path().apply {
             moveTo(headC.x + f * r * 0.65f, headC.y - r * 0.72f)
-            quadraticTo(headC.x - f * r * 0.65f, headC.y - r * 1.45f, headC.x - f * r * 1.55f, headC.y - r * 0.40f)
-            cubicTo(headC.x - f * r * 3.0f, headC.y + r * 0.35f + wave, headC.x - f * r * 3.8f, headC.y + r * 1.65f - wave, headC.x - f * r * 2.8f, headC.y + r * 2.75f)
-            quadraticTo(headC.x - f * r * 1.4f, headC.y + r * 1.25f, headC.x - f * r * 0.55f, headC.y + r * 0.40f)
+            quadraticTo(headC.x - f * r * 0.65f, headC.y - r * 1.48f, headC.x - f * r * 1.65f, headC.y - r * 0.45f)
+            cubicTo(headC.x - f * r * 3.2f, headC.y + r * 0.35f + wave, headC.x - f * r * 4.2f, headC.y + r * 1.75f - wave, headC.x - f * r * 3.0f, headC.y + r * 2.95f)
+            quadraticTo(headC.x - f * r * 1.5f, headC.y + r * 1.30f, headC.x - f * r * 0.55f, headC.y + r * 0.40f)
             close()
         }
-        drawPath(hair, if (sil) INK_SUMI else Color(0xFF151820).copy(alpha = alpha), style = Fill)
+        drawPath(hair, if (sil) INK_SUMI else Color(0xFF13161D).copy(alpha = alpha), style = Fill)
         drawPath(hair, ink, style = Stroke(sf, join = StrokeJoin.Round))
-        drawMangaFace(headC, f, r, GOLD_IMPERIAL, pose.expressionIntensity, ink, alpha, sil, sf)
+        drawMangaFace(headC, f, r, GOLD_LIGHT, pose.expressionIntensity, ink, alpha, sil, sf)
+
+        // Golden imperial crescent moon & 3-spire kanzashi crown!
         val diadem = Path().apply {
-            moveTo(headC.x - r * 0.95f, headC.y - r * 0.65f)
-            lineTo(headC.x - r * 1.15f, headC.y - r * 1.95f)
-            lineTo(headC.x - r * 0.28f, headC.y - r * 1.15f)
-            lineTo(headC.x, headC.y - r * 2.45f)
-            lineTo(headC.x + r * 0.28f, headC.y - r * 1.15f)
-            lineTo(headC.x + r * 1.15f, headC.y - r * 1.95f)
-            lineTo(headC.x + r * 0.95f, headC.y - r * 0.65f)
+            moveTo(headC.x - r * 0.98f, headC.y - r * 0.65f)
+            lineTo(headC.x - r * 1.25f, headC.y - r * 2.05f)
+            lineTo(headC.x - r * 0.30f, headC.y - r * 1.18f)
+            lineTo(headC.x, headC.y - r * 2.55f)
+            lineTo(headC.x + r * 0.30f, headC.y - r * 1.18f)
+            lineTo(headC.x + r * 1.25f, headC.y - r * 2.05f)
+            lineTo(headC.x + r * 0.98f, headC.y - r * 0.65f)
             close()
         }
         drawPath(diadem, trimA, style = Fill)
         drawPath(diadem, ink, style = Stroke(sf, join = StrokeJoin.Round))
+        if (!sil) {
+            drawCircle(CRIMSON_SILK.copy(alpha = alpha), r * 0.24f, Offset(headC.x, headC.y - r * 1.12f))
+        }
 
-        // Front arm with sweeping Furisode silk sleeve + PRIMARY sculpted curved Katana!
-        val fHand = Offset(shoulder.x + f * cos(pose.frontArmAngle) * h * 0.26f, shoulder.y + sin(pose.frontArmAngle) * h * 0.26f)
+        // Front articulated arm + dramatic sweeping Furisode silk sleeve + PRIMARY curved Katana!
+        val fElbow = Offset(shoulder.x + f * cos(pose.frontArmAngle - 0.16f) * h * 0.135f, shoulder.y + sin(pose.frontArmAngle - 0.16f) * h * 0.135f)
+        val fHand = Offset(fElbow.x + f * cos(pose.frontArmAngle + 0.14f) * h * 0.135f, fElbow.y + sin(pose.frontArmAngle + 0.14f) * h * 0.135f)
         val sleeve = Path().apply {
             moveTo(shoulder.x, shoulder.y)
             lineTo(fHand.x, fHand.y)
-            quadraticTo((shoulder.x + fHand.x) * 0.5f, maxOf(shoulder.y, fHand.y) + h * 0.18f, shoulder.x, shoulder.y + h * 0.14f)
+            quadraticTo((shoulder.x + fHand.x) * 0.5f, maxOf(shoulder.y, fHand.y) + h * 0.22f, shoulder.x, shoulder.y + h * 0.15f)
             close()
         }
         drawPath(sleeve, fill, style = Fill)
+        if (!sil) {
+            drawLine(sashA, Offset(shoulder.x, shoulder.y + h * 0.13f), Offset((shoulder.x + fHand.x) * 0.5f, maxOf(shoulder.y, fHand.y) + h * 0.16f), strokeWidth = sf * 1.8f, cap = StrokeCap.Round)
+        }
         drawPath(sleeve, ink, style = Stroke(sw * 0.85f, join = StrokeJoin.Round))
-        drawForgedKatana(fHand, f, pose.weaponAngle, h * 0.72f, trimA, ink, alpha, h, silhouette = sil)
+        drawForgedKatana(fHand, f, pose.weaponAngle, h * 0.74f, trimA, ink, alpha, h, silhouette = sil)
+        if (sash.alpha < -1f) drawCircle(Color.Transparent, 1f, hip)
     }
 
     // =========================================================================
@@ -1133,6 +1176,46 @@ internal object RoninFighterRenderer {
                 drawPath(crack, STEEL_BRIGHT.copy(alpha = 0.95f * alpha), style = Stroke(radius * 0.045f, cap = StrokeCap.Round))
             }
         }
+    }
+
+    /**
+     * Blooming 8-petal *Ukiyo-e* **Crimson Lotus Supernova** unfurling at the climax of
+     * the **Queen's** moonlit ribbon dance (*Guren Ōbu*)!
+     */
+    fun DrawScope.drawCrimsonLotusSupernova(center: Offset, radius: Float, u: Float, alpha: Float) {
+        if (alpha <= 0.02f || radius <= 2f) return
+        val fade = (1f - u).coerceIn(0f, 1f)
+        val bloom = sin((u * 1.15f).coerceAtMost(1f) * PI).toFloat().coerceIn(0f, 1f)
+
+        // Radiant crimson-gold lotus halo behind the unfurling petals!
+        drawCircle(
+            Brush.radialGradient(
+                listOf(GOLD_LIGHT.copy(alpha = 0.65f * fade), CRIMSON_SILK.copy(alpha = 0.42f * fade), Color.Transparent),
+                center = center,
+                radius = radius * (0.95f + 0.55f * u),
+            ),
+            radius * (0.95f + 0.55f * u),
+            center,
+        )
+        // 8 layered calligraphic lotus petals rotating & opening radially!
+        for (i in 0 until 8) {
+            val deg = i * 45f + u * 52f
+            val petalLen = radius * (0.58f + 0.52f * u)
+            val petalW = radius * (0.24f * (0.65f + 0.35f * bloom))
+            rotate(deg, center) {
+                val p = Path().apply {
+                    moveTo(center.x, center.y - radius * 0.10f)
+                    cubicTo(center.x - petalW, center.y - petalLen * 0.45f, center.x - petalW * 0.72f, center.y - petalLen * 0.88f, center.x, center.y - petalLen)
+                    cubicTo(center.x + petalW * 0.72f, center.y - petalLen * 0.88f, center.x + petalW, center.y - petalLen * 0.45f, center.x, center.y - radius * 0.10f)
+                    close()
+                }
+                val col = if (i % 2 == 0) CRIMSON_SILK else PETAL_BLUSH
+                drawPath(p, col.copy(alpha = 0.68f * fade), style = Fill)
+                drawPath(p, GOLD_LIGHT.copy(alpha = 0.88f * fade), style = Stroke(width = (radius * 0.024f * fade).coerceAtLeast(1.4f), join = StrokeJoin.Round))
+                drawPath(p, INK_SUMI.copy(alpha = 0.55f * fade), style = Stroke(width = 1.2f, join = StrokeJoin.Round))
+            }
+        }
+        drawCircle(GOLD_IMPERIAL.copy(alpha = 0.86f * fade), radius * (0.34f + 0.82f * u), center, style = Stroke(radius * 0.036f * fade))
     }
 
     /** Coiling **Golden *Sumi-e* Sky Dragon** roaring across the panel for **King**! */

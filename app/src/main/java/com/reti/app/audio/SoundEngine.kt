@@ -51,7 +51,7 @@ class SoundEngine(context: Context) {
     private var lowTimeId = 0
 
     init {
-        val dir = File(context.cacheDir, "reti_sfx_v9").apply { mkdirs() }
+        val dir = File(context.cacheDir, "reti_sfx_v10").apply { mkdirs() }
         fun load(name: String, samples: ShortArray): Int {
             val f = File(dir, "$name.wav")
             if (!f.exists() || f.length() < 48L) {
@@ -413,13 +413,14 @@ class SoundEngine(context: Context) {
                 addTaikoOrGong(1.03, 0.68, 114.0, 30.0, 0.96) // colossal earthquake crater smash!
             }
             PieceType.QUEEN -> {
-                // Onna-Bugeisha 5-Point Blossom Blitz: 5 rapid ascending pinpoint slashes -> simultaneous lotus detonation!
-                addAirSlash(0.16, 0.18, 0.38, 1.50)
-                for (sStep in 0 until 5) {
-                    addSteelParry(0.46 + sStep * 0.13, 1420.0 + sStep * 155.0, 0.62, 0.18)
-                }
-                addSteelParry(1.18, 1980.0, 0.86, 0.52) // simultaneous detonation!
-                addTaikoOrGong(1.18, 0.52, 148.0, 54.0, 0.82)
+                // Moonlit Crimson Lotus Dance: koto shimmer -> sweeping silk-blade arcs -> twin-katana sheath click -> lotus bloom gong!
+                addSteelParry(0.14, 1568.0, 0.34, 0.24) // crisp high flourish chime
+                addAirSlash(0.46, 0.28, 0.48, 1.38)     // soaring ribbon orbit 1
+                addAirSlash(0.74, 0.26, 0.52, 1.52)     // soaring ribbon orbit 2
+                addSteelParry(1.04, 1860.0, 0.72, 0.20) // Eclipse impact crescent
+                addSteelParry(1.18, 2120.0, 0.54, 0.16) // twin-blade synchronized sheath click!
+                addTaikoOrGong(1.26, 0.54, 293.66, 98.0, 0.80) // blooming crimson lotus gong!
+                addSteelParry(1.28, 1318.5, 0.50, 0.48) // sparkling petal bloom shimmer
             }
             PieceType.KING -> {
                 // Supreme Shogun: slow gathering thunder & Ōdachi draw -> ONE monumental horizon-splitting gong & cleave!

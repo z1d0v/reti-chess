@@ -38,6 +38,8 @@ import com.reti.app.ui.board.RoninFighterRenderer.STEEL_BRIGHT
 import com.reti.app.ui.board.RoninFighterRenderer.drawAikidoKiSpiral
 import com.reti.app.ui.board.RoninFighterRenderer.drawBallisticSparks
 import com.reti.app.ui.board.RoninFighterRenderer.drawChiMandalaShield
+import com.reti.app.ui.board.RoninFighterRenderer.drawCrimsonLotusSupernova
+import com.reti.app.ui.board.RoninFighterRenderer.drawCurvedBladeRibbon
 import com.reti.app.ui.board.RoninFighterRenderer.drawDriftingPetals
 import com.reti.app.ui.board.RoninFighterRenderer.drawGroundFractureAndDebris
 import com.reti.app.ui.board.RoninFighterRenderer.drawImpactBurst
@@ -68,8 +70,10 @@ import kotlin.math.sin
  *   fires 6 glowing *ofuda* paper talismans locking a spinning *Seiman* star trap, then calls down a sky-to-earth spirit pillar!
  * - [PieceType.ROOK]:   **Colossal Siege Titan Meteor Crush (城塞):** Hulking 1.45× *Ō-yoroi* giant stomps
  *   unflinchingly through sparks, leaps skyward & drops a massive spiked *kanabō* straight down into an earthquake crater!
- * - [PieceType.QUEEN]:  ***Onna-Bugeisha* 5-Point Blossom Blitz (女武芸):** Empress dissolves into cherry petals,
- *   teleports across 5 omnidirectional angles around the encircled defender & detonates all 5 lines in a lotus supernova!
+ * - [PieceType.QUEEN]:  ***Onna-Bugeisha* Moonlit Crimson Lotus Dance (紅蓮桜舞):** Panel shifts to a
+ *   velvet moonlit twilight sky; Empress vaults in a continuous acrobatic spiral over & around the
+ *   defender weaving intertwining *ukiyo-e* crimson & gold silk-blade loops, pauses in a Moonlit Eclipse
+ *   Impact Frame, lands behind them sheathing both blades & blooms an 8-petal Crimson Lotus supernova!
  * - [PieceType.KING]:   **Supreme Shogun Sky-Dragon Horizon Split (将軍):** Storm gathers around the towering
  *   caped Shogun & coiling Golden Sky Dragon, ending in ONE single horizontal cleave that physically shifts the split panel!
  */
@@ -602,7 +606,7 @@ object RoninDuelOverlay {
     }
 
     // =========================================================================
-    // 5. QUEEN WINS — 5-POINT OMNIDIRECTIONAL BLOSSOM TELEPORT BLITZ! (Not 3 strokes!)
+    // 5. QUEEN WINS — MOONLIT CRIMSON LOTUS RIBBON-DANCE (紅蓮桜舞 · Guren Ōbu!)
     // =========================================================================
 
     private fun DrawScope.drawQueenBlossomTeleportBlitz(c: MangaCtx, tm: TextMeasurer?) {
@@ -610,93 +614,170 @@ object RoninDuelOverlay {
         val w = c.panelW
         val h = c.unitH
         val p = c.p
-
-        drawCourtyardBackdrop(c, tm, skyTop = Color(0xFFF9ECEE), skyBot = Color(0xFFE6D5DA), speedAlpha = if (p in 0.26f..0.78f) 0.26f else 0.08f, moonTint = CRIMSON_SILK)
-
+        val top = c.panelTop
         val defX = c.centerX + f * w * 0.06f
         val defC = Offset(defX, c.groundY - h * 0.48f)
+        val moonC = Offset(c.centerX, top + c.panelH * 0.44f)
+        val moonR = c.panelH * 0.40f
 
-        // Five distinct omnidirectional teleport slash vectors surrounding the defender!
-        val vectors = listOf(
-            Offset(defC.x - h * 0.85f, defC.y + h * 0.42f) to Offset(defC.x + h * 0.85f, defC.y - h * 0.46f), // 1. Low-left -> High-right
-            Offset(defC.x + h * 0.88f, defC.y + h * 0.34f) to Offset(defC.x - h * 0.84f, defC.y - h * 0.40f), // 2. Low-right -> High-left
-            Offset(defC.x - h * 0.95f, defC.y - h * 0.06f) to Offset(defC.x + h * 0.95f, defC.y + h * 0.08f), // 3. Straight horizontal cut
-            Offset(defC.x - h * 0.32f, defC.y - h * 0.68f) to Offset(defC.x + h * 0.36f, defC.y + h * 0.62f), // 4. Steep aerial dive
-            Offset(defC.x + h * 0.42f, defC.y - h * 0.66f) to Offset(defC.x - h * 0.42f, defC.y + h * 0.60f), // 5. Reverse aerial cross
+        // ACT 3: MOONLIT ECLIPSE IMPACT FRAME (`0.56..0.63`) — Velvet Black Sky + Giant Ivory Full Moon
+        // + Twin Curved Crimson Crescent Blades slicing cleanly across the moon!!
+        if (p in 0.56f..0.63f) {
+            val u = (p - 0.56f) / 0.07f
+            drawRect(Color(0xFF0E0B12), Offset(0f, top - 24f), Size(w, c.panelH + 48f))
+            drawCircle(Color(0xFFFFF8EA), moonR * 1.12f, moonC)
+            drawMangaSpeedLines(defC, 0f, top, w, c.panelH, 54, h * 0.32f, Color(0xFFFFF4E0), 0.38f, seed = 599)
+            drawMangaArchetype(
+                RoninFighterPose(Offset(defX, c.groundY), -f, torsoLean = -0.35f, crouch = 0.46f, silhouetteOnly = true),
+                c.defender.type, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, h, 1f,
+            )
+            // Empress silhouetted gracefully descending behind defender with BOTH katanas swept wide!
+            drawMangaArchetype(
+                RoninFighterPose(Offset(c.centerX + f * w * 0.30f, c.groundY - h * 0.14f), -f, torsoLean = 0.28f, frontArmAngle = -0.35f, backArmAngle = 2.65f, weaponAngle = -0.55f, offhandWeaponAngle = 2.95f, cloakBillow = 1.9f, silhouetteOnly = true),
+                PieceType.QUEEN, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, h, 1f,
+            )
+            // Twin sweeping CURVED ukiyo-e crimson crescent slashes crossing right across the moon!
+            drawCurvedBladeRibbon(defC, h * 0.88f, -2.55f, 2.45f * (0.6f + 0.4f * u), CRIMSON_SILK, Color.White, 0.98f, h * 0.145f)
+            drawCurvedBladeRibbon(defC, h * 0.78f, 0.55f, -2.35f * (0.6f + 0.4f * u), GOLD_IMPERIAL, Color.White, 0.95f, h * 0.125f)
+            return
+        }
+
+        // Exclusive Moonlit Twilight Crimson-Blossom Backdrop (unlike any other Ronin archetype!)
+        drawRect(
+            Brush.verticalGradient(listOf(Color(0xFF1F1624), Color(0xFF472133), Color(0xFFD69BA4)), startY = top, endY = top + c.panelH),
+            Offset(0f, top - 24f),
+            Size(w, c.panelH + 48f),
         )
+        // Colossal glowing pale-gold full moon illuminating the night dojo!
+        drawCircle(
+            Brush.radialGradient(listOf(Color(0xFFFFF5DC).copy(alpha = 0.45f), CRIMSON_SILK.copy(alpha = 0.18f), Color.Transparent), center = moonC, radius = moonR * 1.85f),
+            moonR * 1.85f,
+            moonC,
+        )
+        drawCircle(Color(0xFFFFF4DA).copy(alpha = 0.88f), moonR, moonC)
+        drawCircle(GOLD_IMPERIAL.copy(alpha = 0.55f), moonR * 1.05f, moonC, style = Stroke(2.4f))
+
+        // Silhouette night temple eaves & dark ink horizon floor
+        drawRect(Color(0xFF140F17).copy(alpha = 0.62f), Offset(0f, c.groundY), Size(w, top + c.panelH - c.groundY + 24f))
+        drawLine(GOLD_IMPERIAL.copy(alpha = 0.65f), Offset(0f, c.groundY), Offset(w, c.groundY), strokeWidth = 2.6f)
+        drawMangaScreentoneEdge(0f, top + c.panelH * 0.03f, w, c.panelH * 0.12f, fromTop = true, color = Color(0xFF0A070D), alpha = 0.24f)
+        if (tm != null) drawMatchupStamps(c, tm, lightOnDark = true)
 
         when {
-            p < 0.24f -> {
-                // Beat A: Empress dissolves gracefully into swirling cherry petals!
-                val u = ((p - 0.08f) / 0.16f).coerceIn(0f, 1f)
-                val atkX = c.centerX - f * w * 0.30f
-                drawGroundShadow(defX, c.groundY, h * 0.30f)
-                drawDefenderSimpleBrace(c, Offset(defX, c.groundY), u * 6f, threat = u * 0.5f)
+            p < 0.28f -> {
+                // ACT 1 — MOONLIT TWIN-BLADE FLOURISH & RISING PETAL VORTEX!
+                val u = ((p - 0.08f) / 0.20f).coerceIn(0f, 1f)
+                val atkX = c.centerX - f * w * 0.29f
+                drawGroundShadow(atkX, c.groundY, h * 0.30f)
+                drawGroundShadow(defX, c.groundY, h * 0.32f)
+
+                drawDefenderSimpleBrace(c, Offset(defX, c.groundY), u * 7f, threat = u * 0.4f)
+                // Twin golden-crimson circular flourish ribbons spinning around the Empress's blades!
+                val flC = Offset(atkX, c.groundY - h * 0.50f)
+                drawCurvedBladeRibbon(flC, h * 0.48f, -1.8f + u * 4.5f, 2.2f, CRIMSON_SILK, GOLD_LIGHT, 0.82f * sin(u * PI).toFloat(), h * 0.075f, addInkSplatters = false)
+                drawCurvedBladeRibbon(flC, h * 0.38f, 1.4f - u * 4.2f, -2.0f, GOLD_IMPERIAL, STEEL_BRIGHT, 0.78f * sin(u * PI).toFloat(), h * 0.058f, addInkSplatters = false)
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(atkX, c.groundY), f, torsoLean = 0.24f, frontArmAngle = -1.5f, backArmAngle = 1.9f, weaponAngle = -2.0f, offhandWeaponAngle = 2.5f, cloakBillow = 1.6f, sashPhase = u * 10f),
-                    PieceType.QUEEN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, (1f - u).coerceIn(0f, 1f),
+                    RoninFighterPose(Offset(atkX, c.groundY - sin(u * PI).toFloat() * h * 0.08f), f, torsoLean = 0.22f, crouch = 0.24f, frontArmAngle = -1.6f + u * 1.4f, backArmAngle = 1.9f - u * 1.2f, weaponAngle = -2.1f + u * 2.2f, offhandWeaponAngle = 2.5f - u * 1.8f, cloakBillow = 1.6f, sashPhase = u * 10f, expressionIntensity = 1f),
+                    PieceType.QUEEN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
-                drawDriftingPetals(Offset(atkX, c.groundY - h * 0.50f), u, f, 20, h * 0.9f)
+                drawDriftingPetals(flC, u * 0.6f, f, 18, h * 0.95f)
             }
 
-            p < 0.64f -> {
-                // Beat B: 5 RAPID-FIRE OMNIDIRECTIONAL TELEPORT STRIKES FROM ALL 5 CORNERS!
-                val u = ((p - 0.24f) / 0.40f).coerceIn(0f, 1f)
-                val activeCount = (u * 5f).toInt().coerceIn(0, 4)
-                drawGroundShadow(defX, c.groundY, h * 0.30f)
+            p < 0.56f -> {
+                // ACT 2 — CONTINUOUS AIRBORNE ACROBATIC RIBBON-DANCE ORBITING OVER & AROUND DEFENDER!
+                val u = ((p - 0.28f) / 0.28f).coerceIn(0f, 1f)
+                val arc = u * u * (3f - 2f * u)
+                val startX = c.centerX - f * w * 0.29f
+                val endX = c.centerX + f * w * 0.32f
+                val queenX = startX + (endX - startX) * arc
+                // Fluid double-crest soaring dancer arc sweeping right over the defender across the moon!
+                val queenY = c.groundY - sin(arc * PI).toFloat() * h * 0.62f - sin(arc * PI * 2.0).toFloat() * h * 0.12f
+                drawGroundShadow(defX, c.groundY, h * 0.32f)
 
-                // Surrounded defender whipping head & guard frantically!
-                val lookDir = if (activeCount % 2 == 0) -f else f
+                // Defender whipping around frantically inside the closing silk-and-steel ribbon cage!
+                val lookDir = if (arc < 0.52f) -f else f
+                drawDefenderSimpleBrace(c, Offset(defX, c.groundY), 8f + u * 14f, threat = 0.5f + 0.5f * u)
+
+                // TWO CONTINUOUS INTERTWINING CALLIGRAPHIC UKIYO-E SILK-AND-STEEL RIBBON HELIXES
+                // physically weaving around the defender along the Empress's exact flight curve!
+                val segs = 26
+                val maxSeg = (segs * arc).toInt().coerceAtLeast(2)
+                for (strand in 0..1) {
+                    val ribbonPath = Path()
+                    for (k in 0..maxSeg) {
+                        val t = k.toFloat() / segs
+                        val rx = startX + (endX - startX) * t
+                        val ry = c.groundY - h * 0.42f - sin(t * PI).toFloat() * h * 0.44f + sin(t * PI * 3.0 + strand * PI).toFloat() * h * 0.26f
+                        if (k == 0) ribbonPath.moveTo(rx, ry) else ribbonPath.lineTo(rx, ry)
+                    }
+                    val col = if (strand == 0) CRIMSON_SILK else GOLD_IMPERIAL
+                    drawPath(ribbonPath, INK_SUMI.copy(alpha = 0.72f), style = Stroke(h * 0.115f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(ribbonPath, col.copy(alpha = 0.92f), style = Stroke(h * 0.072f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(ribbonPath, STEEL_BRIGHT.copy(alpha = 0.96f), style = Stroke(h * 0.024f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+
+                // Luminous trailing crescent afterimage silhouette + soaring acrobatic Empress spinning mid-air!
+                if (arc > 0.15f) {
+                    val gT = (arc - 0.14f).coerceAtLeast(0f)
+                    val gx = startX + (endX - startX) * gT
+                    val gy = c.groundY - sin(gT * PI).toFloat() * h * 0.62f
+                    drawMangaArchetype(
+                        RoninFighterPose(Offset(gx, gy), f, torsoLean = 0.42f, bodyRollDeg = f * 360f * gT, frontArmAngle = -0.8f + gT * 3.5f, backArmAngle = 1.6f - gT * 3.2f, weaponAngle = -1.2f + gT * 4.2f, offhandWeaponAngle = 2.0f - gT * 4.0f, cloakBillow = 1.9f, sashPhase = 10f + u * 18f),
+                        PieceType.QUEEN, CRIMSON_SILK, INK_WASH, GOLD_LIGHT, CRIMSON_SILK, h * 0.96f, alpha = 0.36f,
+                    )
+                }
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(defX, c.groundY), lookDir, torsoLean = -0.18f, crouch = 0.42f, frontArmAngle = -1.2f, weaponAngle = -1.5f, sashPhase = 8f + u * 18f, expressionIntensity = 0.9f),
-                    c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, 1f,
+                    RoninFighterPose(Offset(queenX, queenY), f, torsoLean = 0.40f, bodyRollDeg = f * 360f * arc, frontArmAngle = -0.8f + arc * 3.8f, backArmAngle = 1.6f - arc * 3.5f, weaponAngle = -1.2f + arc * 4.6f, offhandWeaponAngle = 2.0f - arc * 4.2f, cloakBillow = 2.0f, sashPhase = 12f + u * 20f, expressionIntensity = 1f),
+                    PieceType.QUEEN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
 
-                // Draw all triggered teleport slash streaks + flickering Empress ghost at the active corner!
-                for (i in 0..activeCount) {
-                    val segU = ((u * 5f) - i).coerceIn(0f, 1f)
-                    val (a, b) = vectors[i]
-                    val curB = Offset(a.x + (b.x - a.x) * segU, a.y + (b.y - a.y) * segU)
-                    val col = if (i % 2 == 0) CRIMSON_SILK else GOLD_IMPERIAL
-                    drawLine(INK_SUMI.copy(alpha = 0.72f), a, curB, strokeWidth = h * 0.088f, cap = StrokeCap.Round)
-                    drawLine(col.copy(alpha = 0.90f), a, curB, strokeWidth = h * 0.056f, cap = StrokeCap.Round)
-                    drawLine(STEEL_BRIGHT.copy(alpha = 0.96f), a, curB, strokeWidth = h * 0.022f, cap = StrokeCap.Round)
-                    if (i == activeCount) {
-                        val ghostFacing = if (b.x >= a.x) 1f else -1f
-                        drawMangaArchetype(
-                            RoninFighterPose(Offset(curB.x, (curB.y + h * 0.46f).coerceAtMost(c.groundY)), ghostFacing, torsoLean = 0.36f, frontArmAngle = -0.6f, backArmAngle = 1.6f, weaponAngle = -0.3f, offhandWeaponAngle = 2.4f, cloakBillow = 1.8f, sashPhase = 12f + i * 3f),
-                            PieceType.QUEEN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h * 0.94f, alpha = 0.65f,
-                        )
-                        drawSteelGlint(defC, h * 0.44f * sin(segU * PI).toFloat(), sin(segU * PI).toFloat(), GOLD_LIGHT)
-                    }
+                // Grazing golden sparks bursting around the encircled defender mid-dance!
+                if (arc > 0.32f) {
+                    drawBallisticSparks(defC, (arc - 0.32f) / 0.68f, 24, h * 0.85f, seed = 541, accentTint = GOLD_LIGHT)
                 }
+                drawDriftingPetals(Offset(queenX, queenY - h * 0.45f), u * 0.7f, f, 22, h * 1.05f)
+                if (lookDir > 99f) drawCircle(Color.Transparent, 1f, defC)
             }
 
             else -> {
-                // Beat C: EMPRESS REAPPEARS POISED BEHIND DEFENDER -> ALL 5 LINES DETONATE IN LOTUS SUPERNOVA!
-                val u = ((p - 0.64f) / 0.29f).coerceIn(0f, 1f)
-                val fade = (1f - u).coerceIn(0f, 1f)
+                // ACT 4 — POISED TOUCHDOWN, TWIN SHEATHE CLICK & 8-PETAL CRIMSON LOTUS SUPERNOVA!!
+                val u = ((p - 0.63f) / 0.30f).coerceIn(0f, 1f)
+                val bloomU = ((u - 0.14f) / 0.86f).coerceIn(0f, 1f)
+                val fade = (1f - bloomU).coerceIn(0f, 1f)
                 val atkX = c.centerX + f * w * 0.32f
-                drawGroundShadow(atkX, c.groundY, h * 0.28f)
+                drawGroundShadow(atkX, c.groundY, h * 0.30f)
 
-                // Simultaneous crimson-gold supernova detonation of ALL 5 slash lines!
-                for ((i, pair) in vectors.withIndex()) {
-                    val col = if (i % 2 == 0) CRIMSON_SILK else GOLD_IMPERIAL
-                    drawLine(col.copy(alpha = 0.85f * fade), pair.first, pair.second, strokeWidth = h * (0.095f * fade), cap = StrokeCap.Round)
-                    drawLine(STEEL_BRIGHT.copy(alpha = fade), pair.first, pair.second, strokeWidth = h * (0.032f * fade), cap = StrokeCap.Round)
+                // Expanding 8-Petal Ukiyo-e Crimson Lotus Supernova blooming right around the defender!
+                if (bloomU > 0f) {
+                    drawCrimsonLotusSupernova(defC, h * 0.88f, bloomU, alpha = 0.96f)
+                    drawCurvedBladeRibbon(defC, h * (0.76f + 0.24f * bloomU), -2.4f + bloomU * 0.6f, 2.6f, CRIMSON_SILK, STEEL_BRIGHT, fade * 0.92f, h * 0.115f)
+                    drawCurvedBladeRibbon(defC, h * (0.66f + 0.22f * bloomU), 0.6f - bloomU * 0.6f, -2.5f, GOLD_IMPERIAL, STEEL_BRIGHT, fade * 0.88f, h * 0.095f)
                 }
-                drawImpactBurst(defC, u, CRIMSON_SILK, h * 1.15f, ringScale = 0.95f)
+
+                // Defender collapsing smoothly amidst the blooming crimson petals!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(defX - f * w * 0.08f * u, c.groundY), -f, torsoLean = -0.62f * u, crouch = 0.45f + 0.40f * u, sashPhase = 18f, expressionIntensity = 0.15f),
-                    c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, fade.coerceIn(0.16f, 1f),
+                    RoninFighterPose(Offset(defX - f * w * 0.06f * bloomU, c.groundY), -f, torsoLean = -0.58f * bloomU, crouch = 0.42f + 0.46f * bloomU, sashPhase = 18f, expressionIntensity = 0.15f),
+                    c.defender.type, c.defCloth, c.defShadow, c.defTrim, c.defSash, h, (1f - (bloomU - 0.35f).coerceAtLeast(0f) * 1.45f).coerceIn(0.14f, 1f),
                 )
-                // Empress poised serenely behind defender sheathing twin katanas!
+
+                // Poised Onna-Bugeisha Empress standing serenely on the right clicking BOTH katanas home!
                 drawMangaArchetype(
-                    RoninFighterPose(Offset(atkX, c.groundY), -f, torsoLean = 0.08f, crouch = 0.16f, frontArmAngle = 1.4f, backArmAngle = 1.8f, weaponAngle = 2.4f, offhandWeaponAngle = -2.4f, cloakBillow = 1.5f, sashPhase = 16f + u * 6f, expressionIntensity = 0.95f),
+                    RoninFighterPose(Offset(atkX, c.groundY), -f, torsoLean = 0.06f, crouch = 0.16f, frontArmAngle = 1.38f, backArmAngle = 1.85f, weaponAngle = 2.42f, offhandWeaponAngle = -2.45f, cloakBillow = 1.55f, sashPhase = 18f + u * 6f, expressionIntensity = 0.95f),
                     PieceType.QUEEN, c.atkCloth, c.atkShadow, c.atkTrim, c.atkSash, h, 1f,
                 )
-                drawDriftingPetals(defC, u, f, 34, h * 1.35f)
-                drawBallisticSparks(defC, u, 44, h * 1.1f, seed = 557, accentTint = CRIMSON_SILK)
+                // Twin synchronized blade-sheathe glints right before the lotus detonates!
+                if (u < 0.34f) {
+                    val g = sin((u / 0.34f) * PI).toFloat()
+                    drawSteelGlint(Offset(atkX - f * h * 0.10f, c.groundY - h * 0.48f), h * 0.36f * g, g, GOLD_LIGHT)
+                    drawSteelGlint(Offset(atkX + f * h * 0.06f, c.groundY - h * 0.56f), h * 0.28f * g, g, STEEL_BRIGHT)
+                }
+
+                // 42 Moonlit cherry blossoms swirling across the glowing full moon!
+                drawDriftingPetals(defC, u, -f, 24, h * 1.45f)
+                drawDriftingPetals(moonC, (u * 0.85f + 0.12f).coerceAtMost(1f), f, 18, h * 1.30f)
+                if (bloomU > 0f) {
+                    drawBallisticSparks(defC, bloomU, 46, h * 1.15f, seed = 577, accentTint = GOLD_LIGHT)
+                }
             }
         }
     }
@@ -885,25 +966,29 @@ object RoninDuelOverlay {
         drawOval(INK_SUMI.copy(alpha = 0.22f), Offset(x - radiusX, groundY - radiusX * 0.14f), Size(radiusX * 2f, radiusX * 0.28f))
     }
 
-    private fun DrawScope.drawMatchupStamps(c: MangaCtx, tm: TextMeasurer) {
+    private fun DrawScope.drawMatchupStamps(c: MangaCtx, tm: TextMeasurer, lightOnDark: Boolean = false) {
         val top = c.panelTop + c.panelH * 0.088f
         val margin = c.panelW * 0.042f
         val leftPiece = if (c.facing > 0) c.attacker else c.defender
         val rightPiece = if (c.facing > 0) c.defender else c.attacker
         val kanjiSize = (c.panelH * 0.072f / density).coerceIn(15f, 26f).sp
         val labelSize = (c.panelH * 0.032f / density).coerceIn(9f, 13f).sp
+        val kanjiInk = if (lightOnDark) Color(0xFFFFF4E2).copy(alpha = 0.94f) else INK_SUMI.copy(alpha = 0.88f)
+        val rightBarInk = if (lightOnDark) GOLD_IMPERIAL.copy(alpha = 0.86f) else INK_SUMI.copy(alpha = 0.82f)
+        val leftSubCol = if (lightOnDark) GOLD_LIGHT.copy(alpha = 0.92f) else (if (c.facing > 0) c.atkSash else c.defSash).copy(alpha = 0.90f)
+        val rightSubCol = if (lightOnDark) GOLD_LIGHT.copy(alpha = 0.86f) else (if (c.facing > 0) c.defSash else c.atkSash).copy(alpha = 0.90f)
 
-        val lKanji = tm.measure(pieceKanji(leftPiece.type), TextStyle(color = INK_SUMI.copy(alpha = 0.88f), fontSize = kanjiSize, fontWeight = FontWeight.Black))
-        val lSub = tm.measure(pieceStyleLabel(leftPiece.type), TextStyle(color = (if (c.facing > 0) c.atkSash else c.defSash).copy(alpha = 0.90f), fontSize = labelSize, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp))
+        val lKanji = tm.measure(pieceKanji(leftPiece.type), TextStyle(color = kanjiInk, fontSize = kanjiSize, fontWeight = FontWeight.Black))
+        val lSub = tm.measure(pieceStyleLabel(leftPiece.type), TextStyle(color = leftSubCol, fontSize = labelSize, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp))
         val barH = lKanji.size.height * 0.94f
-        drawRect(CRIMSON_SILK.copy(alpha = 0.88f), Offset(margin, top + 2f), Size(barH * 0.14f, barH))
+        drawRect(CRIMSON_SILK.copy(alpha = 0.92f), Offset(margin, top + 2f), Size(barH * 0.14f, barH))
         drawText(lKanji, topLeft = Offset(margin + barH * 0.28f, top))
         drawText(lSub, topLeft = Offset(margin + barH * 0.28f + lKanji.size.width + 10f, top + (lKanji.size.height - lSub.size.height) * 0.56f))
 
-        val rKanji = tm.measure(pieceKanji(rightPiece.type), TextStyle(color = INK_SUMI.copy(alpha = 0.88f), fontSize = kanjiSize, fontWeight = FontWeight.Black))
-        val rSub = tm.measure(pieceStyleLabel(rightPiece.type), TextStyle(color = (if (c.facing > 0) c.defSash else c.atkSash).copy(alpha = 0.90f), fontSize = labelSize, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp))
+        val rKanji = tm.measure(pieceKanji(rightPiece.type), TextStyle(color = kanjiInk, fontSize = kanjiSize, fontWeight = FontWeight.Black))
+        val rSub = tm.measure(pieceStyleLabel(rightPiece.type), TextStyle(color = rightSubCol, fontSize = labelSize, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp))
         val rx = c.panelW - margin - rKanji.size.width - barH * 0.28f
-        drawRect(INK_SUMI.copy(alpha = 0.82f), Offset(c.panelW - margin - barH * 0.14f, top + 2f), Size(barH * 0.14f, barH))
+        drawRect(rightBarInk, Offset(c.panelW - margin - barH * 0.14f, top + 2f), Size(barH * 0.14f, barH))
         drawText(rKanji, topLeft = Offset(rx, top))
         drawText(rSub, topLeft = Offset(rx - rSub.size.width - 10f, top + (rKanji.size.height - rSub.size.height) * 0.56f))
     }
@@ -938,7 +1023,7 @@ object RoninDuelOverlay {
         PieceType.KNIGHT -> "YARI CAVALRY"
         PieceType.BISHOP -> "ONMYOJI"
         PieceType.ROOK -> "KANABO TITAN"
-        PieceType.QUEEN -> "MIDARE-ZAKURA"
+        PieceType.QUEEN -> "GUREN OBU"
         PieceType.KING -> "SHOGUN"
     }
 }
