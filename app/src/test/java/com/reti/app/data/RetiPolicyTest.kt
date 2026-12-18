@@ -226,6 +226,58 @@ class RetiPolicyTest {
     }
 
     @Test
+    fun resignationPolicyOutcomeAndAnimationWorkAcrossModes() {
+        // Resignation allowed in live non-puzzle games; disabled in puzzles and finished games
+        val liveVsAi = GameUiState(mode = GameMode.VS_COMPUTER, humanSide = Side.BLACK)
+        assertTrue(liveVsAi.canResign)
+        assertEquals(Side.BLACK, liveVsAi.resigningSide)
+
+        val liveTwoPlayer = GameUiState(mode = GameMode.PASS_AND_PLAY, board = BoardState.INITIAL)
+        assertTrue(liveTwoPlayer.canResign)
+        assertEquals(Side.WHITE, liveTwoPlayer.resigningSide)
+
+        val puzzleState = GameUiState(mode = GameMode.VS_COMPUTER, activePuzzle = PuzzleCatalog.ALL.first())
+        assertFalse(puzzleState.canResign)
+
+        val finishedState = GameUiState(mode = GameMode.VS_COMPUTER, outcome = GameOutcome.BLACK_WINS_RESIGNATION)
+        assertFalse(finishedState.canResign)
+
+        // Outcome metadata & PGN result
+        assertEquals("White wins", GameOutcome.WHITE_WINS_RESIGNATION.title())
+        assertEquals("By resignation", GameOutcome.WHITE_WINS_RESIGNATION.subtitle())
+        assertEquals("1-0", GameOutcome.WHITE_WINS_RESIGNATION.pgnResult)
+        assertEquals("Black wins", GameOutcome.BLACK_WINS_RESIGNATION.title())
+        assertEquals("By resignation", GameOutcome.BLACK_WINS_RESIGNATION.subtitle())
+        assertEquals("0-1", GameOutcome.BLACK_WINS_RESIGNATION.pgnResult)
+
+        // End-of-game animation resolves DEFEAT vs AI and VICTORY for opponent in local 2-player
+        val resignVsAi = resolveGameEndAnimation(
+            GameOutcome.BLACK_WINS_RESIGNATION,
+            GameMode.VS_COMPUTER,
+            Side.WHITE,
+            ChessSetId.WALNUT,
+            6L,
+        )
+        assertNotNull(resignVsAi)
+        assertEquals(GameEndKind.DEFEAT, resignVsAi!!.kind)
+        assertEquals(Side.BLACK, resignVsAi.winnerSide)
+        assertEquals("By resignation", resignVsAi.subtitle)
+        assertFalse(resignVsAi.isCheckmate)
+
+        val resignLocal = resolveGameEndAnimation(
+            GameOutcome.WHITE_WINS_RESIGNATION,
+            GameMode.TABLETOP,
+            Side.WHITE,
+            ChessSetId.MODERN,
+            7L,
+        )
+        assertNotNull(resignLocal)
+        assertEquals(GameEndKind.VICTORY, resignLocal!!.kind)
+        assertEquals(Side.WHITE, resignLocal.winnerSide)
+        assertFalse(resignLocal.isCheckmate)
+    }
+
+    @Test
     fun pgnExportAndReti1921StudyMoveLegality() {
         val study = BoardState.RETI_1921_STUDY
         val kg7 = MoveGen.parseUci(study, "h8g7")

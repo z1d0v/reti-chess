@@ -440,6 +440,8 @@ object TournamentEngine {
         GameOutcome.BLACK_WINS_CHECKMATE -> BotMatchOutcome(MatchResult.BLACK_WIN, moveCount, "Checkmate")
         GameOutcome.WHITE_WINS_TIME -> BotMatchOutcome(MatchResult.WHITE_WIN, moveCount, "On time")
         GameOutcome.BLACK_WINS_TIME -> BotMatchOutcome(MatchResult.BLACK_WIN, moveCount, "On time")
+        GameOutcome.WHITE_WINS_RESIGNATION -> BotMatchOutcome(MatchResult.WHITE_WIN, moveCount, "Resignation")
+        GameOutcome.BLACK_WINS_RESIGNATION -> BotMatchOutcome(MatchResult.BLACK_WIN, moveCount, "Resignation")
         GameOutcome.DRAW_STALEMATE -> BotMatchOutcome(MatchResult.DRAW, moveCount, "Stalemate")
         GameOutcome.DRAW_REPETITION -> BotMatchOutcome(MatchResult.DRAW, moveCount, "Repetition")
         GameOutcome.DRAW_FIFTY_MOVE -> BotMatchOutcome(MatchResult.DRAW, moveCount, "50-move rule")

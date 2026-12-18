@@ -4,6 +4,9 @@ All notable changes to **Reti Chess** are documented here.
 
 ## [1.0.1] - 2026-12-18
 
+### Added
+- **Long-press King to resign:** Hold your own King stationary (~550 ms) on your turn to tip the King and resign — complete with a subtle circular hold ring, tactile confirmation click, and safe *"Resign game?"* prompt that integrates cleanly with **Computer**, **Pass & Play**, **Tabletop**, **Tournaments**, persistence, and end-of-game animations. Also available as a quiet `Resign current game` action inside **`+ Play`** once a game is underway.
+
 ### Improved
 - **Natural Western commentary timeline & clean color hierarchy:** Ordered the commentary dots chronologically left-to-right (`● ○` Past ← → `○ ●` Latest) so **swiping right** pulls the previous move's comment in from the left and **swiping left** returns to the latest move. Kept passive move metadata (`Your move · Nf3`) in calm neutral muted ink centered above the text, locked the timeline dots dead-center, and reserved accent color strictly for the clickable `‹ Previous` / `Latest ›` controls and active dot.
 - **Next-level Ronin Queen animation (*Guren Ōbu* — Moonlit Crimson Lotus Dance):** Upgraded the *Onna-Bugeisha* Empress with articulated dancer knees, billowing twin crimson *furisode* sleeves, and gilded crescent diadem, set against an exclusive velvet moonlit twilight sky & giant pale-gold full moon — soaring in a continuous 360° acrobatic spiral weaving intertwining *ukiyo-e* crimson & gold silk-blade ribbons over the defender, hitting a dramatic Moonlit Eclipse Impact Frame, sheathing both katanas, and detonating an 8-petal Crimson Lotus supernova with 42 swirling blossoms and bespoke audio.

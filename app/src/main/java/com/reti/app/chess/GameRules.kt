@@ -7,6 +7,8 @@ enum class GameOutcome(val pgnResult: String, val isOver: Boolean) {
     BLACK_WINS_CHECKMATE("0-1", true),
     WHITE_WINS_TIME("1-0", true),
     BLACK_WINS_TIME("0-1", true),
+    WHITE_WINS_RESIGNATION("1-0", true),
+    BLACK_WINS_RESIGNATION("0-1", true),
     DRAW_STALEMATE("1/2-1/2", true),
     DRAW_REPETITION("1/2-1/2", true),
     DRAW_FIFTY_MOVE("1/2-1/2", true),
@@ -15,10 +17,12 @@ enum class GameOutcome(val pgnResult: String, val isOver: Boolean) {
 
     fun title(): String = when (this) {
         IN_PROGRESS -> ""
-        WHITE_WINS_CHECKMATE -> "White wins"
-        BLACK_WINS_CHECKMATE -> "Black wins"
-        WHITE_WINS_TIME -> "White wins"
-        BLACK_WINS_TIME -> "Black wins"
+        WHITE_WINS_CHECKMATE,
+        WHITE_WINS_TIME,
+        WHITE_WINS_RESIGNATION -> "White wins"
+        BLACK_WINS_CHECKMATE,
+        BLACK_WINS_TIME,
+        BLACK_WINS_RESIGNATION -> "Black wins"
         DRAW_STALEMATE,
         DRAW_REPETITION,
         DRAW_FIFTY_MOVE,
@@ -30,6 +34,7 @@ enum class GameOutcome(val pgnResult: String, val isOver: Boolean) {
         IN_PROGRESS -> ""
         WHITE_WINS_CHECKMATE, BLACK_WINS_CHECKMATE -> "By checkmate"
         WHITE_WINS_TIME, BLACK_WINS_TIME -> "On time"
+        WHITE_WINS_RESIGNATION, BLACK_WINS_RESIGNATION -> "By resignation"
         DRAW_STALEMATE -> "By stalemate"
         DRAW_REPETITION -> "By threefold repetition"
         DRAW_FIFTY_MOVE -> "By fifty-move rule"

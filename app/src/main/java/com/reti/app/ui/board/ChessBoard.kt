@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,6 +62,7 @@ import com.reti.app.theme.JetBrainsMonoFamily
 import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.ui.board.FableFightOverlay.drawFableFight
 import com.reti.app.ui.board.RoninDuelOverlay.drawRoninDuel
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -121,6 +123,7 @@ fun ChessBoard(
     onMoveAttempt: (from: Int, to: Int) -> Unit,
     onPromotionSelect: (PieceType) -> Unit,
     onPromotionDismiss: () -> Unit,
+    onKingLongPress: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -135,8 +138,24 @@ fun ChessBoard(
     val currentOnTap by rememberUpdatedState(onSquareTap)
     val currentOnPickup by rememberUpdatedState(onPiecePickup)
     val currentOnMove by rememberUpdatedState(onMoveAttempt)
+    val currentOnKingLongPress by rememberUpdatedState(onKingLongPress)
 
     var activeDrag by remember { mutableStateOf<ActiveDrag?>(null) }
+    var kingHoldSquare by remember { mutableStateOf(Squares.NONE) }
+    val kingHoldProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(kingHoldSquare) {
+        if (kingHoldSquare != Squares.NONE) {
+            kingHoldProgress.snapTo(0f)
+            delay(150L)
+            kingHoldProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 400, easing = LinearEasing),
+            )
+        } else {
+            kingHoldProgress.snapTo(0f)
+        }
+    }
 
     // Drive move glide, Fable comic scuffle (680 ms), or cinematic Ronin manga duel (1,850 ms)
     val animProgress = remember { Animatable(1f) }
@@ -162,10 +181,11 @@ fun ChessBoard(
         }
     }
 
-    // Cancel any leftover drag if turn changes or board becomes non-interactive
+    // Cancel any leftover drag or hold if turn changes or board becomes non-interactive
     LaunchedEffect(state.turn, interactive, pendingPromotion) {
         if (!interactive || pendingPromotion != null) {
             activeDrag = null
+            kingHoldSquare = Squares.NONE
         }
     }
 
@@ -218,47 +238,80 @@ fun ChessBoard(
                         val downSq = pointToSquare(downPos, currentOrientation)
                         val downPiece = currentState.pieceAt(downSq)
                         val canDrag = downPiece != null && downPiece.side == currentState.turn
+                        val canLongPressKing = canDrag &&
+                            downPiece?.type == PieceType.KING &&
+                            currentOnKingLongPress != null
 
                         var dragging = false
                         var lastPointer = downPos
+                        val pressStartMs = System.currentTimeMillis()
+                        if (canLongPressKing) {
+                            kingHoldSquare = downSq
+                        }
 
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                // Finger lifted!
-                                if (dragging && canDrag) {
-                                    val dropCenter = liftedPos(lastPointer, downPiece!!.side, currentTabletop)
-                                    val inBounds = dropCenter.x in -squarePx * 0.35f..(boardPx + squarePx * 0.35f) &&
-                                        dropCenter.y in -squarePx * 0.35f..(boardPx + squarePx * 0.35f)
-                                    activeDrag = null
-                                    if (inBounds) {
-                                        val targetSq = pointToSquare(dropCenter, currentOrientation)
-                                        if (targetSq != downSq) {
-                                            currentOnMove(downSq, targetSq)
-                                        }
-                                    }
+                        try {
+                            while (true) {
+                                val event = if (canLongPressKing && !dragging) {
+                                    val remaining = 550L - (System.currentTimeMillis() - pressStartMs)
+                                    if (remaining <= 0L) null else withTimeoutOrNull(remaining) { awaitPointerEvent() }
                                 } else {
+                                    awaitPointerEvent()
+                                }
+
+                                if (event == null) {
+                                    // Finger held stationary on active-turn King for 550 ms -> resign prompt
+                                    kingHoldSquare = Squares.NONE
                                     activeDrag = null
-                                    currentOnTap(downSq)
+                                    currentOnKingLongPress?.invoke()
+                                    while (true) {
+                                        val drain = awaitPointerEvent()
+                                        val ch = drain.changes.firstOrNull { it.id == down.id }
+                                        ch?.consume()
+                                        if (ch == null || !ch.pressed) break
+                                    }
+                                    break
                                 }
-                                break
+
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    kingHoldSquare = Squares.NONE
+                                    // Finger lifted!
+                                    if (dragging && canDrag) {
+                                        val dropCenter = liftedPos(lastPointer, downPiece!!.side, currentTabletop)
+                                        val inBounds = dropCenter.x in -squarePx * 0.35f..(boardPx + squarePx * 0.35f) &&
+                                            dropCenter.y in -squarePx * 0.35f..(boardPx + squarePx * 0.35f)
+                                        activeDrag = null
+                                        if (inBounds) {
+                                            val targetSq = pointToSquare(dropCenter, currentOrientation)
+                                            if (targetSq != downSq) {
+                                                currentOnMove(downSq, targetSq)
+                                            }
+                                        }
+                                    } else {
+                                        activeDrag = null
+                                        currentOnTap(downSq)
+                                    }
+                                    break
+                                }
+                                lastPointer = change.position
+                                if (canDrag) {
+                                    if (!dragging && hypot(
+                                            (lastPointer.x - downPos.x).toDouble(),
+                                            (lastPointer.y - downPos.y).toDouble(),
+                                        ) >= dragSlopPx
+                                    ) {
+                                        dragging = true
+                                        kingHoldSquare = Squares.NONE
+                                        currentOnPickup(downSq)
+                                    }
+                                    if (dragging) {
+                                        change.consume()
+                                        activeDrag = ActiveDrag(downSq, downPiece!!, lastPointer)
+                                    }
+                                }
                             }
-                            lastPointer = change.position
-                            if (canDrag) {
-                                if (!dragging && hypot(
-                                        (lastPointer.x - downPos.x).toDouble(),
-                                        (lastPointer.y - downPos.y).toDouble(),
-                                    ) >= dragSlopPx
-                                ) {
-                                    dragging = true
-                                    currentOnPickup(downSq)
-                                }
-                                if (dragging) {
-                                    change.consume()
-                                    activeDrag = ActiveDrag(downSq, downPiece!!, lastPointer)
-                                }
-                            }
+                        } finally {
+                            kingHoldSquare = Squares.NONE
                         }
                     }
                 },
@@ -531,6 +584,36 @@ fun ChessBoard(
                             color = chessSet.legalDot,
                             radius = squarePx * 0.145f,
                             center = center,
+                        )
+                    }
+                }
+
+                // Subtle circular hold-ring while pressing own King stationary (~150–550 ms) to resign
+                if (kingHoldSquare != Squares.NONE) {
+                    val hp = kingHoldProgress.value
+                    if (hp > 0.01f) {
+                        val tl = squareToTopLeft(kingHoldSquare)
+                        val inset = squarePx * 0.09f
+                        val arcSize = Size(squarePx - inset * 2f, squarePx - inset * 2f)
+                        val arcTopLeft = Offset(tl.x + inset, tl.y + inset)
+                        val strokePx = 2.6.dp.toPx()
+                        drawArc(
+                            color = chessSet.danger.copy(alpha = 0.22f),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokePx),
+                        )
+                        drawArc(
+                            color = chessSet.danger.copy(alpha = 0.88f),
+                            startAngle = -90f,
+                            sweepAngle = 360f * hp,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round),
                         )
                     }
                 }

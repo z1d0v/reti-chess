@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
                     onToggleZen = viewModel::toggleZenMode,
                     onMatchIconChange = viewModel::setMatchAppIcon,
                     onUndo = viewModel::undoMove,
+                    onKingLongPressFeedback = viewModel::onKingLongPressFeedback,
+                    onResignGame = viewModel::resignCurrentGame,
                     onQuickPlay = viewModel::quickRestartLastMode,
                     onRematch = viewModel::rematchSwapColors,
                     onPlayRetiStudy = viewModel::startReti1921Study,

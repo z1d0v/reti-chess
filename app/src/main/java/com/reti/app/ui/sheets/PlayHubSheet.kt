@@ -58,9 +58,11 @@ fun PlayHubSheet(
     currentClock: ClockPreset,
     activeEngine: EngineKind,
     hasActiveTournament: Boolean,
+    canResignCurrentGame: Boolean,
     solvedPuzzleIds: Set<String>,
     activePuzzleId: String?,
     onStartGame: (GameMode, SidePreference, Difficulty, ClockPreset) -> Unit,
+    onRequestResign: () -> Unit,
     onOpenTournament: () -> Unit,
     onStartPuzzle: (String) -> Unit,
     onStartNextPuzzle: (PuzzleTier?) -> Unit,
@@ -244,6 +246,24 @@ fun PlayHubSheet(
                         text = "Start game",
                         style = type.rowTitle.copy(color = set.onAccent),
                     )
+                }
+
+                if (canResignCurrentGame) {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.dp, set.hairline, RoundedCornerShape(10.dp))
+                            .clickable(onClick = onRequestResign)
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Resign current game",
+                            style = type.pill.copy(color = set.muted),
+                        )
+                    }
                 }
             }
 

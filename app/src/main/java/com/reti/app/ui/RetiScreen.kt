@@ -87,6 +87,8 @@ fun RetiScreen(
     onToggleZen: () -> Unit,
     onMatchIconChange: (Boolean) -> Unit,
     onUndo: () -> Unit,
+    onKingLongPressFeedback: () -> Unit,
+    onResignGame: () -> Unit,
     onQuickPlay: () -> Unit,
     onRematch: () -> Unit,
     onPlayRetiStudy: () -> Unit,
@@ -115,6 +117,7 @@ fun RetiScreen(
     val bottomSide = ui.boardOrientation
     val topSide = bottomSide.opposite()
     var showEndTournamentConfirm by remember { mutableStateOf(false) }
+    var showResignConfirm by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -176,6 +179,14 @@ fun RetiScreen(
                     onMoveAttempt = onDragMove,
                     onPromotionSelect = onPromotionSelect,
                     onPromotionDismiss = onPromotionDismiss,
+                    onKingLongPress = if (ui.canResign) {
+                        {
+                            onKingLongPressFeedback()
+                            showResignConfirm = true
+                        }
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = if (zen) 4.dp else 8.dp),
@@ -333,9 +344,14 @@ fun RetiScreen(
             currentClock = ui.clockPreset,
             activeEngine = ui.settings.engineKind,
             hasActiveTournament = ui.tournament != null && !ui.tournament.isFinished,
+            canResignCurrentGame = ui.canResign && ui.uciHistory.isNotEmpty(),
             solvedPuzzleIds = ui.solvedPuzzleIds,
             activePuzzleId = ui.activePuzzle?.id,
             onStartGame = onStartGame,
+            onRequestResign = {
+                onCloseSheet()
+                showResignConfirm = true
+            },
             onOpenTournament = { onOpenSheet(ActiveSheet.TOURNAMENT) },
             onStartPuzzle = onStartPuzzle,
             onStartNextPuzzle = onStartNextPuzzle,
@@ -418,6 +434,43 @@ fun RetiScreen(
                     },
                 ) {
                     Text(text = "End tournament", style = type.pill.copy(color = set.danger))
+                }
+            },
+        )
+    }
+
+    // Long-press King (or + Play backup) confirmation to tip the King and resign safely
+    if (showResignConfirm && ui.canResign) {
+        val promptBody = when {
+            ui.mode == GameMode.VS_COMPUTER && ui.isTournamentMatch ->
+                "Tip your King to concede this tournament match?"
+            ui.mode == GameMode.VS_COMPUTER ->
+                "Tip your King to concede this game?"
+            else -> {
+                val playerLabel = resolvePlayerLabel(ui, ui.resigningSide)
+                "$playerLabel tips the King to concede this match?"
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showResignConfirm = false },
+            containerColor = set.surface,
+            titleContentColor = set.ink,
+            textContentColor = set.muted,
+            title = { Text(text = "Resign game?", style = type.rowTitle) },
+            text = { Text(text = promptBody, style = type.rowSub) },
+            dismissButton = {
+                TextButton(onClick = { showResignConfirm = false }) {
+                    Text(text = "Keep playing", style = type.pill.copy(color = set.muted))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResignConfirm = false
+                        onResignGame()
+                    },
+                ) {
+                    Text(text = "Resign", style = type.pill.copy(color = set.danger))
                 }
             },
         )

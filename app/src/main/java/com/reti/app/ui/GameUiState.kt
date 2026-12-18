@@ -169,6 +169,14 @@ data class GameUiState(
 
     val canRequestCoachingHint: Boolean
         get() = allowsCoachingHint && isHumanTurn && pendingPromotion == null && !isHintThinking
+
+    /** Resignation is available in any live non-puzzle game (via long-pressing your King or `+ Play`). */
+    val canResign: Boolean
+        get() = !outcome.isOver && !isPuzzleMode && pendingPromotion == null
+
+    /** The side that concedes if resignation is confirmed right now. */
+    val resigningSide: Side
+        get() = if (mode == GameMode.VS_COMPUTER) humanSide else board.turn
 }
 
 /**
@@ -222,8 +230,12 @@ fun resolveGameEndAnimation(
 ): GameEndAnimation? {
     if (!outcome.isOver) return null
     val winnerSide = when (outcome) {
-        GameOutcome.WHITE_WINS_CHECKMATE, GameOutcome.WHITE_WINS_TIME -> Side.WHITE
-        GameOutcome.BLACK_WINS_CHECKMATE, GameOutcome.BLACK_WINS_TIME -> Side.BLACK
+        GameOutcome.WHITE_WINS_CHECKMATE,
+        GameOutcome.WHITE_WINS_TIME,
+        GameOutcome.WHITE_WINS_RESIGNATION -> Side.WHITE
+        GameOutcome.BLACK_WINS_CHECKMATE,
+        GameOutcome.BLACK_WINS_TIME,
+        GameOutcome.BLACK_WINS_RESIGNATION -> Side.BLACK
         else -> null
     }
     val kind = when {

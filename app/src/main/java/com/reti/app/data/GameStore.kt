@@ -88,6 +88,7 @@ class GameStore(context: Context) {
             put("blackTimeMs", s.blackTimeMs)
             if (s.studyLabel != null) put("studyLabel", s.studyLabel)
             if (s.timedOutWinner != null) put("timedOutWinner", s.timedOutWinner.name)
+            if (s.resignedWinner != null) put("resignedWinner", s.resignedWinner.name)
             if (s.tournamentMatchId != null) put("tournamentMatchId", s.tournamentMatchId)
         }.toString()
     }
@@ -103,6 +104,9 @@ class GameStore(context: Context) {
         val timedWinner = obj.optString("timedOutWinner", "").takeIf { it.isNotEmpty() }?.let {
             runCatching { Side.valueOf(it) }.getOrNull()
         }
+        val resignedWinner = obj.optString("resignedWinner", "").takeIf { it.isNotEmpty() }?.let {
+            runCatching { Side.valueOf(it) }.getOrNull()
+        }
         return SavedGameSnapshot(
             initialFen = obj.optString("initialFen", BoardState.INITIAL_FEN),
             uciMoves = ucis,
@@ -114,6 +118,7 @@ class GameStore(context: Context) {
             blackTimeMs = obj.optLong("blackTimeMs", 0L),
             studyLabel = obj.optString("studyLabel", "").takeIf { it.isNotEmpty() },
             timedOutWinner = timedWinner,
+            resignedWinner = resignedWinner,
             tournamentMatchId = obj.optString("tournamentMatchId", "").takeIf { it.isNotEmpty() },
         )
     }

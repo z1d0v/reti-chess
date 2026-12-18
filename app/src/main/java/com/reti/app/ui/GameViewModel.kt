@@ -503,6 +503,60 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persistCurrentGame()
     }
 
+    /** Subtle haptic tick when long-pressing the active King crosses the resign-hold threshold. */
+    fun onKingLongPressFeedback() {
+        haptics.onMove(_ui.value.settings.hapticsEnabled)
+    }
+
+    /** Tips the active player's King to resign the current non-puzzle game. */
+    fun resignCurrentGame() {
+        val cur = _ui.value
+        if (!cur.canResign) return
+
+        engineJob?.cancel()
+        hintJob?.cancel()
+        commentaryJob?.cancel()
+        gameEndJob?.cancel()
+
+        val resigning = cur.resigningSide
+        val resignOutcome = if (resigning == Side.WHITE) {
+            GameOutcome.BLACK_WINS_RESIGNATION
+        } else {
+            GameOutcome.WHITE_WINS_RESIGNATION
+        }
+        val finalNote = if (cur.settings.moveCommentary) {
+            if (resigning == Side.WHITE) {
+                "White tips the king and concedes the board."
+            } else {
+                "Black tips the king and concedes the board."
+            }
+        } else {
+            null
+        }
+
+        _ui.update {
+            it.copy(
+                outcome = resignOutcome,
+                isEngineThinking = false,
+                isHintThinking = false,
+                coachingHint = null,
+                selectedSquare = Squares.NONE,
+                legalMovesFromSelected = emptyList(),
+                pendingPromotion = null,
+                activeSheet = ActiveSheet.NONE,
+                moveComment = finalNote,
+                moveCommentTag = null,
+                viewingPreviousComment = false,
+            )
+        }
+
+        persistCurrentGame()
+        tournamentCoordinator.recordActiveMatchOutcome(resignOutcome, (cur.uciHistory.size + 1) / 2)
+        if (_ui.value.tournamentCeremony == null) {
+            scheduleGameEndAnimation(resignOutcome, cur.mode, cur.humanSide, delayMs = 0L)
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Board Interaction (Tap + Drag + Inline Promotion)
     // -------------------------------------------------------------------------
@@ -881,6 +935,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun recomputeCurrentCommentary() {
         val cur = _ui.value
         if (!cur.settings.moveCommentary || cur.isPuzzleMode) return
+        if (cur.outcome == GameOutcome.WHITE_WINS_RESIGNATION || cur.outcome == GameOutcome.BLACK_WINS_RESIGNATION) {
+            val resignNote = if (cur.outcome == GameOutcome.WHITE_WINS_RESIGNATION) {
+                "Black tips the king and concedes the board."
+            } else {
+                "White tips the king and concedes the board."
+            }
+            _ui.update {
+                it.copy(
+                    moveComment = resignNote,
+                    moveCommentTag = null,
+                    viewingPreviousComment = false,
+                )
+            }
+            return
+        }
         if (history.size < 2) {
             _ui.update {
                 it.copy(
@@ -1032,6 +1101,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             GameOutcome.BLACK_WINS_TIME -> Side.BLACK
             else -> null
         }
+        val resignedWinner = when (cur.outcome) {
+            GameOutcome.WHITE_WINS_RESIGNATION -> Side.WHITE
+            GameOutcome.BLACK_WINS_RESIGNATION -> Side.BLACK
+            else -> null
+        }
         store.saveGame(
             SavedGameSnapshot(
                 initialFen = cur.initialFen,
@@ -1044,6 +1118,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 blackTimeMs = cur.blackTimeMs,
                 studyLabel = cur.studyLabel,
                 timedOutWinner = timedOutWinner,
+                resignedWinner = resignedWinner,
                 tournamentMatchId = cur.activeTournamentMatchId,
             ),
         )
@@ -1095,10 +1170,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val repCount = history.count { it.board.zobristHash == current.zobristHash }
-        val outcome = when (saved.timedOutWinner) {
-            Side.WHITE -> GameOutcome.WHITE_WINS_TIME
-            Side.BLACK -> GameOutcome.BLACK_WINS_TIME
-            null -> GameRules.evaluateOutcome(current, repetitionCount = repCount)
+        val outcome = when {
+            saved.timedOutWinner == Side.WHITE -> GameOutcome.WHITE_WINS_TIME
+            saved.timedOutWinner == Side.BLACK -> GameOutcome.BLACK_WINS_TIME
+            saved.resignedWinner == Side.WHITE -> GameOutcome.WHITE_WINS_RESIGNATION
+            saved.resignedWinner == Side.BLACK -> GameOutcome.BLACK_WINS_RESIGNATION
+            else -> GameRules.evaluateOutcome(current, repetitionCount = repCount)
         }
         val opening = saved.studyLabel ?: OpeningBook.identify(ucis, startBoard.toFen())?.name
 

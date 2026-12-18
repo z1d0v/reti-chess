@@ -159,8 +159,12 @@ internal class TournamentCoordinator(
         val wasFinished = t.isFinished
 
         val res = when (outcome) {
-            GameOutcome.WHITE_WINS_CHECKMATE, GameOutcome.WHITE_WINS_TIME -> MatchResult.WHITE_WIN
-            GameOutcome.BLACK_WINS_CHECKMATE, GameOutcome.BLACK_WINS_TIME -> MatchResult.BLACK_WIN
+            GameOutcome.WHITE_WINS_CHECKMATE,
+            GameOutcome.WHITE_WINS_TIME,
+            GameOutcome.WHITE_WINS_RESIGNATION -> MatchResult.WHITE_WIN
+            GameOutcome.BLACK_WINS_CHECKMATE,
+            GameOutcome.BLACK_WINS_TIME,
+            GameOutcome.BLACK_WINS_RESIGNATION -> MatchResult.BLACK_WIN
             else -> MatchResult.DRAW
         }
         val summary = outcome.subtitle().removePrefix("By ").replaceFirstChar { it.uppercaseChar() }
