@@ -2,6 +2,18 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.0.0rc4] - 2026-12-18
+
+### Changed
+- **Six radically distinct Feudal Japanese archetypes & animation genres in Ronin:** Replaced the shared bipedal silhouette and uniform 3-stroke slash template with six completely unmistakable silhouettes and completely different winner-driven fight animations + matching procedural soundscapes:
+  - **Pawn (*Aikidō Budōka*):** Lean bare-handed martial artist in sleeveless *keikogi*, wide *hakama* & fluttering *hachimaki* (zero weapons!) — sidesteps the lunging defender inside a circular cyan *Ki* spiral, hurls them 280° overhead, and slams them flat onto the dojo floor.
+  - **Knight (*Mounted Samurai Cavalry*):** Full animated 4-leg galloping armored warhorse (*uma-yoroi* & *bamen*) with a horned-*kabuto* lancer couching a long *Jūmonji-yari* spear — bursts in from off-screen with hoofbeats & a drilling wind-cone pierce, then rears triumphantly.
+  - **Bishop (*Levitating Onmyōji Sorcerer*):** Floating tall-*eboshi* mystic with crane-wing ceremonial sleeves — fires 6 glowing *ofuda* paper talismans to lock a spinning *Seiman* magic seal around the defender before blasting a vertical sky-to-earth emerald spirit pillar.
+  - **Rook (*Ō-yoroi Siege Titan*):** Hulking 1.45× broad-shouldered iron fortress giant in castle-merlon *kabuto* — stomps unflinchingly through sparks, leaps skyward, and slams a massive spiked *kanabō* straight down into an earthquake crater.
+  - **Queen (*Onna-Bugeisha Empress*):** Slender dual-*katana* samurai with sweeping hair & crimson *furisode* sleeves — vanishes into cherry petals for a 5-point omnidirectional teleport blitz that detonates simultaneously in a lotus supernova.
+  - **King (*Supreme Shogun*):** Towering warlord in a huge imperial *jinbaori* cape — summons a coiling Golden Sky Dragon and delivers ONE single horizontal cleave that physically shifts the split manga panel along a blazing golden seam.
+- **Flatter minimalist Modern pieces:** Refined [SculptedModernPieces.kt](app/src/main/java/com/reti/app/theme/pieces/SculptedModernPieces.kt) to crisp flat matte alabaster & obsidian silhouettes with clean champagne-gold inlays (removed 5-stop cylindrical 3D gradients, radial sphere gloss, and heavy rim-sheen strokes).
+
 ## [1.0.0rc3] - 2026-12-18
 
 ### Added

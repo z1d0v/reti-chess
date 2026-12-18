@@ -44,8 +44,8 @@ android {
         applicationId = "com.reti.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0rc3"
+        versionCode = 4
+        versionName = "1.0.0rc4"
     }
 
     signingConfigs {

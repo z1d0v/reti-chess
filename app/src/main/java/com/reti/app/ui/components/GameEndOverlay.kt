@@ -66,7 +66,7 @@ import com.reti.app.ui.board.RoninFighterRenderer.drawCurvedBladeRibbon
 import com.reti.app.ui.board.RoninFighterRenderer.drawDriftingPetals
 import com.reti.app.ui.board.RoninFighterRenderer.drawImpactBurst
 import com.reti.app.ui.board.RoninFighterRenderer.drawMangaSpeedLines
-import com.reti.app.ui.board.RoninFighterRenderer.drawMangaWarrior
+import com.reti.app.ui.board.RoninFighterRenderer.drawMangaArchetype
 import com.reti.app.ui.board.RoninFighterRenderer.drawSteelGlint
 import com.reti.app.ui.board.RoninFighterRenderer.drawSumiGoldenDragon
 import kotlin.math.PI
@@ -666,11 +666,11 @@ private fun DrawScope.drawRoninCheckmateClimax(
         val u = (p - 0.34f) / 0.07f
         drawRect(Color(0xFFFFFDF7), Offset.Zero, Size(w, h))
         drawMangaSpeedLines(Offset(cx, groundY - fighterH * 0.48f), 0f, 0f, w, h, 64, fighterH * 0.32f, INK_SUMI, 0.95f, seed = 1921)
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(Offset(cx + w * 0.16f, groundY), -1f, -0.42f, 0.54f, -1.6f, 1.2f, -2.0f, cloakBillow = 1.6f, silhouetteOnly = true),
             PieceType.KING, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, fighterH, 1f,
         )
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(Offset(cx - w * 0.08f, groundY), 1f, 0.46f, 0.44f, 0.72f, 1.3f, 0.55f, cloakBillow = 1.8f, silhouetteOnly = true),
             PieceType.KING, INK_SUMI, INK_SUMI, Color.White, INK_SUMI, fighterH, 1f,
         )
@@ -737,11 +737,11 @@ private fun DrawScope.drawRoninCheckmateClimax(
                 phase = u * 6f,
             )
         }
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(Offset(defX, groundY), -1f, 0.08f, 0.28f, -1.25f, 0.65f, -1.58f, cloakBillow = 1.3f, sashPhase = u * 8f, expressionIntensity = 0.85f),
             PieceType.KING, loseCloth, loseShade, GOLD_IMPERIAL, loseSash, fighterH, 1f,
         )
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(Offset(atkX, groundY), 1f, 0.36f * ease, 0.36f, -2.1f + 2.4f * ease, 1.15f, -2.65f + 2.75f * ease, cloakBillow = 1.6f, sashPhase = u * 10f, expressionIntensity = 1f),
             PieceType.KING, winCloth, winShade, GOLD_IMPERIAL, winSash, fighterH, 1f,
         )
@@ -777,7 +777,7 @@ private fun DrawScope.drawRoninCheckmateClimax(
         }
 
         // Defeated Shogun drops onto one dignified knee planting the colossal Odachi blade upright!
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(
                 Offset(defX, groundY + shake.y), -1f,
                 torsoLean = 0.22f * kneel, crouch = 0.42f + 0.46f * kneel,
@@ -788,7 +788,7 @@ private fun DrawScope.drawRoninCheckmateClimax(
         )
 
         // Victorious Shogun stands poised & composed with blade lowered against the giant moon!
-        drawMangaWarrior(
+        drawMangaArchetype(
             RoninFighterPose(
                 Offset(atkX, groundY + shake.y), 1f,
                 torsoLean = 0.08f, crouch = 0.18f,

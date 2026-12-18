@@ -51,7 +51,7 @@ class SoundEngine(context: Context) {
     private var lowTimeId = 0
 
     init {
-        val dir = File(context.cacheDir, "reti_sfx_v7").apply { mkdirs() }
+        val dir = File(context.cacheDir, "reti_sfx_v8").apply { mkdirs() }
         fun load(name: String, samples: ShortArray): Int {
             val f = File(dir, "$name.wav")
             if (!f.exists() || f.length() < 48L) {
@@ -376,55 +376,58 @@ class SoundEngine(context: Context) {
             }
         }
 
-        // Synced directly to 1,850 ms timeline:
-        //   0.18s panel open & unsheathe -> 0.76s defender clash parry -> 1.12s Manga Impact Frame finisher!
+        // Synced directly to each Feudal Japanese archetype's completely unique 1,850 ms fight style!
         when (type) {
             PieceType.PAWN -> {
-                addUnsheathe(0.16, 0.22, 1750.0)
-                addSteelParry(0.74, 1460.0, 0.62, 0.22)
-                addAirSlash(0.96, 0.24, 0.62, 1.50)
-                addSteelParry(1.12, 1920.0, 0.56, 0.16) // crisp saya click!
-                addSteelParry(1.22, 1580.0, 0.84, 0.46) // delayed lethal slice!
-                addTaikoOrGong(1.14, 0.52, 122.0, 44.0, 0.82)
+                // Bare-handed Aikidō: swift sidestep cloth whoosh -> overhead air-throw swoop -> heavy dojo floor SLAM! (Zero swords!)
+                addAirSlash(0.32, 0.20, 0.42, 1.35)
+                addAirSlash(0.68, 0.34, 0.56, 1.05) // circular overhead throw arc
+                addTaikoOrGong(1.18, 0.54, 155.0, 42.0, 0.94) // thunderous tatami body-slam!
+                addAirSlash(1.18, 0.22, 0.48, 0.65)
             }
             PieceType.KNIGHT -> {
-                addAirSlash(0.14, 0.24, 0.38, 1.12)
-                addAirSlash(0.56, 0.22, 0.48, 1.28)
-                addSteelParry(0.76, 1280.0, 0.74, 0.28)
-                addAirSlash(1.00, 0.18, 0.54, 0.96)
-                addSteelParry(1.12, 1540.0, 0.82, 0.48)
-                addTaikoOrGong(1.10, 0.54, 138.0, 48.0, 0.84)
+                // Mounted Cavalry Charge: rapid galloping warhorse hoofbeats -> supersonic Yari lance pierce & rear!
+                for (hStep in 0 until 5) {
+                    addTaikoOrGong(0.14 + hStep * 0.16, 0.10, 195.0, 72.0, 0.52 + hStep * 0.05)
+                }
+                addAirSlash(0.76, 0.26, 0.60, 1.40) // drilling spear wind-cone!
+                addSteelParry(1.00, 1560.0, 0.86, 0.48) // supersonic lance impale!
+                addTaikoOrGong(1.00, 0.52, 138.0, 46.0, 0.84)
             }
             PieceType.BISHOP -> {
-                addAirSlash(0.16, 0.22, 0.36, 0.86)
-                addAirSlash(0.58, 0.20, 0.48, 1.32)
-                addTaikoOrGong(0.74, 0.24, 230.0, 92.0, 0.78)
-                addAirSlash(0.98, 0.16, 0.44, 0.92)
-                addTaikoOrGong(1.12, 0.58, 320.0, 142.0, 0.86) // resonant emerald chi gong!
-                addSteelParry(1.12, 880.0, 0.52, 0.48)
+                // Levitating Onmyōji: 6 fluttering paper-talisman chimes -> towering emerald spirit-lightning pillar!
+                for (tStep in 0 until 5) {
+                    addSteelParry(0.38 + tStep * 0.10, 1320.0 + tStep * 140.0, 0.34, 0.16)
+                }
+                addAirSlash(0.92, 0.46, 0.62, 1.65) // heavenly beam roar!
+                addTaikoOrGong(0.94, 0.72, 340.0, 148.0, 0.88) // resonant sacred spirit gong!
+                addSteelParry(0.94, 988.0, 0.55, 0.62)
             }
             PieceType.ROOK -> {
-                addTaikoOrGong(0.18, 0.26, 98.0, 40.0, 0.65)
-                addSteelParry(0.74, 720.0, 0.78, 0.28)
-                addAirSlash(0.96, 0.22, 0.58, 0.58)
-                addSteelParry(1.12, 600.0, 0.86, 0.46)
-                addTaikoOrGong(1.10, 0.64, 118.0, 34.0, 0.96) // colossal fortress quake!
+                // Siege Titan: two massive heavyweight footsteps -> sky-leap -> vertical meteor Kanabō earthquake crater!
+                addTaikoOrGong(0.20, 0.22, 108.0, 36.0, 0.74) // THUD 1
+                addTaikoOrGong(0.52, 0.22, 104.0, 34.0, 0.78) // THUD 2
+                addSteelParry(0.64, 720.0, 0.54, 0.18) // sparks glancing off iron armor
+                addAirSlash(0.84, 0.20, 0.58, 0.52)
+                addSteelParry(1.04, 580.0, 0.84, 0.44)
+                addTaikoOrGong(1.03, 0.68, 114.0, 30.0, 0.96) // colossal earthquake crater smash!
             }
             PieceType.QUEEN -> {
-                addUnsheathe(0.12, 0.20, 1620.0)
-                addSteelParry(0.58, 1360.0, 0.62, 0.22)
-                addSteelParry(0.76, 1640.0, 0.66, 0.22)
-                addAirSlash(0.98, 0.18, 0.50, 1.38)
-                addSteelParry(1.10, 1780.0, 0.82, 0.42) // slash 1 of X
-                addSteelParry(1.22, 2020.0, 0.80, 0.46) // slash 2 of X
-                addTaikoOrGong(1.12, 0.52, 142.0, 50.0, 0.80)
+                // Onna-Bugeisha 5-Point Blossom Blitz: 5 rapid ascending pinpoint slashes -> simultaneous lotus detonation!
+                addAirSlash(0.16, 0.18, 0.38, 1.50)
+                for (sStep in 0 until 5) {
+                    addSteelParry(0.46 + sStep * 0.13, 1420.0 + sStep * 155.0, 0.62, 0.18)
+                }
+                addSteelParry(1.18, 1980.0, 0.86, 0.52) // simultaneous detonation!
+                addTaikoOrGong(1.18, 0.52, 148.0, 54.0, 0.82)
             }
             PieceType.KING -> {
-                addUnsheathe(0.14, 0.26, 1040.0)
-                addSteelParry(0.74, 960.0, 0.76, 0.28)
-                addAirSlash(0.96, 0.24, 0.60, 0.76)
-                addSteelParry(1.12, 1260.0, 0.86, 0.56)
-                addTaikoOrGong(1.10, 0.66, 152.0, 42.0, 0.94) // Shogun dragon gong!
+                // Supreme Shogun: slow gathering thunder & Ōdachi draw -> ONE monumental horizon-splitting gong & cleave!
+                addTaikoOrGong(0.14, 0.56, 86.0, 34.0, 0.52) // gathering storm rumble
+                addUnsheathe(0.42, 0.34, 980.0) // slow regal Ōdachi draw
+                addAirSlash(0.92, 0.22, 0.62, 0.74)
+                addSteelParry(1.02, 1280.0, 0.88, 0.64) // horizon-splitting single cleave!
+                addTaikoOrGong(1.00, 0.74, 152.0, 38.0, 0.96) // sovereign dragon gong!
             }
         }
         return out

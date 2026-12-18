@@ -15,8 +15,8 @@ import com.reti.app.chess.PieceType
 
 /**
  * Architectural & stylized studio piece families:
- * - [drawModernSculpture]: Gallery-grade satin alabaster & anodized obsidian titanium monoliths
- *   with brushed champagne-gold inlays, radial finials, and faceted museum lighting.
+ * - [drawModernSculpture]: Flat Swiss-minimalist matte alabaster & obsidian silhouettes with
+ *   crisp champagne-gold inlays and clean architectural geometry (zero heavy 3D shading).
  * - [drawWashiWoodblock]: Museum-grade Kyoto Zen lacquer (*urushi*) & *hinoki* woodblock
  *   chessmen with *kintsugi* antique gold leaf, upturned temple eaves, and restrained vermilion accents.
  */
@@ -24,131 +24,59 @@ internal object SculptedModernPieces {
 
     fun DrawScope.drawModernSculpture(type: PieceType, c: PieceColors, alpha: Float) {
         val sw = 2.0f
-        val strokeCol = c.stroke.copy(alpha = alpha)
-        val gold = (if (c.isWhite) Color(0xFFB8924E) else Color(0xFFD9B778)).copy(alpha = alpha)
-        val goldBright = (if (c.isWhite) Color(0xFFD8B779) else Color(0xFFF3DDA8)).copy(alpha = alpha)
-        val rimSheen = (if (c.isWhite) Color.White else Color(0xFF9EA0B4)).copy(alpha = (if (c.isWhite) 0.78f else 0.34f) * alpha)
-        val recess = (if (c.isWhite) Color(0xFFB8B2A6) else Color(0xFF060609)).copy(alpha = (if (c.isWhite) 0.62f else 0.88f) * alpha)
+        val bodyFill = (if (c.isWhite) Color(0xFFF2EFE8) else Color(0xFF17171E)).copy(alpha = alpha)
+        val secondaryFill = (if (c.isWhite) Color(0xFFE3DFD6) else Color(0xFF0E0E14)).copy(alpha = alpha)
+        val strokeCol = (if (c.isWhite) Color(0xFF232220) else Color(0xFFCFA968)).copy(alpha = alpha)
+        val gold = (if (c.isWhite) Color(0xFFB38B47) else Color(0xFFD5B170)).copy(alpha = alpha)
 
-        // 5-stop museum gallery directional shader: satin alabaster vs. anodized obsidian titanium
-        fun sculptureBrush(leftX: Float, rightX: Float): Brush {
-            val stops = if (c.isWhite) {
-                arrayOf(
-                    0.00f to Color(0xFFE0DDD5).copy(alpha = alpha),
-                    0.24f to Color(0xFFFFFFFF).copy(alpha = alpha),
-                    0.50f to Color(0xFFF3F0E9).copy(alpha = alpha),
-                    0.82f to Color(0xFFC9C4B9).copy(alpha = alpha),
-                    1.00f to Color(0xFFDCD8CE).copy(alpha = alpha),
-                )
-            } else {
-                arrayOf(
-                    0.00f to Color(0xFF23232D).copy(alpha = alpha),
-                    0.24f to Color(0xFF3E3E4E).copy(alpha = alpha),
-                    0.50f to Color(0xFF1A1A23).copy(alpha = alpha),
-                    0.82f to Color(0xFF0B0B10).copy(alpha = alpha),
-                    1.00f to Color(0xFF282834).copy(alpha = alpha),
-                )
-            }
-            return Brush.horizontalGradient(colorStops = stops, startX = leftX, endX = rightX)
-        }
-
-        fun goldBrush(leftX: Float, rightX: Float): Brush = Brush.horizontalGradient(
-            colorStops = arrayOf(
-                0.00f to Color(0xFF9A7539).copy(alpha = alpha),
-                0.30f to goldBright,
-                0.62f to gold,
-                1.00f to Color(0xFF8B6830).copy(alpha = alpha),
-            ),
-            startX = leftX,
-            endX = rightX,
-        )
-
-        fun fillSculpture(path: Path, leftX: Float, rightX: Float, outline: Float = sw) {
-            drawPath(path, brush = sculptureBrush(leftX, rightX), style = Fill)
+        fun fillFlat(path: Path, fill: Color = bodyFill, outline: Float = sw) {
+            drawPath(path, color = fill, style = Fill)
             drawPath(path, color = strokeCol, style = Stroke(width = outline, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
 
-        // Radial-shaded sculptural sphere (alabaster/obsidian or solid brushed champagne brass)
-        fun drawGalleryOrb(center: Offset, radius: Float, solidGold: Boolean = false, outline: Float = 1.85f) {
-            val hi = Offset(center.x - radius * 0.32f, center.y - radius * 0.32f)
-            val colors = when {
-                solidGold -> listOf(
-                    Color(0xFFFFF4D6).copy(alpha = alpha),
-                    goldBright,
-                    gold,
-                    Color(0xFF7D5D29).copy(alpha = alpha),
-                )
-                c.isWhite -> listOf(
-                    Color(0xFFFFFFFF).copy(alpha = alpha),
-                    Color(0xFFF3F0E9).copy(alpha = alpha),
-                    Color(0xFFCBC6BB).copy(alpha = alpha),
-                    Color(0xFFA8A397).copy(alpha = alpha),
-                )
-                else -> listOf(
-                    Color(0xFF535366).copy(alpha = alpha),
-                    Color(0xFF23232F).copy(alpha = alpha),
-                    Color(0xFF101016).copy(alpha = alpha),
-                    Color(0xFF07070A).copy(alpha = alpha),
-                )
-            }
-            drawCircle(Brush.radialGradient(colors, center = hi, radius = radius * 1.48f), radius, center)
-            drawCircle(
-                color = Color.White.copy(alpha = (if (solidGold || c.isWhite) 0.80f else 0.40f) * alpha),
-                radius = (radius * 0.24f).coerceAtLeast(0.85f),
-                center = hi,
-            )
+        fun drawFlatOrb(center: Offset, radius: Float, solidGold: Boolean = false, outline: Float = 1.85f) {
+            drawCircle(if (solidGold) gold else bodyFill, radius, center)
             drawCircle(strokeCol, radius, center, style = Stroke(outline))
         }
 
-        // Precision two-tier architectural gallery plinth with recessed brushed-brass reveal
-        fun drawGalleryPlinth(halfW: Float, sovereignDoubleGold: Boolean = false) {
+        // Crisp flat two-step architectural plinth with a single clean champagne-gold bar
+        fun drawFlatPlinth(halfW: Float, sovereignDoubleGold: Boolean = false) {
             val collarW = halfW - 4.4f
-            // Upper beveled gallery collar
             val upper = Path().apply {
-                moveTo(50f - collarW + 2.4f, 70.6f); lineTo(50f + collarW - 2.4f, 70.6f)
+                moveTo(50f - collarW + 2.2f, 70.8f); lineTo(50f + collarW - 2.2f, 70.8f)
                 lineTo(50f + collarW, 75.2f); lineTo(50f - collarW, 75.2f); close()
             }
-            fillSculpture(upper, 50f - collarW, 50f + collarW, outline = 1.8f)
+            fillFlat(upper, outline = 1.8f)
 
-            // Main chamfered architectural monolith base
             val plinth = Path().apply {
-                moveTo(50f - halfW + 2.6f, 75.2f); lineTo(50f + halfW - 2.6f, 75.2f)
+                moveTo(50f - halfW + 2.4f, 75.2f); lineTo(50f + halfW - 2.4f, 75.2f)
                 lineTo(50f + halfW, 85.4f); lineTo(50f - halfW, 85.4f); close()
             }
-            fillSculpture(plinth, 50f - halfW, 50f + halfW, outline = 2.05f)
+            fillFlat(plinth, outline = 2.0f)
 
-            // Precision recessed brushed champagne-gold inlay bar
             drawLine(
-                brush = goldBrush(50f - halfW + 4f, 50f + halfW - 4f),
-                start = Offset(50f - halfW + 4.4f, 80.5f),
-                end = Offset(50f + halfW - 4.4f, 80.5f),
-                strokeWidth = if (sovereignDoubleGold) 2.25f else 1.85f,
+                color = gold,
+                start = Offset(50f - halfW + 4.8f, 80.5f),
+                end = Offset(50f + halfW - 4.8f, 80.5f),
+                strokeWidth = if (sovereignDoubleGold) 2.2f else 1.8f,
                 cap = StrokeCap.Butt,
             )
             if (sovereignDoubleGold) {
                 drawLine(
-                    brush = goldBrush(50f - collarW + 4f, 50f + collarW - 4f),
-                    start = Offset(50f - collarW + 4.2f, 73.0f),
-                    end = Offset(50f + collarW - 4.2f, 73.0f),
+                    color = gold,
+                    start = Offset(50f - collarW + 4.4f, 73.0f),
+                    end = Offset(50f + collarW - 4.4f, 73.0f),
                     strokeWidth = 1.45f,
                     cap = StrokeCap.Butt,
                 )
             }
-            // Crisp specular top chamfer edge
-            drawLine(
-                color = rimSheen,
-                start = Offset(50f - halfW + 4.2f, 76.8f),
-                end = Offset(50f + halfW * 0.25f, 76.8f),
-                strokeWidth = 1.25f,
-                cap = StrokeCap.Round,
-            )
         }
 
-        // Precision floating brushed-brass ring collar
-        fun drawBrassCollar(yTop: Float, halfW: Float, height: Float) {
+        // Clean flat champagne-gold band collar
+        fun drawFlatCollar(yTop: Float, halfW: Float, height: Float) {
             val left = 50f - halfW
             drawRoundRect(
-                brush = goldBrush(left, 50f + halfW),
+                color = gold,
                 topLeft = Offset(left, yTop),
                 size = Size(halfW * 2f, height),
                 cornerRadius = CornerRadius(height * 0.5f, height * 0.5f),
@@ -158,13 +86,12 @@ internal object SculptedModernPieces {
                 topLeft = Offset(left, yTop),
                 size = Size(halfW * 2f, height),
                 cornerRadius = CornerRadius(height * 0.5f, height * 0.5f),
-                style = Stroke(1.55f),
+                style = Stroke(1.5f),
             )
         }
 
         when (type) {
             PieceType.PAWN -> {
-                // Brancusi-inspired parabolic column + floating brushed-brass collar + sculptural sphere
                 val column = Path().apply {
                     moveTo(43.2f, 44.2f); lineTo(56.8f, 44.2f)
                     cubicTo(57.4f, 54.4f, 62.6f, 63.4f, 66.8f, 71.0f)
@@ -172,31 +99,22 @@ internal object SculptedModernPieces {
                     cubicTo(37.4f, 63.4f, 42.6f, 54.4f, 43.2f, 44.2f)
                     close()
                 }
-                fillSculpture(column, 33f, 67f)
-                drawLine(gold.copy(alpha = 0.72f * alpha), Offset(50f, 48.8f), Offset(50f, 68.4f), strokeWidth = 1.45f)
-                drawLine(rimSheen, Offset(44.6f, 48.8f), Offset(38.8f, 68.0f), strokeWidth = 1.95f, cap = StrokeCap.Round)
-
-                drawBrassCollar(yTop = 41.2f, halfW = 13.8f, height = 4.2f)
-                drawGalleryOrb(center = Offset(50f, 29.0f), radius = 11.4f, outline = sw)
-                drawGalleryPlinth(halfW = 24.5f)
+                fillFlat(column)
+                drawLine(gold.copy(alpha = 0.78f * alpha), Offset(50f, 49.0f), Offset(50f, 68.4f), strokeWidth = 1.5f)
+                drawFlatCollar(yTop = 41.2f, halfW = 13.6f, height = 4.0f)
+                drawFlatOrb(center = Offset(50f, 29.0f), radius = 11.4f, outline = sw)
+                drawFlatPlinth(halfW = 24.5f)
             }
 
             PieceType.ROOK -> {
-                // Monolithic brutalist gallery tower with recessed embrasures & cantilevered brass cornice
                 val shaft = Path().apply {
                     moveTo(35.8f, 38.2f); lineTo(64.2f, 38.2f)
                     lineTo(68.2f, 71.0f); lineTo(31.8f, 71.0f)
                     close()
                 }
-                fillSculpture(shaft, 31f, 69f)
-                // Twin vertical architectural champagne-gold flutes + studio rim highlight
-                drawLine(gold.copy(alpha = 0.78f * alpha), Offset(50f, 42.8f), Offset(50f, 67.6f), strokeWidth = 2.0f)
-                drawLine(rimSheen, Offset(40.8f, 43.0f), Offset(38.6f, 67.6f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+                fillFlat(shaft)
+                drawLine(gold.copy(alpha = 0.82f * alpha), Offset(50f, 43.0f), Offset(50f, 67.6f), strokeWidth = 1.9f)
 
-                // Recessed inner battlement shadow behind merlons
-                drawRect(color = recess, topLeft = Offset(33.5f, 21.5f), size = Size(33f, 7.8f))
-
-                // Precision architectural 3-merlon crown
                 val crown = Path().apply {
                     moveTo(25.4f, 18.8f)
                     lineTo(35.8f, 18.8f); lineTo(35.8f, 26.8f)
@@ -210,84 +128,48 @@ internal object SculptedModernPieces {
                     lineTo(25.4f, 32.4f)
                     close()
                 }
-                fillSculpture(crown, 25f, 75f)
-                drawBrassCollar(yTop = 35.6f, halfW = 17.8f, height = 3.8f)
-                drawLine(rimSheen, Offset(28.0f, 20.6f), Offset(33.8f, 20.6f), strokeWidth = 1.45f, cap = StrokeCap.Round)
-                drawLine(rimSheen, Offset(46.2f, 20.6f), Offset(53.4f, 20.6f), strokeWidth = 1.45f, cap = StrokeCap.Round)
-                drawGalleryPlinth(halfW = 27.5f)
+                fillFlat(crown)
+                drawFlatCollar(yTop = 35.6f, halfW = 17.6f, height = 3.8f)
+                drawFlatPlinth(halfW = 27.5f)
             }
 
             PieceType.KNIGHT -> {
-                // Flagship Gallery Equestrian Sculpture — aerodynamic S-curve neck, twin swept ears & twin brass mane ridges
                 val rearEar = Path().apply {
                     moveTo(50.0f, 19.6f); lineTo(56.4f, 11.8f); lineTo(59.4f, 21.4f); close()
                 }
-                drawPath(rearEar, color = (if (c.isWhite) Color(0xFFCBC6BB) else Color(0xFF101016)).copy(alpha = alpha), style = Fill)
-                drawPath(rearEar, strokeCol, style = Stroke(1.85f, join = StrokeJoin.Round))
+                fillFlat(rearEar, fill = secondaryFill, outline = 1.8f)
 
                 val stallion = Path().apply {
                     moveTo(29.8f, 71.0f)
-                    // Sweeping proud gallery chest & throat curve
                     cubicTo(30.4f, 57.6f, 41.2f, 52.0f, 44.6f, 43.2f)
-                    // Precision architectural jaw cut & sculpted muzzle
                     quadraticTo(38.4f, 46.8f, 31.8f, 48.0f)
                     cubicTo(25.4f, 48.8f, 21.0f, 45.2f, 22.0f, 39.0f)
                     cubicTo(23.0f, 33.0f, 30.2f, 26.8f, 38.8f, 21.4f)
-                    // Sleek front swept ear
                     lineTo(43.8f, 11.4f)
                     lineTo(50.6f, 18.2f)
-                    // Aerodynamic arched bronze-sculpture mane silhouette
                     cubicTo(65.6f, 21.6f, 76.2f, 36.2f, 74.6f, 54.6f)
                     cubicTo(74.0f, 61.2f, 72.6f, 66.4f, 70.8f, 71.0f)
                     close()
                 }
-                fillSculpture(stallion, 21f, 76f)
+                fillFlat(stallion)
 
-                // Sculptural faceted light plane along brow & upper neck
-                val browFacet = Path().apply {
-                    moveTo(39.4f, 22.0f)
-                    lineTo(44.2f, 13.8f)
-                    lineTo(49.4f, 19.6f)
-                    cubicTo(46.2f, 26.8f, 39.2f, 34.4f, 24.4f, 40.6f)
-                    cubicTo(25.0f, 34.4f, 31.4f, 27.6f, 39.4f, 22.0f)
-                    close()
-                }
-                drawPath(browFacet, color = rimSheen.copy(alpha = (if (c.isWhite) 0.42f else 0.22f) * alpha), style = Fill)
-
-                // Deep sculptural shadow plane separating head & sweeping chest
-                val neckShade = Path().apply {
-                    moveTo(45.2f, 42.6f)
-                    cubicTo(52.4f, 48.2f, 51.4f, 60.2f, 47.4f, 69.8f)
-                    lineTo(35.0f, 69.8f)
-                    cubicTo(38.2f, 59.4f, 44.4f, 51.8f, 45.2f, 42.6f)
-                    close()
-                }
-                drawPath(neckShade, color = recess.copy(alpha = (if (c.isWhite) 0.22f else 0.48f) * alpha), style = Fill)
-
-                // Twin sweeping champagne-gold architectural mane ridges
+                // Clean single flat champagne-gold mane stroke + geometric eye & muzzle cut
                 val maneOuter = Path().apply {
-                    moveTo(55.0f, 21.8f); cubicTo(67.2f, 31.0f, 69.6f, 49.4f, 64.2f, 68.4f)
+                    moveTo(54.8f, 22.0f); cubicTo(66.8f, 31.2f, 69.2f, 49.4f, 63.8f, 68.4f)
                 }
-                val maneInner = Path().apply {
-                    moveTo(52.4f, 25.8f); cubicTo(61.8f, 34.6f, 63.6f, 50.6f, 58.6f, 68.4f)
-                }
-                drawPath(maneOuter, brush = goldBrush(52f, 70f), style = Stroke(2.35f, cap = StrokeCap.Round))
-                drawPath(maneInner, color = gold.copy(alpha = 0.56f * alpha), style = Stroke(1.35f, cap = StrokeCap.Round))
+                drawPath(maneOuter, color = gold, style = Stroke(2.2f, cap = StrokeCap.Round))
 
-                // Diamond-cut inlaid gold eye + crisp architectural muzzle chamfer
                 val eye = Path().apply {
                     moveTo(35.2f, 30.6f); lineTo(38.4f, 28.4f)
                     lineTo(41.4f, 30.4f); lineTo(38.2f, 32.2f); close()
                 }
-                drawPath(eye, color = goldBright, style = Fill)
-                drawLine(gold.copy(alpha = 0.80f * alpha), Offset(25.2f, 43.2f), Offset(33.4f, 41.4f), strokeWidth = 1.55f, cap = StrokeCap.Round)
-                drawLine(rimSheen, Offset(30.0f, 31.0f), Offset(40.8f, 21.8f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+                drawPath(eye, color = gold, style = Fill)
+                drawLine(gold, Offset(25.2f, 43.2f), Offset(33.4f, 41.4f), strokeWidth = 1.55f, cap = StrokeCap.Round)
 
-                drawGalleryPlinth(halfW = 27.5f)
+                drawFlatPlinth(halfW = 27.5f)
             }
 
             PieceType.BISHOP -> {
-                // Sculpted split-mitre ovoid spire with recessed gleaming gold interior bevel
                 val stem = Path().apply {
                     moveTo(41.4f, 51.6f); lineTo(58.6f, 51.6f)
                     cubicTo(60.4f, 59.0f, 64.6f, 65.2f, 67.8f, 71.0f)
@@ -295,13 +177,12 @@ internal object SculptedModernPieces {
                     cubicTo(35.4f, 65.2f, 39.6f, 59.0f, 41.4f, 51.6f)
                     close()
                 }
-                fillSculpture(stem, 32f, 68f)
-                drawLine(gold.copy(alpha = 0.72f * alpha), Offset(50f, 55.4f), Offset(50f, 68.6f), strokeWidth = 1.5f)
+                fillFlat(stem)
+                drawLine(gold.copy(alpha = 0.78f * alpha), Offset(50f, 55.4f), Offset(50f, 68.6f), strokeWidth = 1.5f)
 
                 val mitre = Path().apply {
                     moveTo(50f, 17.6f)
                     cubicTo(58.4f, 22.0f, 63.4f, 27.4f, 64.4f, 31.4f)
-                    // Genuine diagonal sculptural mitre slice
                     lineTo(49.2f, 40.4f)
                     lineTo(52.2f, 42.6f)
                     lineTo(64.8f, 35.0f)
@@ -310,20 +191,15 @@ internal object SculptedModernPieces {
                     cubicTo(33.4f, 44.0f, 34.4f, 26.0f, 50f, 17.6f)
                     close()
                 }
-                fillSculpture(mitre, 34f, 66f)
+                fillFlat(mitre)
+                drawLine(gold, Offset(49.8f, 40.4f), Offset(64.2f, 32.0f), strokeWidth = 2.15f, cap = StrokeCap.Round)
 
-                // Gleaming recessed champagne-gold edge inside the diagonal mitre slice
-                drawLine(goldBright, Offset(49.8f, 40.4f), Offset(64.2f, 32.0f), strokeWidth = 2.25f, cap = StrokeCap.Round)
-                val domeHi = Path().apply { moveTo(45.4f, 23.0f); cubicTo(39.4f, 29.6f, 39.2f, 39.6f, 42.8f, 47.2f) }
-                drawPath(domeHi, rimSheen, style = Stroke(2.1f, cap = StrokeCap.Round))
-
-                drawGalleryOrb(center = Offset(50f, 12.6f), radius = 4.0f, solidGold = true, outline = 1.65f)
-                drawBrassCollar(yTop = 49.4f, halfW = 14.8f, height = 4.2f)
-                drawGalleryPlinth(halfW = 27.5f)
+                drawFlatOrb(center = Offset(50f, 12.6f), radius = 3.9f, solidGold = true, outline = 1.6f)
+                drawFlatCollar(yTop = 49.4f, halfW = 14.8f, height = 4.0f)
+                drawFlatPlinth(halfW = 27.5f)
             }
 
             PieceType.QUEEN -> {
-                // Imperial gallery spire coronet with deep curved valleys, brass collar & 5 solid gold finials
                 val column = Path().apply {
                     moveTo(35.8f, 50.6f); lineTo(64.2f, 50.6f)
                     cubicTo(64.6f, 58.2f, 67.2f, 64.8f, 70.0f, 71.0f)
@@ -331,16 +207,8 @@ internal object SculptedModernPieces {
                     cubicTo(32.8f, 64.8f, 35.4f, 58.2f, 35.8f, 50.6f)
                     close()
                 }
-                fillSculpture(column, 30f, 70f)
-                drawLine(rimSheen, Offset(39.6f, 56.2f), Offset(36.2f, 68.4f), strokeWidth = 2.0f, cap = StrokeCap.Round)
+                fillFlat(column)
 
-                // Recessed inner dark crown vault for sculptural depth
-                val innerVault = Path().apply {
-                    moveTo(31.8f, 44.0f); quadraticTo(50f, 27.5f, 68.2f, 44.0f); close()
-                }
-                drawPath(innerVault, color = recess, style = Fill)
-
-                // Sculpted 5-point concave coronet
                 val coronet = Path().apply {
                     moveTo(19.6f, 27.2f)
                     quadraticTo(27.8f, 39.2f, 32.8f, 42.8f)
@@ -356,32 +224,29 @@ internal object SculptedModernPieces {
                     cubicTo(30.0f, 46.2f, 24.6f, 39.0f, 19.6f, 27.2f)
                     close()
                 }
-                fillSculpture(coronet, 19f, 81f)
+                fillFlat(coronet)
 
-                // Five radial-shaded solid champagne-gold coronet finials
                 val orbs = listOf(
-                    Offset(19.6f, 24.6f) to 3.0f,
-                    Offset(36.0f, 18.4f) to 3.2f,
-                    Offset(50.0f, 13.6f) to 3.9f,
-                    Offset(64.0f, 18.4f) to 3.2f,
-                    Offset(80.4f, 24.6f) to 3.0f,
+                    Offset(19.6f, 24.6f) to 2.9f,
+                    Offset(36.0f, 18.4f) to 3.1f,
+                    Offset(50.0f, 13.6f) to 3.8f,
+                    Offset(64.0f, 18.4f) to 3.1f,
+                    Offset(80.4f, 24.6f) to 2.9f,
                 )
                 for ((pt, r) in orbs) {
-                    drawGalleryOrb(center = pt, radius = r, solidGold = true, outline = 1.55f)
+                    drawFlatOrb(center = pt, radius = r, solidGold = true, outline = 1.5f)
                 }
 
-                // Brushed-gold waist diadem + centered inlaid gold diamond jewel
-                drawBrassCollar(yTop = 49.4f, halfW = 16.8f, height = 4.4f)
+                drawFlatCollar(yTop = 49.4f, halfW = 16.6f, height = 4.2f)
                 val gem = Path().apply {
                     moveTo(50f, 58.2f); lineTo(53.4f, 62.0f)
                     lineTo(50f, 65.8f); lineTo(46.6f, 62.0f); close()
                 }
-                drawPath(gem, brush = goldBrush(46f, 54f), style = Fill)
-                drawGalleryPlinth(halfW = 28.5f)
+                drawPath(gem, color = gold, style = Fill)
+                drawFlatPlinth(halfW = 28.5f)
             }
 
             PieceType.KING -> {
-                // Architectural Sovereign Monolith: solid brushed-gold cross, flared gallery chalice & double-gold plinth
                 val column = Path().apply {
                     moveTo(35.0f, 50.8f); lineTo(65.0f, 50.8f)
                     cubicTo(65.6f, 58.4f, 68.0f, 65.0f, 70.8f, 71.0f)
@@ -389,11 +254,9 @@ internal object SculptedModernPieces {
                     cubicTo(32.0f, 65.0f, 34.4f, 58.4f, 35.0f, 50.8f)
                     close()
                 }
-                fillSculpture(column, 29f, 71f)
-                drawLine(gold.copy(alpha = 0.78f * alpha), Offset(50f, 55.0f), Offset(50f, 68.6f), strokeWidth = 1.9f)
-                drawLine(rimSheen, Offset(38.8f, 56.4f), Offset(35.4f, 68.4f), strokeWidth = 2.1f, cap = StrokeCap.Round)
+                fillFlat(column)
+                drawLine(gold.copy(alpha = 0.82f * alpha), Offset(50f, 55.0f), Offset(50f, 68.6f), strokeWidth = 1.85f)
 
-                // Sculpted brushed-gold architectural Sovereign Cross atop a gold orb
                 val cross = Path().apply {
                     moveTo(47.4f, 7.0f); lineTo(52.6f, 7.0f); lineTo(52.0f, 12.6f)
                     lineTo(57.8f, 12.0f); lineTo(57.8f, 16.6f); lineTo(52.0f, 16.0f)
@@ -401,11 +264,10 @@ internal object SculptedModernPieces {
                     lineTo(42.2f, 16.6f); lineTo(42.2f, 12.0f); lineTo(48.0f, 12.6f)
                     close()
                 }
-                drawPath(cross, brush = goldBrush(42f, 58f), style = Fill)
-                drawPath(cross, strokeCol, style = Stroke(1.65f, join = StrokeJoin.Round))
-                drawGalleryOrb(center = Offset(50f, 23.6f), radius = 3.5f, solidGold = true, outline = 1.55f)
+                drawPath(cross, color = gold, style = Fill)
+                drawPath(cross, strokeCol, style = Stroke(1.6f, join = StrokeJoin.Round))
+                drawFlatOrb(center = Offset(50f, 23.6f), radius = 3.4f, solidGold = true, outline = 1.5f)
 
-                // Flared gallery crown chalice with crisp vertical champagne-gold spine
                 val chalice = Path().apply {
                     moveTo(26.8f, 31.2f)
                     quadraticTo(50f, 21.8f, 73.2f, 31.2f)
@@ -414,15 +276,13 @@ internal object SculptedModernPieces {
                     cubicTo(31.4f, 47.4f, 26.6f, 41.2f, 26.8f, 31.2f)
                     close()
                 }
-                fillSculpture(chalice, 26f, 74f)
-                drawLine(brush = goldBrush(48f, 52f), start = Offset(50f, 27.6f), end = Offset(50f, 49.0f), strokeWidth = 2.25f, cap = StrokeCap.Round)
+                fillFlat(chalice)
+                drawLine(color = gold, start = Offset(50f, 27.6f), end = Offset(50f, 49.0f), strokeWidth = 2.15f, cap = StrokeCap.Round)
                 val crownRim = Path().apply { moveTo(31.8f, 45.2f); quadraticTo(50f, 41.6f, 68.2f, 45.2f) }
-                drawPath(crownRim, gold.copy(alpha = 0.85f * alpha), style = Stroke(1.75f, cap = StrokeCap.Round))
-                val crownHi = Path().apply { moveTo(32.2f, 32.0f); cubicTo(29.8f, 36.2f, 30.8f, 41.6f, 34.4f, 46.0f) }
-                drawPath(crownHi, rimSheen, style = Stroke(2.15f, cap = StrokeCap.Round))
+                drawPath(crownRim, gold, style = Stroke(1.75f, cap = StrokeCap.Round))
 
-                drawBrassCollar(yTop = 49.4f, halfW = 17.8f, height = 4.6f)
-                drawGalleryPlinth(halfW = 29f, sovereignDoubleGold = true)
+                drawFlatCollar(yTop = 49.4f, halfW = 17.6f, height = 4.4f)
+                drawFlatPlinth(halfW = 29f, sovereignDoubleGold = true)
             }
         }
     }
