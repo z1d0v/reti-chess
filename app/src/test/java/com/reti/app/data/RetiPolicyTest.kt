@@ -1,0 +1,242 @@
+package com.reti.app.data
+
+import com.reti.app.chess.BoardState
+import com.reti.app.chess.Difficulty
+import com.reti.app.chess.GameOutcome
+import com.reti.app.chess.GameRules
+import com.reti.app.chess.MatchResult
+import com.reti.app.chess.MoveGen
+import com.reti.app.chess.PuzzleCatalog
+import com.reti.app.chess.Side
+import com.reti.app.chess.TournamentEngine
+import com.reti.app.chess.TournamentFormat
+import com.reti.app.theme.AppIconManager
+import com.reti.app.theme.ChessSetId
+import com.reti.app.theme.ChessSets
+import com.reti.app.ui.CeremonyTier
+import com.reti.app.ui.GameEndKind
+import com.reti.app.ui.GameUiState
+import com.reti.app.ui.resolveGameEndAnimation
+import com.reti.app.ui.resolveTournamentCeremony
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RetiPolicyTest {
+
+    @Test
+    fun undoStrictlyDisabledInPlayerToPlayerTournamentAndPuzzleModes() {
+        assertTrue(GameMode.VS_COMPUTER.allowsUndo)
+        assertFalse(GameMode.PASS_AND_PLAY.allowsUndo)
+        assertFalse(GameMode.TABLETOP.allowsUndo)
+
+        val casualState = GameUiState(mode = GameMode.VS_COMPUTER)
+        assertTrue(casualState.allowsUndo)
+
+        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
+        val tournament = TournamentEngine.createTournament(
+            id = "t_policy",
+            format = TournamentFormat.ROUND_ROBIN,
+            clockPreset = ClockPreset.UNTIMED,
+            twoPlayerMode = GameMode.PASS_AND_PLAY,
+            players = roster,
+        )
+        val tourneyState = GameUiState(
+            mode = GameMode.VS_COMPUTER,
+            tournament = tournament,
+            activeTournamentMatchId = tournament.matches.first().id,
+        )
+        assertTrue(tourneyState.isTournamentMatch)
+        assertFalse(tourneyState.allowsUndo)
+        assertFalse(tourneyState.canUndo)
+
+        val puzzleState = GameUiState(
+            mode = GameMode.VS_COMPUTER,
+            activePuzzle = PuzzleCatalog.ALL.first(),
+        )
+        assertTrue(puzzleState.isPuzzleMode)
+        assertFalse(puzzleState.allowsUndo)
+        assertFalse(puzzleState.canUndo)
+    }
+
+    @Test
+    fun coachingHintsOffByDefaultAndRestrictedToCasualVsComputer() {
+        // Off by default in settings
+        assertFalse(RetiSettings().coachingHints)
+        assertFalse(GameUiState(mode = GameMode.VS_COMPUTER).allowsCoachingHint)
+
+        val enabled = RetiSettings(coachingHints = true)
+        assertTrue(GameUiState(settings = enabled, mode = GameMode.VS_COMPUTER).allowsCoachingHint)
+        assertFalse(GameUiState(settings = enabled, mode = GameMode.PASS_AND_PLAY).allowsCoachingHint)
+        assertFalse(GameUiState(settings = enabled, mode = GameMode.TABLETOP).allowsCoachingHint)
+        assertFalse(
+            GameUiState(
+                settings = enabled,
+                mode = GameMode.VS_COMPUTER,
+                activePuzzle = PuzzleCatalog.ALL.first(),
+            ).allowsCoachingHint,
+        )
+
+        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
+        val t = TournamentEngine.createTournament("t_hint", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster)
+        assertFalse(
+            GameUiState(
+                settings = enabled,
+                mode = GameMode.VS_COMPUTER,
+                tournament = t,
+                activeTournamentMatchId = t.matches.first().id,
+            ).allowsCoachingHint,
+        )
+    }
+
+    @Test
+    fun commentSwipeRecallRequiresBothCurrentAndPreviousComments() {
+        val none = GameUiState()
+        assertFalse(none.canSwipeToPreviousComment)
+
+        val single = GameUiState(moveComment = "Classical opening to claim the center.")
+        assertFalse(single.canSwipeToPreviousComment)
+
+        val both = GameUiState(
+            moveComment = "Black strikes back along the diagonal.",
+            previousMoveComment = "White develops the knight toward the center.",
+        )
+        assertTrue(both.canSwipeToPreviousComment)
+    }
+
+    @Test
+    fun allFiveSetsExistWithRoninBeforeFableAndDistinctLauncherIcons() {
+        assertEquals(
+            listOf(ChessSetId.MODERN, ChessSetId.WASHI, ChessSetId.WALNUT, ChessSetId.RONIN, ChessSetId.FABLE),
+            ChessSets.ALL.map { it.id },
+        )
+        assertFalse("Ronin should be a light sunlit emerald courtyard table", ChessSets.RONIN.isDark)
+        assertEquals("Legacy saved citadel IDs migrate cleanly to Ronin", ChessSetId.RONIN, ChessSetId.fromId("citadel"))
+        assertEquals("Removed legacy IDs fall back gracefully to Modern", ChessSetId.MODERN, ChessSetId.fromId("sage-bureau"))
+        assertEquals("Removed legacy IDs fall back gracefully to Modern", ChessSetId.MODERN, ChessSetId.fromId("atlas-liner"))
+
+        val fightSets = ChessSets.ALL.filter { it.id.hasFightAnimation }.map { it.id }
+        assertEquals(listOf(ChessSetId.RONIN, ChessSetId.FABLE), fightSets)
+
+        val aliases = ChessSetId.entries.map { AppIconManager.aliasName(it, matchTableIcon = true) }.toSet()
+        assertEquals(5, aliases.size)
+        assertEquals(
+            AppIconManager.aliasName(ChessSetId.MODERN, matchTableIcon = true),
+            AppIconManager.aliasName(ChessSetId.RONIN, matchTableIcon = false),
+        )
+    }
+
+    @Test
+    fun tournamentCeremonyResolvesFirstPodiumAndLastPlaceAccurately() {
+        // 3-player RR: You vs 2 bots -> 1st = FIRST, 3rd (out of 3) = LAST!
+        val roster3 = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.SPROUT to 2))
+        var tWin = TournamentEngine.createTournament("t_win", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
+        assertNull("Unfinished tournament must not trigger ceremony", resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L))
+
+        val humanId = roster3.first { it.isHuman }.id
+        for (m in tWin.matches) {
+            val res = when {
+                m.whiteId == humanId -> MatchResult.WHITE_WIN
+                m.blackId == humanId -> MatchResult.BLACK_WIN
+                else -> MatchResult.DRAW
+            }
+            tWin = TournamentEngine.recordMatchResult(tWin, m.id, res, 24, "Checkmate")
+        }
+        assertTrue(tWin.isFinished)
+        val firstCeremony = resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L)
+        assertNotNull(firstCeremony)
+        assertEquals(CeremonyTier.FIRST, firstCeremony!!.tier)
+        assertEquals(1, firstCeremony.rank)
+
+        // Human loses every game -> dead last!
+        var tLast = TournamentEngine.createTournament("t_last", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
+        for (m in tLast.matches) {
+            val res = when {
+                m.whiteId == humanId -> MatchResult.BLACK_WIN
+                m.blackId == humanId -> MatchResult.WHITE_WIN
+                else -> MatchResult.DRAW
+            }
+            tLast = TournamentEngine.recordMatchResult(tLast, m.id, res, 20, "Checkmate")
+        }
+        assertTrue(tLast.isFinished)
+        val lastCeremony = resolveTournamentCeremony(tLast, ChessSetId.FABLE, 2L)
+        assertNotNull(lastCeremony)
+        assertEquals(CeremonyTier.LAST, lastCeremony!!.tier)
+        assertEquals(3, lastCeremony.rank)
+    }
+
+    @Test
+    fun gameEndAnimationResolvesVictoryDefeatAndDrawCorrectly() {
+        assertNull(
+            resolveGameEndAnimation(GameOutcome.IN_PROGRESS, GameMode.VS_COMPUTER, Side.WHITE, ChessSetId.MODERN, 1L),
+        )
+
+        val winVsAi = resolveGameEndAnimation(
+            GameOutcome.WHITE_WINS_CHECKMATE,
+            GameMode.VS_COMPUTER,
+            Side.WHITE,
+            ChessSetId.RONIN,
+            2L,
+        )
+        assertNotNull(winVsAi)
+        assertEquals(GameEndKind.VICTORY, winVsAi!!.kind)
+        assertEquals(Side.WHITE, winVsAi.winnerSide)
+        assertEquals(ChessSetId.RONIN, winVsAi.setId)
+
+        val lossVsAi = resolveGameEndAnimation(
+            GameOutcome.BLACK_WINS_TIME,
+            GameMode.VS_COMPUTER,
+            Side.WHITE,
+            ChessSetId.WALNUT,
+            3L,
+        )
+        assertNotNull(lossVsAi)
+        assertEquals(GameEndKind.DEFEAT, lossVsAi!!.kind)
+        assertEquals(Side.BLACK, lossVsAi.winnerSide)
+
+        // Local 2-player checkmate always celebrates the victorious side
+        val localWin = resolveGameEndAnimation(
+            GameOutcome.BLACK_WINS_CHECKMATE,
+            GameMode.PASS_AND_PLAY,
+            Side.WHITE,
+            ChessSetId.WASHI,
+            4L,
+        )
+        assertNotNull(localWin)
+        assertEquals(GameEndKind.VICTORY, localWin!!.kind)
+        assertEquals(Side.BLACK, localWin.winnerSide)
+
+        val draw = resolveGameEndAnimation(
+            GameOutcome.DRAW_STALEMATE,
+            GameMode.TABLETOP,
+            Side.WHITE,
+            ChessSetId.FABLE,
+            5L,
+        )
+        assertNotNull(draw)
+        assertEquals(GameEndKind.DRAW, draw!!.kind)
+        assertNull(draw.winnerSide)
+    }
+
+    @Test
+    fun pgnExportAndReti1921StudyMoveLegality() {
+        val study = BoardState.RETI_1921_STUDY
+        val kg7 = MoveGen.parseUci(study, "h8g7")
+        assertNotNull("1. Kg7! must be legal in the 1921 Réti Study", kg7)
+        assertEquals("Kg7", MoveGen.toSan(study, kg7!!))
+
+        val pgn = GameRules.exportPgn(
+            initialFen = BoardState.INITIAL_FEN,
+            sanMoves = listOf("Nf3", "d5", "c4"),
+            outcome = GameOutcome.IN_PROGRESS,
+            whiteName = "You",
+            blackName = "Maia-3 (1400)",
+            openingName = "Réti Opening · Classical",
+        )
+        assertTrue(pgn.contains("[Opening \"Réti Opening · Classical\"]"))
+        assertTrue(pgn.contains("1. Nf3 d5 2. c4 *"))
+    }
+}

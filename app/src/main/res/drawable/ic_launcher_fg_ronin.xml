@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ronin: Ornate Gilded Alabaster Imperial Knight with Crimson Plume -->
+    <group
+        android:translateX="21"
+        android:translateY="20"
+        android:scaleX="0.66"
+        android:scaleY="0.66">
+        <path
+            android:fillColor="#B9382C"
+            android:strokeColor="#232B33"
+            android:strokeWidth="2.1"
+            android:strokeLineJoin="round"
+            android:pathData="M56,16 C75,16 83,31 78,48 Q70,40 65,37 Z" />
+        <path
+            android:fillColor="#FFFDF8"
+            android:strokeColor="#232B33"
+            android:strokeWidth="2.9"
+            android:strokeLineJoin="round"
+            android:pathData="M29,74 C30,61 40,54 43,45 L33,49 C26,50 21,46 22,39 C23,33 30,27 38,22 L43,13 L50,19 L56,14 L59,23 C71,29 76,47 71,74 Z" />
+        <!-- Gilded ornate chamfron & mane filigree -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#C59339"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:pathData="M56,25 C66,34 68,51 63,69 M26,38 L44,29 M44,54 L65,57" />
+        <path
+            android:fillColor="#232B33"
+            android:pathData="M38,29.5 A2.5,2.5 0 1,1 37.99,29.5 Z" />
+        <path
+            android:fillColor="#FFFDF8"
+            android:strokeColor="#232B33"
+            android:strokeWidth="2.7"
+            android:pathData="M27,73 L73,73 L78,86 L22,86 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#C59339"
+            android:strokeWidth="2.3"
+            android:strokeLineCap="round"
+            android:pathData="M29,79.5 L71,79.5" />
+    </group>
+</vector>

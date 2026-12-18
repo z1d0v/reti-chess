@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome Knight glyph for Material You themed icons -->
+    <group
+        android:translateX="21"
+        android:translateY="20"
+        android:scaleX="0.66"
+        android:scaleY="0.66">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M31,74 L35,52 L25,47 L27,35 L42,22 L48,16 L53,22 L67,27 L73,44 L69,74 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M26,77 L74,77 L78,86 L22,86 Z" />
+    </group>
+</vector>

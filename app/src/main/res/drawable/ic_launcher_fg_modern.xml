@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Modern: Architectural Minimalist Knight in Obsidian + Champagne Gold -->
+    <group
+        android:translateX="21"
+        android:translateY="20"
+        android:scaleX="0.66"
+        android:scaleY="0.66">
+        <path
+            android:fillColor="#18181F"
+            android:strokeColor="#C5A164"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M31,75 L35,52 L25,47 L27,35 L42,22 L48,16 L53,22 L67,27 L73,44 L69,75 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#DFC28C"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round"
+            android:pathData="M52,25 L63,52" />
+        <path
+            android:fillColor="#DFC28C"
+            android:pathData="M40,31.3 A2.7,2.7 0 1,1 39.99,31.3 Z" />
+        <path
+            android:fillColor="#18181F"
+            android:strokeColor="#C5A164"
+            android:strokeWidth="3.2"
+            android:strokeLineJoin="round"
+            android:pathData="M27,75 L73,75 L78,86 L22,86 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#DFC28C"
+            android:strokeWidth="2.1"
+            android:strokeLineCap="round"
+            android:pathData="M30,78.8 L70,78.8" />
+    </group>
+</vector>

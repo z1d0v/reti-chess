@@ -1,0 +1,85 @@
+name: Android CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    name: Test & Build APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests (FIDE perft, engines, Maia-3 ONNX, puzzles & policies)
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Decode persistent signing keystore (when configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.RETI_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/reti-release.jks"
+            chmod 600 "$RUNNER_TEMP/reti-release.jks"
+            echo "RETI_KEYSTORE_PATH=$RUNNER_TEMP/reti-release.jks" >> "$GITHUB_ENV"
+            echo "Loaded persistent Reti signing keystore."
+          else
+            echo "No signing secret configured (external fork); using default debug signing."
+          fi
+
+      - name: Build R8-Optimized Release APKs
+        env:
+          RETI_KEY_ALIAS: ${{ secrets.RETI_KEY_ALIAS }}
+          RETI_KEYSTORE_PASSWORD: ${{ secrets.RETI_KEYSTORE_PASSWORD }}
+          RETI_KEY_PASSWORD: ${{ secrets.RETI_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Collect versioned ABI APKs, verify signature & SHA-256
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/reti-*.apk dist/
+          for apk in dist/reti-*.apk; do
+            echo "=== $apk ==="
+            keytool -printcert -jarfile "$apk" | grep -E "Owner:|SHA256:" || true
+          done
+          (cd dist && sha256sum reti-*.apk > SHA256SUMS.txt)
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+          rm -f "$RUNNER_TEMP/reti-release.jks"
+
+      - name: Upload Release APK artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: reti-release-artifacts
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
+          files: |
+            dist/reti-*.apk
+            dist/SHA256SUMS.txt

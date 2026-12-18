@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Washi: Sculpted Kyoto Woodblock Sumi-Ink Knight + Quiet Vermilion Hanko Seal -->
+    <group
+        android:translateX="22"
+        android:translateY="21"
+        android:scaleX="0.64"
+        android:scaleY="0.64">
+        <!-- Refined vermilion hanko chop seal tucked gracefully in upper-left -->
+        <path
+            android:fillColor="#B3302A"
+            android:pathData="M16,14 L29,14 Q31,14 31,16 L31,29 Q31,31 29,31 L16,31 Q14,31 14,29 L14,16 Q14,14 16,14 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F5F0E6"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"
+            android:pathData="M17.5,17.5 L27.5,17.5 L27.5,27.5 L17.5,27.5 Z M20.5,22.5 L24.5,22.5 M22.5,20 L22.5,25" />
+
+        <!-- Graceful sculpted twin-ear woodblock Sumi Knight -->
+        <path
+            android:fillColor="#23201C"
+            android:strokeColor="#14120F"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M32,74 C32,60 42,53 45,44 Q39,47.5 33,48.5 C27,49 23.5,45.5 24.5,40.5 C25.5,35 32,29 40,23.5 L44.5,14.5 L50.5,20 L56.5,15 L59,23 C70,28.5 75.5,45.5 71,74 Z" />
+
+        <!-- Flowing calligraphic warm-gold & parchment mane brush strokes -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#D9C5A0"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M57,25 C66,34 68,50 63,68" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#A68248"
+            android:strokeWidth="1.7"
+            android:strokeLineCap="round"
+            android:pathData="M61.5,33 L68.5,35.5 M64,43 L71,45.5 M64,53.5 L70.5,56" />
+
+        <!-- Calm parchment eye highlight & subtle muzzle carving -->
+        <path
+            android:fillColor="#F5F0E6"
+            android:pathData="M39.5,30.2 A2.1,2.1 0 1,1 39.49,30.2 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#D9C5A0"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"
+            android:pathData="M27,43.5 L34,42" />
+
+        <!-- Stepped hinoki woodblock pedestal with fine burnished-gold inlay -->
+        <path
+            android:fillColor="#23201C"
+            android:strokeColor="#14120F"
+            android:strokeWidth="2.3"
+            android:strokeLineJoin="round"
+            android:pathData="M29,73.5 L71,73.5 L76.5,85 L23.5,85 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#C29B59"
+            android:strokeWidth="2.0"
+            android:strokeLineCap="round"
+            android:pathData="M30,79.2 L70,79.2" />
+    </group>
+</vector>

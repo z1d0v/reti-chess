@@ -1,0 +1,17 @@
+Third-Party Notices
+===================
+
+Reti bundles the following open-source components:
+
+1. Maia-3 (5M, FP16 ONNX) — Chessformer human move prediction model
+   Authors: Daniel Monroe, George Eilender, Philip Chalmers, Zhenwei Tang, Ashton Anderson
+   University of Toronto CSSLab (ICLR 2026)
+   ONNX FP16 export: bqrio/maia3-onnx
+   License: GNU Affero General Public License v3.0 (see LICENSE)
+
+2. ONNX Runtime for Android
+   Copyright (c) Microsoft Corporation
+   License: MIT License
+
+3. Inter & JetBrains Mono Typefaces
+   License: SIL Open Font License 1.1 (see LICENSES/SIL-OFL-1.1.txt)

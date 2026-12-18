@@ -1,0 +1,93 @@
+# <img src="assets/reti-logo.svg" width="32" height="32" align="absmiddle" alt="Reti Chess logo" /> Reti Chess
+
+[![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0rc-C5A164.svg)](CHANGELOG.md)
+[![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
+[![Kotlin 2.0](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)](build.gradle.kts)
+
+**Chess, distilled.** A calm, free, open-source Android chess app (*Reti* on your phone) built with zero bloat. Everything runs on-device — **no accounts, no `INTERNET` permission, no ads, and no tracking** — crafted in the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
+
+---
+
+## Philosophy
+
+Reti is built to feel like a fine chessboard set on a quiet table rather than an online lobby competing for your attention:
+
+- **Board first, always.** Launch straight onto an edge-to-edge 8×8 board with corner-tucked coordinates, crisp drag-and-tap controls, and zero clutter.
+- **Honest rules where they count.** Undo and Coaching Hints exist only in casual play against the computer — strictly disabled in **Pass & Play**, **Tabletop**, **Tournaments**, and **Puzzles**.
+- **100% offline, zero network footprint.** Both chess engines (a native Kotlin search engine and a bundled FP16 **Maia-3** Chessformer), move commentary, 20 tactical puzzles, and procedural acoustics run entirely on-device.
+
+---
+
+## Five Tables, One Quiet Board
+
+Switch live mid-game from the top of **Settings** — each table styles the app chrome, board, custom vector chessmen, slide cadence, synthesized acoustics, end-of-game & tournament animations, and Android home-screen Knight icon:
+
+| Table | Palette | Piece Craft | Character |
+| --- | --- | --- | --- |
+| **Modern** | OLED `#000000` & champagne gold `#C5A164` | Dual-Facet Architectural Sculpture | Crisp slate tap |
+| **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | Dry hinoki woodblock |
+| **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | Velvety hardwood knock |
+| **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1,320 ms piece-specific martial-arts duels |
+| **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~680 ms piece-specific storybook fights |
+
+---
+
+## Modes & Features
+
+- **Unified `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens **Computer**, **Pass & Play**, **Tabletop**, **Tournament**, and **Puzzles**. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. **Standings** appears only while a tournament exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
+- **Dual Offline AI Engines:**
+  - **Built-in Kotlin Engine (default):** Iterative-deepening Negamax with Alpha-Beta, Quiescence, Transposition Table, MVV-LVA/Killer ordering, tapered PeSTO evaluation, and an ~82-line opening book across 5 tiers (*Sprout ~600 · Casual ~1000 · Club ~1400 · Strong ~1800 · Master ~2200*).
+  - **Maia-3 (`5M` FP16 ONNX, optional in Settings):** Bundled offline human-like Chessformer (`10.8 MB`) via ONNX Runtime, matching human play cleanly to your chosen Elo tier.
+- **Local 2-Player (`Pass & Play` & `Tabletop`):** Auto-flipping turns in **Pass & Play**, or lay the phone flat in **Tabletop** where Black's pieces, top clock, material strip, and promotion picker rotate 180° — strict **no undo**.
+- **Local Tournaments & Themed Ceremonies:** Mix 1–6 humans and any number of computer tiers (3–8 players) across **Round Robin**, **Double Round Robin**, and **Knockout** (4 or 8 players, with automatic color-swapped draw tiebreaks), optional clocks, FIDE + Sonneborn-Berger standings, and real background bot-vs-bot games. Every finished match plays a **2.8 s themed end-of-game animation**, and finishing **1st**, **2nd**, **3rd**, or **Last** in a tournament unlocks a **4.4 s finale ceremony** unique to your active table.
+- **20 Offline Puzzles & Studies:** Curated *Beginner · Intermediate · Advanced · Studies* sets (Morphy's Opera Game, Philidor's Legacy, Saavedra's 1895 underpromotion, Réti's 1921 study, and more) with animated square hints, auto-replies, and persistent solved progress.
+- **Balanced Move Commentary & Opt-In Coaching Hints:** Natural 1–2 sentence chess insights centered below the board (including in Zen mode) with balanced line wrapping and **swipe-left recall** for the previous move. Enable **Settings → Coaching hints** (casual vs Computer only) for an animated corner-bracket focus reticle, curved Knight / light-comet trajectory, and strategic explanation.
+- **Quiet Craft:** Optional OTB clocks (`Untimed`, `3+2`, `5+0`, `10+0`, `15+10`), Zen mode, instant per-ply auto-save, procedural audio & haptics, dynamic per-table home-screen icons, and the interactive **1921 Réti Study** inside *Settings → About*.
+
+---
+
+## What the Name Means
+
+**Reti** is named for **Richard Réti (1889–1929)** — grandmaster, pioneer of hypermodern chess, and composer of the famous **1921 four-piece endgame study** (`7K/8/k1P5/7p/8/8/8/8 w - - 0 1`).
+
+At first glance White's king on `h8` looks hopelessly too far behind Black's `h5` pawn and too far from supporting `c6`. Yet one quiet diagonal walk (`1. Kg7!`) closes on both goals simultaneously — economy of motion distilled into poetry.
+
+---
+
+## Install
+
+### Download APK from GitHub Releases
+
+Download the APK for your phone (`reti-v<version>-arm64-v8a.apk` for modern Android devices, `~25 MB`, or `armeabi-v7a` for older 32-bit devices) and `SHA256SUMS.txt` from [Releases](../../releases):
+
+```bash
+# Optional: verify checksum
+sha256sum -c SHA256SUMS.txt --ignore-missing
+
+# Install over USB (ADB) — or tap the APK directly on your Android phone
+adb install -r reti-v*-arm64-v8a.apk
+```
+
+### Build From Source
+
+Requires **JDK 17** and **Android SDK 36**:
+
+```bash
+# Run unit tests (FIDE perft, Kotlin AI, Maia-3 ONNX, commentary, hints, puzzles, tournaments)
+./gradlew testDebugUnitTest
+
+# Build R8-minified per-ABI release APKs -> app/build/outputs/apk/release/reti-v1.0.0rc-*.apk
+./gradlew :app:assembleRelease
+```
+
+Optional release signing via environment variables (`RETI_KEYSTORE_PATH`, `RETI_KEYSTORE_PASSWORD`, `RETI_KEY_ALIAS`, `RETI_KEY_PASSWORD`) or `~/.config/reti/keystore.env`.
+
+---
+
+## Documentation & License
+
+- [Architecture](docs/ARCHITECTURE.md) · [Privacy Policy](PRIVACY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-Party Notices](NOTICE)
+
+Copyright (c) 2026 **z1d0v**. Licensed under the [GNU Affero General Public License v3.0](LICENSE) (matching the bundled `Maia3-5M` Chessformer weights). Bundled `Inter` and `JetBrains Mono` typefaces are licensed under the SIL Open Font License 1.1 ([LICENSES/SIL-OFL-1.1.txt](LICENSES/SIL-OFL-1.1.txt)); see [NOTICE](NOTICE) for third-party attributions.
