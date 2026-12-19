@@ -58,6 +58,7 @@ fun SettingsSheet(
     onSelectEngine: (EngineKind) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onTableAnimationsChange: (Boolean) -> Unit,
     onCoordsChange: (Boolean) -> Unit,
     onHintsChange: (Boolean) -> Unit,
     onCommentaryChange: (Boolean) -> Unit,
@@ -323,6 +324,12 @@ fun SettingsSheet(
             onCheckedChange = onHapticsChange,
         )
         RetiToggleRow(
+            title = "Table animations",
+            subtitle = "Signature glides, Zen ink, and capture duels (off for simple mode)",
+            checked = settings.tableAnimations,
+            onCheckedChange = onTableAnimationsChange,
+        )
+        RetiToggleRow(
             title = "Board coordinates",
             subtitle = "Files a–h and ranks 1–8 tucked inside edge squares",
             checked = settings.showCoordinates,
@@ -384,7 +391,7 @@ fun SettingsSheet(
                             .border(1.dp, set.accentHairline, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        RetiMarkIcon(size = 30.dp)
+                        RetiMarkIcon(size = 40.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {

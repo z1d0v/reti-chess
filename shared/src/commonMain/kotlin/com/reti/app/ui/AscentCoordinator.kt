@@ -184,9 +184,17 @@ internal class AscentCoordinator(
             }
 
             if (updatedRun.isFinished) {
-                if (ceremonyDelayMs > 0L) delay(ceremonyDelayMs)
-                if (!isActive) return@launch
-                triggerCeremony(updatedRun)
+                if (ui.value.settings.tableAnimations) {
+                    if (ceremonyDelayMs > 0L) delay(ceremonyDelayMs)
+                    if (!isActive) return@launch
+                    triggerCeremony(updatedRun)
+                } else {
+                    soundEngine.playGameOver(
+                        isDraw = false,
+                        enabled = ui.value.settings.soundEnabled,
+                    )
+                    haptics.onCheck(ui.value.settings.hapticsEnabled)
+                }
             } else {
                 onRunContinues()
             }

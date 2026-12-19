@@ -26,6 +26,7 @@ data class RetiSettings(
     val engineKind: EngineKind = EngineKind.KOTLIN,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    val tableAnimations: Boolean = true,
     val showCoordinates: Boolean = true,
     val showLegalHints: Boolean = true,
     val moveCommentary: Boolean = true,

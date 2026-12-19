@@ -121,6 +121,7 @@ class RetiPolicyTest {
         assertEquals(CaptureAnimationStyle.WALNUT_HEIRLOOM, ChessSetId.WALNUT.captureStyle)
         assertTrue(ChessSets.ALL.all { it.id.hasCustomCaptureAnimation }, "Every table should have bespoke capture choreography")
         assertTrue(ChessSets.WASHI.slideDurationMs >= 400, "Washi should use an unhurried slow-motion glide")
+        assertTrue(RetiSettings().tableAnimations, "Table animations should be on by default and toggleable in Settings")
 
         val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
         assertEquals(5, aliases.size)

@@ -45,6 +45,7 @@ class RetiGameStore(
         const val KEY_ENGINE = "engine_kind"
         const val KEY_SOUND = "sound_enabled"
         const val KEY_HAPTICS = "haptics_enabled"
+        const val KEY_TABLE_ANIMATIONS = "table_animations"
         const val KEY_COORDS = "show_coordinates"
         const val KEY_LEGAL_HINTS = "show_legal_hints"
         const val KEY_COMMENTARY = "move_commentary"
@@ -191,6 +192,7 @@ class RetiGameStore(
         engineKind = EngineKind.fromId(storage.getString(KEY_ENGINE, EngineKind.KOTLIN.id)),
         soundEnabled = storage.getBoolean(KEY_SOUND, true),
         hapticsEnabled = storage.getBoolean(KEY_HAPTICS, true),
+        tableAnimations = storage.getBoolean(KEY_TABLE_ANIMATIONS, true),
         showCoordinates = storage.getBoolean(KEY_COORDS, true),
         showLegalHints = storage.getBoolean(KEY_LEGAL_HINTS, true),
         moveCommentary = storage.getBoolean(KEY_COMMENTARY, true),
@@ -205,6 +207,7 @@ class RetiGameStore(
             putString(KEY_ENGINE, settings.engineKind.id)
             putBoolean(KEY_SOUND, settings.soundEnabled)
             putBoolean(KEY_HAPTICS, settings.hapticsEnabled)
+            putBoolean(KEY_TABLE_ANIMATIONS, settings.tableAnimations)
             putBoolean(KEY_COORDS, settings.showCoordinates)
             putBoolean(KEY_LEGAL_HINTS, settings.showLegalHints)
             putBoolean(KEY_COMMENTARY, settings.moveCommentary)

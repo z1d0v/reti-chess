@@ -107,6 +107,7 @@ fun ChessBoard(
     hintArrow: Pair<Int, Int>? = null,
     showCoordinates: Boolean,
     showLegalHints: Boolean,
+    tableAnimations: Boolean = true,
     pendingPromotion: PendingPromotion?,
     moveAnim: MoveAnimEvent?,
     interactive: Boolean,
@@ -150,17 +151,19 @@ fun ChessBoard(
         }
     }
 
-    // Drive per-table 60–120 FPS signature glides & capture choreographies
+    // Drive per-table 60–120 FPS signature glides & capture choreographies (or crisp 115 ms calm glide when off)
     val animProgress = remember { Animatable(1f) }
-    val captureStyle = if (moveAnim != null && moveAnim.capturedPiece != null) {
+    val captureStyle = if (tableAnimations && moveAnim != null && moveAnim.capturedPiece != null) {
         chessSet.id.captureStyle
     } else {
         CaptureAnimationStyle.CALM_FADE
     }
     val hasCustomCapture = captureStyle != CaptureAnimationStyle.CALM_FADE
-    val hasCustomGlide = chessSet.id == ChessSetId.MODERN ||
-        chessSet.id == ChessSetId.WASHI ||
-        chessSet.id == ChessSetId.WALNUT
+    val hasCustomGlide = tableAnimations && (
+        chessSet.id == ChessSetId.MODERN ||
+            chessSet.id == ChessSetId.WASHI ||
+            chessSet.id == ChessSetId.WALNUT
+        )
     val hasSpectatorFight = captureStyle == CaptureAnimationStyle.RONIN_DUEL ||
         captureStyle == CaptureAnimationStyle.FABLE_SCUFFLE
 
@@ -173,7 +176,7 @@ fun ChessBoard(
                 CaptureAnimationStyle.WALNUT_HEIRLOOM -> 860
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 680
                 CaptureAnimationStyle.RONIN_DUEL -> 1850
-                CaptureAnimationStyle.CALM_FADE -> chessSet.slideDurationMs
+                CaptureAnimationStyle.CALM_FADE -> if (tableAnimations) chessSet.slideDurationMs else 115
             }
             val easing = if (hasCustomCapture || hasCustomGlide) {
                 LinearEasing
@@ -626,7 +629,7 @@ fun ChessBoard(
                                 activeAnim.movedPiece
                             }
 
-                            when (chessSet.id) {
+                            when (if (tableAnimations) chessSet.id else null) {
                                 ChessSetId.MODERN -> {
                                     if (m.isCastle) {
                                         val rFrom = castleRookFromSquare(m, activeAnim.movedPiece.side)

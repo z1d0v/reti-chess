@@ -180,6 +180,7 @@ class RetiGameController(
     fun selectEngineKind(kind: EngineKind) = updateSettings { it.copy(engineKind = kind) }
     fun setSoundEnabled(enabled: Boolean) = updateSettings { it.copy(soundEnabled = enabled) }
     fun setHapticsEnabled(enabled: Boolean) = updateSettings { it.copy(hapticsEnabled = enabled) }
+    fun setTableAnimations(enabled: Boolean) = updateSettings { it.copy(tableAnimations = enabled) }
     fun setShowCoordinates(show: Boolean) = updateSettings { it.copy(showCoordinates = show) }
     fun setShowLegalHints(show: Boolean) = updateSettings { it.copy(showLegalHints = show) }
     fun toggleZenMode() = updateSettings { it.copy(zenMode = !it.zenMode) }
@@ -611,7 +612,9 @@ class RetiGameController(
         if (!cur.isHumanTurn) return
         val matching = MoveGen.legalMoves(cur.board).filter { it.from == from && it.to == to }
         if (matching.isNotEmpty()) {
-            val runCaptureChoreo = cur.settings.activeSet.hasCustomCaptureAnimation && matching.first().isCapture
+            val runCaptureChoreo = cur.settings.tableAnimations &&
+                cur.settings.activeSet.hasCustomCaptureAnimation &&
+                matching.first().isCapture
             attemptMoveInternal(from, to, matching, animateGlide = runCaptureChoreo)
         } else {
             _ui.update { it.copy(selectedSquare = Squares.NONE, legalMovesFromSelected = emptyList()) }
@@ -708,7 +711,11 @@ class RetiGameController(
         val sans = cur.sanHistory + san
         val opening = cur.studyLabel ?: OpeningBook.identify(ucis, cur.initialFen)?.name
         val setSpec = ChessSets.of(cur.settings.activeSet)
-        val captureStyle = if (capturedPiece != null) setSpec.id.captureStyle else CaptureAnimationStyle.CALM_FADE
+        val captureStyle = if (cur.settings.tableAnimations && capturedPiece != null) {
+            setSpec.id.captureStyle
+        } else {
+            CaptureAnimationStyle.CALM_FADE
+        }
 
         triggerMoveFeedback(outcome.isOver, captureStyle, inCheck, move.isCastle, capturedPiece != null, setSpec.soundProfile, movedPiece.type)
 
@@ -762,13 +769,17 @@ class RetiGameController(
             studyLabel = cur.studyLabel,
         )
         if (outcome.isOver) {
-            val endDelayMs = when (captureStyle) {
-                CaptureAnimationStyle.RONIN_DUEL -> 1_880L
-                CaptureAnimationStyle.WASHI_ZEN -> 1_340L
-                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 880L
-                CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
-                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 660L
-                CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
+            val endDelayMs = if (!cur.settings.tableAnimations) {
+                160L
+            } else {
+                when (captureStyle) {
+                    CaptureAnimationStyle.RONIN_DUEL -> 1_880L
+                    CaptureAnimationStyle.WASHI_ZEN -> 1_340L
+                    CaptureAnimationStyle.WALNUT_HEIRLOOM -> 880L
+                    CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
+                    CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 660L
+                    CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
+                }
             }
             ascentCoordinator.recordActiveGameOutcome(
                 outcome = outcome,
@@ -807,16 +818,18 @@ class RetiGameController(
             soundEngine.playGameOver(
                 isDraw = anim.kind == GameEndKind.DRAW,
                 enabled = snap.settings.soundEnabled,
-                profile = activeSpec.soundProfile,
+                profile = if (snap.settings.tableAnimations) activeSpec.soundProfile else null,
                 isDefeat = anim.kind == GameEndKind.DEFEAT,
                 isCheckmate = anim.isCheckmate,
             )
             haptics.onCheck(snap.settings.hapticsEnabled)
-            _ui.update { st ->
-                if (st.outcome.isOver && st.ascentCeremony == null && !st.isPuzzleMode) {
-                    st.copy(gameEndAnimation = anim)
-                } else {
-                    st
+            if (snap.settings.tableAnimations) {
+                _ui.update { st ->
+                    if (st.outcome.isOver && st.ascentCeremony == null && !st.isPuzzleMode) {
+                        st.copy(gameEndAnimation = anim)
+                    } else {
+                        st
+                    }
                 }
             }
         }
@@ -854,7 +867,11 @@ class RetiGameController(
                 haptics.onMove(settings.hapticsEnabled)
             }
             isCapture -> {
-                soundEngine.playCapture(soundProfile, settings.soundEnabled, attackerType)
+                if (settings.tableAnimations) {
+                    soundEngine.playCapture(soundProfile, settings.soundEnabled, attackerType)
+                } else {
+                    soundEngine.playMove(soundProfile, settings.soundEnabled)
+                }
                 haptics.onCapture(settings.hapticsEnabled)
             }
             else -> {
@@ -1017,13 +1034,17 @@ class RetiGameController(
 
             val startMark = TimeSource.Monotonic.markNow()
             val setSlideMs = ChessSets.of(cur.settings.activeSet).slideDurationMs.toLong()
-            val minPaceMs = when (afterCaptureStyle) {
-                CaptureAnimationStyle.RONIN_DUEL -> 1_960L
-                CaptureAnimationStyle.WASHI_ZEN -> 1_380L
-                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
-                CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
-                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
-                CaptureAnimationStyle.CALM_FADE -> maxOf(420L, setSlideMs + 140L)
+            val minPaceMs = if (!cur.settings.tableAnimations) {
+                280L
+            } else {
+                when (afterCaptureStyle) {
+                    CaptureAnimationStyle.RONIN_DUEL -> 1_960L
+                    CaptureAnimationStyle.WASHI_ZEN -> 1_380L
+                    CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
+                    CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
+                    CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
+                    CaptureAnimationStyle.CALM_FADE -> maxOf(420L, setSlideMs + 140L)
+                }
             }
 
             val snap = _ui.value

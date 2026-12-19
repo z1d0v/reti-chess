@@ -227,14 +227,19 @@ internal class PuzzleController(
         val replyUci = puzzle.solutionUcis[nextStep]
         replyJob?.cancel()
         replyJob = scope.launch {
-            val setSlideMs = ChessSets.of(ui.value.settings.activeSet).slideDurationMs.toLong()
-            val paceMs = when (captureStyle) {
-                CaptureAnimationStyle.RONIN_DUEL -> 1_950L
-                CaptureAnimationStyle.WASHI_ZEN -> 1_380L
-                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
-                CaptureAnimationStyle.FABLE_SCUFFLE -> 820L
-                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
-                CaptureAnimationStyle.CALM_FADE -> maxOf(440L, setSlideMs + 140L)
+            val curSettings = ui.value.settings
+            val setSlideMs = ChessSets.of(curSettings.activeSet).slideDurationMs.toLong()
+            val paceMs = if (!curSettings.tableAnimations) {
+                280L
+            } else {
+                when (captureStyle) {
+                    CaptureAnimationStyle.RONIN_DUEL -> 1_950L
+                    CaptureAnimationStyle.WASHI_ZEN -> 1_380L
+                    CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
+                    CaptureAnimationStyle.FABLE_SCUFFLE -> 820L
+                    CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
+                    CaptureAnimationStyle.CALM_FADE -> maxOf(440L, setSlideMs + 140L)
+                }
             }
             delay(paceMs)
             if (!isActive) return@launch
@@ -261,7 +266,11 @@ internal class PuzzleController(
         val after = MoveGen.applyMove(before, move)
         val inCheck = MoveGen.isInCheck(after, after.turn)
         val setSpec = ChessSets.of(cur.settings.activeSet)
-        val captureStyle = if (capturedPiece != null) setSpec.id.captureStyle else CaptureAnimationStyle.CALM_FADE
+        val captureStyle = if (cur.settings.tableAnimations && capturedPiece != null) {
+            setSpec.id.captureStyle
+        } else {
+            CaptureAnimationStyle.CALM_FADE
+        }
 
         when {
             captureStyle == CaptureAnimationStyle.RONIN_DUEL -> {
@@ -281,7 +290,11 @@ internal class PuzzleController(
                 haptics.onCheck(cur.settings.hapticsEnabled)
             }
             capturedPiece != null -> {
-                soundEngine.playCapture(setSpec.soundProfile, cur.settings.soundEnabled, movedPiece.type)
+                if (cur.settings.tableAnimations) {
+                    soundEngine.playCapture(setSpec.soundProfile, cur.settings.soundEnabled, movedPiece.type)
+                } else {
+                    soundEngine.playMove(setSpec.soundProfile, cur.settings.soundEnabled)
+                }
                 haptics.onCapture(cur.settings.hapticsEnabled)
             }
             else -> {

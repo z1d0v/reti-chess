@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
                     onSelectEngine = controller::selectEngineKind,
                     onSoundChange = controller::setSoundEnabled,
                     onHapticsChange = controller::setHapticsEnabled,
+                    onTableAnimationsChange = controller::setTableAnimations,
                     onCoordsChange = controller::setShowCoordinates,
                     onHintsChange = controller::setShowLegalHints,
                     onCommentaryChange = controller::setMoveCommentary,
