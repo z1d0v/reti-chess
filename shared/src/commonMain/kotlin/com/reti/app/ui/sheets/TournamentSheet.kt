@@ -467,7 +467,7 @@ private fun TournamentActiveView(
         )
         Spacer(Modifier.height(8.dp))
 
-        val byRound = tournament.matches.groupBy { it.round }.toSortedMap()
+        val byRound = tournament.matches.groupBy { it.round }.entries.sortedBy { it.key }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for ((round, roundMatches) in byRound) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

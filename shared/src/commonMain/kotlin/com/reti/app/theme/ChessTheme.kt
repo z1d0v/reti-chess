@@ -10,12 +10,18 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
-import com.reti.app.R
+import com.reti.app.resources.Res
+import com.reti.app.resources.inter_light
+import com.reti.app.resources.inter_medium
+import com.reti.app.resources.inter_regular
+import com.reti.app.resources.inter_semibold
+import com.reti.app.resources.jetbrains_mono_medium
+import com.reti.app.resources.jetbrains_mono_regular
+import org.jetbrains.compose.resources.Font
 
 @Immutable
 data class RetiFontFamilies(
@@ -23,25 +29,21 @@ data class RetiFontFamilies(
     val mono: FontFamily,
 )
 
-/**
- * Loads Reti's bundled Inter & JetBrains Mono typefaces inside composition.
- * Structured as a `@Composable` provider so swapping to Compose Multiplatform `Res.font.*` is a drop-in change.
- */
+/** Loads Reti's bundled Inter & JetBrains Mono typefaces via Compose Multiplatform Resources. */
 @Composable
-fun rememberRetiFontFamilies(): RetiFontFamilies = remember {
-    RetiFontFamilies(
-        sans = FontFamily(
-            Font(R.font.inter_light, FontWeight.Light),
-            Font(R.font.inter_regular, FontWeight.Normal),
-            Font(R.font.inter_medium, FontWeight.Medium),
-            Font(R.font.inter_semibold, FontWeight.SemiBold),
-        ),
-        mono = FontFamily(
-            Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-            Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-            Font(R.font.jetbrains_mono_medium, FontWeight.SemiBold),
-        ),
+fun rememberRetiFontFamilies(): RetiFontFamilies {
+    val sans = FontFamily(
+        Font(Res.font.inter_light, FontWeight.Light),
+        Font(Res.font.inter_regular, FontWeight.Normal),
+        Font(Res.font.inter_medium, FontWeight.Medium),
+        Font(Res.font.inter_semibold, FontWeight.SemiBold),
     )
+    val mono = FontFamily(
+        Font(Res.font.jetbrains_mono_regular, FontWeight.Normal),
+        Font(Res.font.jetbrains_mono_medium, FontWeight.Medium),
+        Font(Res.font.jetbrains_mono_medium, FontWeight.SemiBold),
+    )
+    return remember(sans, mono) { RetiFontFamilies(sans = sans, mono = mono) }
 }
 
 @Immutable
@@ -112,11 +114,7 @@ private fun buildTypography(
             fontWeight = FontWeight.Light,
             fontSize = 14.sp,
             lineHeight = 21.sp,
-            lineBreak = LineBreak(
-                strategy = LineBreak.Strategy.Balanced,
-                strictness = LineBreak.Strictness.Normal,
-                wordBreak = LineBreak.WordBreak.Default,
-            ),
+            lineBreak = LineBreak.Heading,
             color = set.inkSoft,
         ),
         clock = TextStyle(
