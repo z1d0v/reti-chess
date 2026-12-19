@@ -3,7 +3,7 @@
 [![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
 [![iOS CI](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.2-C5A164.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.3-C5A164.svg)](CHANGELOG.md)
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![iOS 16+](https://img.shields.io/badge/iOS-16.0%2B-000000.svg)](iosApp/README.md)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin%20Multiplatform-2.0-7F52FF.svg)](shared/build.gradle.kts)
@@ -95,7 +95,7 @@ Requires **JDK 17** and **Android SDK 36** (plus **Xcode 16+** on macOS for iOS)
 # Verify KMP commonMain metadata + run all shared & Android unit tests
 ./gradlew :shared:compileCommonMainKotlinMetadata :shared:jvmTest testDebugUnitTest
 
-# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.2-*.apk
+# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.3-*.apk
 ./gradlew :app:assembleRelease
 ```
 

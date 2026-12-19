@@ -2,6 +2,13 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.2.3] - 2026-12-19
+
+### Improved
+- **Tap-to-Skip Capture & Fight Animations:** Tapping anywhere on the board during an active capture choreography (*Ronin* duels, *Washi* slow-motion ink captures, *Fable* scuffles, *Modern*, or *Walnut*) immediately snaps the animation to completion without mis-selecting a piece underneath, and instantly wakes any pending AI reply, puzzle reply, checkmate overlay, or Ascent finale delay.
+- **Pixel-Locked Move Commentary:** Locked `MoveCommentaryZone` to a fixed three-band vertical layout (tag line, 4-line body container, and timeline nav row) with atomic state updates so the `‹ Previous  ● ○  Latest ›` row and move tag stay pinned at the exact same vertical coordinates across moves of every length.
+- **Smarter Post-Hint Commentary:** When you request a Coaching Hint and follow the suggested move, Reti skips the redundant commentary card for the hinted move and flows directly into the AI's reply commentary instead.
+
 ## [1.2.2] - 2026-12-19
 
 ### Improved

@@ -17,7 +17,7 @@ struct ContentView: View {
     }
 
     private static var bundleVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.2.2"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.2.3"
     }
 }
 
