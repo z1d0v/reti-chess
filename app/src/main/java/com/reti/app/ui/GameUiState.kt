@@ -10,6 +10,7 @@ import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.MaterialBalance
 import com.reti.app.chess.MoveGen
+import com.reti.app.chess.Piece
 import com.reti.app.chess.Side
 import com.reti.app.chess.Squares
 import com.reti.app.chess.TournamentEngine
@@ -17,8 +18,24 @@ import com.reti.app.chess.TournamentMatch
 import com.reti.app.chess.TournamentState
 import com.reti.app.data.RetiSettings
 import com.reti.app.theme.ChessSetId
-import com.reti.app.ui.board.MoveAnimEvent
-import com.reti.app.ui.board.PendingPromotion
+
+/** Metadata describing the most recent move for glide, castling, capture fade, Fable scuffle, or Ronin duel. */
+@Immutable
+data class MoveAnimEvent(
+    val id: Long,
+    val move: ChessMove,
+    val movedPiece: Piece,
+    val capturedPiece: Piece?,
+    val animateGlide: Boolean = true,
+)
+
+/** Inline pawn-promotion picker anchored over the destination file. */
+@Immutable
+data class PendingPromotion(
+    val from: Int,
+    val to: Int,
+    val side: Side,
+)
 
 /** Active modal sheet presented over the board. */
 enum class ActiveSheet {

@@ -1,18 +1,18 @@
 package com.reti.app.ui
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.reti.app.audio.HapticsController
 import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.GameRules
 import com.reti.app.chess.KotlinChessEngine
 import com.reti.app.chess.Maia3Engine
+import com.reti.app.chess.MaiaModelRunner
 import com.reti.app.chess.MoveCommentator
 import com.reti.app.chess.MoveGen
 import com.reti.app.chess.OpeningBook
@@ -23,22 +23,14 @@ import com.reti.app.chess.Side
 import com.reti.app.chess.Squares
 import com.reti.app.chess.TournamentFormat
 import com.reti.app.chess.TournamentState
-import com.reti.app.chess.ClockPreset
-import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
-import com.reti.app.data.RetiGameStore
 import com.reti.app.data.RetiSettings
 import com.reti.app.data.SavedGameSnapshot
 import com.reti.app.data.SidePreference
-import com.reti.app.platform.AndroidHapticsController
-import com.reti.app.platform.AndroidKeyValueStorage
-import com.reti.app.platform.AndroidMaiaModelRunner
-import com.reti.app.platform.AndroidSoundPlayer
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
-import com.reti.app.ui.board.MoveAnimEvent
-import com.reti.app.ui.board.PendingPromotion
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,17 +54,22 @@ private data class HistoryNode(
 )
 
 /**
- * Thin, focused state owner coordinating chess sessions, AI moves, OTB clocks,
+ * Pure-Kotlin, platform-agnostic state holder coordinating chess sessions, AI moves, OTB clocks,
  * commentary, strategic coaching hints, and delegated tournament & puzzle controllers.
+ *
+ * All platform capabilities ([store], [soundEngine], [haptics], [maiaModelRunner]) are injected via
+ * interfaces so Android (`RetiViewModel`) and future iOS hosts share 100% of game orchestration.
  */
-class GameViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val store: GameStore = RetiGameStore(AndroidKeyValueStorage(application))
-    private val soundEngine: SoundPlayer = AndroidSoundPlayer(application)
-    private val haptics: HapticsController = AndroidHapticsController(application)
-    private val kotlinEngine = KotlinChessEngine()
-    private val fastBotMatchEngine = KotlinChessEngine(fastBackgroundMode = true)
-    private val maia3Engine = Maia3Engine(AndroidMaiaModelRunner(application), fallback = kotlinEngine)
+class RetiGameController(
+    private val scope: CoroutineScope,
+    private val store: GameStore,
+    private val soundEngine: SoundPlayer,
+    private val haptics: HapticsController,
+    maiaModelRunner: MaiaModelRunner,
+    private val kotlinEngine: KotlinChessEngine = KotlinChessEngine(),
+    private val fastBotMatchEngine: KotlinChessEngine = KotlinChessEngine(fastBackgroundMode = true),
+) {
+    private val maia3Engine = Maia3Engine(maiaModelRunner, fallback = kotlinEngine)
 
     private val history = ArrayList<HistoryNode>()
     private var initialState: BoardState = BoardState.INITIAL
@@ -90,7 +87,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val ui: StateFlow<GameUiState> = _ui.asStateFlow()
 
     private val tournamentCoordinator = TournamentCoordinator(
-        scope = viewModelScope,
+        scope = scope,
         ui = _ui,
         store = store,
         soundEngine = soundEngine,
@@ -113,7 +110,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private val puzzleController = PuzzleController(
-        scope = viewModelScope,
+        scope = scope,
         ui = _ui,
         store = store,
         soundEngine = soundEngine,
@@ -149,7 +146,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         startClockLoop()
     }
 
-    override fun onCleared() {
+    fun dispose() {
         engineJob?.cancel()
         commentaryJob?.cancel()
         hintJob?.cancel()
@@ -159,7 +156,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         puzzleController.cancel()
         soundEngine.release()
         maia3Engine.close()
-        super.onCleared()
     }
 
     // -------------------------------------------------------------------------
@@ -267,7 +263,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         haptics.onPickup(cur.settings.hapticsEnabled)
         _ui.update { it.copy(isHintThinking = true, viewingPreviousComment = false) }
 
-        hintJob = viewModelScope.launch {
+        hintJob = scope.launch {
             val hint = withContext(Dispatchers.Default) {
                 val move = kotlinEngine.chooseMove(
                     state = cur.board,
@@ -773,7 +769,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         delayMs: Long,
     ) {
         gameEndJob?.cancel()
-        gameEndJob = viewModelScope.launch {
+        gameEndJob = scope.launch {
             if (delayMs > 0L) delay(delayMs)
             if (!isActive) return@launch
             val snap = _ui.value
@@ -894,7 +890,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             null
         }
 
-        commentaryJob = viewModelScope.launch {
+        commentaryJob = scope.launch {
             val (comment, prevBackfill) = withContext(Dispatchers.Default) {
                 val curText = MoveCommentator.commentOnMove(
                     before = before,
@@ -996,7 +992,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         engineJob?.cancel()
-        engineJob = viewModelScope.launch {
+        engineJob = scope.launch {
             _ui.update { it.copy(isEngineThinking = true) }
 
             val startMark = TimeSource.Monotonic.markNow()
@@ -1038,7 +1034,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun startClockLoop() {
         clockJob?.cancel()
-        clockJob = viewModelScope.launch {
+        clockJob = scope.launch {
             var lastTickMark = TimeSource.Monotonic.markNow()
             while (isActive) {
                 delay(100L)

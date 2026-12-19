@@ -17,7 +17,6 @@ import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSets
-import com.reti.app.ui.board.MoveAnimEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

@@ -61,6 +61,8 @@ import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSetSpec
 import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.theme.RetiType
+import com.reti.app.ui.MoveAnimEvent
+import com.reti.app.ui.PendingPromotion
 import com.reti.app.ui.board.FableFightOverlay.drawFableFight
 import com.reti.app.ui.board.RoninDuelOverlay.drawRoninDuel
 import kotlinx.coroutines.delay
@@ -68,24 +70,6 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.time.TimeSource
-
-/** Metadata describing the most recent move for glide, castling, capture fade, or Fable fight animation. */
-@Immutable
-data class MoveAnimEvent(
-    val id: Long,
-    val move: ChessMove,
-    val movedPiece: Piece,
-    val capturedPiece: Piece?,
-    val animateGlide: Boolean = true,
-)
-
-/** Inline pawn-promotion picker anchored over the destination file. */
-@Immutable
-data class PendingPromotion(
-    val from: Int,
-    val to: Int,
-    val side: Side,
-)
 
 private data class ActiveDrag(
     val fromSquare: Int,

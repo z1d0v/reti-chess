@@ -13,74 +13,75 @@ import com.reti.app.platform.AndroidAppIconController
 import com.reti.app.theme.AppIconController
 import com.reti.app.theme.ChessSets
 import com.reti.app.theme.RetiTheme
-import com.reti.app.ui.GameViewModel
 import com.reti.app.ui.RetiScreen
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: GameViewModel by viewModels()
+    private val viewModel: RetiViewModel by viewModels()
     private val appIconController: AppIconController by lazy { AndroidAppIconController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val controller = viewModel.controller
+
         setContent {
-            val ui by viewModel.ui.collectAsState()
+            val ui by controller.ui.collectAsState()
             val activeSet = ChessSets.of(ui.settings.activeSet)
 
             LaunchedEffect(activeSet.isDark) {
-                val controller = WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !activeSet.isDark
-                controller.isAppearanceLightNavigationBars = !activeSet.isDark
+                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                insetsController.isAppearanceLightStatusBars = !activeSet.isDark
+                insetsController.isAppearanceLightNavigationBars = !activeSet.isDark
             }
 
             RetiTheme(chessSet = activeSet) {
                 RetiScreen(
                     ui = ui,
                     appVersion = BuildConfig.VERSION_NAME,
-                    onSquareTap = viewModel::onSquareTap,
-                    onPiecePickup = viewModel::onPiecePickup,
-                    onDragMove = viewModel::onDragMoveAttempt,
-                    onPromotionSelect = viewModel::onPromotionSelect,
-                    onPromotionDismiss = viewModel::onPromotionDismiss,
-                    onOpenSheet = viewModel::openSheet,
-                    onCloseSheet = viewModel::closeSheet,
+                    onSquareTap = controller::onSquareTap,
+                    onPiecePickup = controller::onPiecePickup,
+                    onDragMove = controller::onDragMoveAttempt,
+                    onPromotionSelect = controller::onPromotionSelect,
+                    onPromotionDismiss = controller::onPromotionDismiss,
+                    onOpenSheet = controller::openSheet,
+                    onCloseSheet = controller::closeSheet,
                     onStartGame = { mode, side, diff, clock ->
-                        viewModel.startNewGame(mode, side, diff, clock)
+                        controller.startNewGame(mode, side, diff, clock)
                     },
-                    onSelectSet = viewModel::selectChessSet,
-                    onSelectEngine = viewModel::selectEngineKind,
-                    onSoundChange = viewModel::setSoundEnabled,
-                    onHapticsChange = viewModel::setHapticsEnabled,
-                    onCoordsChange = viewModel::setShowCoordinates,
-                    onHintsChange = viewModel::setShowLegalHints,
-                    onCommentaryChange = viewModel::setMoveCommentary,
-                    onCoachingHintsChange = viewModel::setCoachingHints,
-                    onToggleZen = viewModel::toggleZenMode,
-                    onMatchIconChange = viewModel::setMatchAppIcon,
-                    onUndo = viewModel::undoMove,
-                    onKingLongPressFeedback = viewModel::onKingLongPressFeedback,
-                    onResignGame = viewModel::resignCurrentGame,
-                    onQuickPlay = viewModel::quickRestartLastMode,
-                    onRematch = viewModel::rematchSwapColors,
-                    onPlayRetiStudy = viewModel::startReti1921Study,
-                    onStartTournament = viewModel::startTournament,
-                    onLaunchTournamentMatch = viewModel::launchTournamentMatch,
-                    onNextTournamentMatch = viewModel::launchNextTournamentMatchOrOpenSheet,
-                    onReplayTournament = viewModel::replayTournamentSameRoster,
-                    onEndTournament = viewModel::endTournament,
-                    onReplayCeremony = viewModel::replayTournamentCeremony,
-                    onDismissCeremony = viewModel::dismissTournamentCeremony,
-                    onDismissGameEnd = viewModel::dismissGameEndAnimation,
-                    onStartPuzzle = viewModel::startPuzzle,
-                    onStartNextPuzzle = viewModel::startNextPuzzle,
-                    onPuzzleHint = viewModel::requestPuzzleHint,
-                    onRetryPuzzle = viewModel::retryCurrentPuzzle,
-                    onCoachingHint = viewModel::requestCoachingHint,
-                    onShowPreviousComment = viewModel::showPreviousComment,
-                    onShowCurrentComment = viewModel::showCurrentComment,
-                    onToggleCommentView = viewModel::toggleCommentView,
+                    onSelectSet = controller::selectChessSet,
+                    onSelectEngine = controller::selectEngineKind,
+                    onSoundChange = controller::setSoundEnabled,
+                    onHapticsChange = controller::setHapticsEnabled,
+                    onCoordsChange = controller::setShowCoordinates,
+                    onHintsChange = controller::setShowLegalHints,
+                    onCommentaryChange = controller::setMoveCommentary,
+                    onCoachingHintsChange = controller::setCoachingHints,
+                    onToggleZen = controller::toggleZenMode,
+                    onMatchIconChange = controller::setMatchAppIcon,
+                    onUndo = controller::undoMove,
+                    onKingLongPressFeedback = controller::onKingLongPressFeedback,
+                    onResignGame = controller::resignCurrentGame,
+                    onQuickPlay = controller::quickRestartLastMode,
+                    onRematch = controller::rematchSwapColors,
+                    onPlayRetiStudy = controller::startReti1921Study,
+                    onStartTournament = controller::startTournament,
+                    onLaunchTournamentMatch = controller::launchTournamentMatch,
+                    onNextTournamentMatch = controller::launchNextTournamentMatchOrOpenSheet,
+                    onReplayTournament = controller::replayTournamentSameRoster,
+                    onEndTournament = controller::endTournament,
+                    onReplayCeremony = controller::replayTournamentCeremony,
+                    onDismissCeremony = controller::dismissTournamentCeremony,
+                    onDismissGameEnd = controller::dismissGameEndAnimation,
+                    onStartPuzzle = controller::startPuzzle,
+                    onStartNextPuzzle = controller::startNextPuzzle,
+                    onPuzzleHint = controller::requestPuzzleHint,
+                    onRetryPuzzle = controller::retryCurrentPuzzle,
+                    onCoachingHint = controller::requestCoachingHint,
+                    onShowPreviousComment = controller::showPreviousComment,
+                    onShowCurrentComment = controller::showCurrentComment,
+                    onToggleCommentView = controller::toggleCommentView,
                 )
             }
         }
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        val settings = viewModel.ui.value.settings
+        val settings = viewModel.controller.ui.value.settings
         appIconController.syncLauncherIcon(settings.activeSet, settings.matchAppIcon)
     }
 }
