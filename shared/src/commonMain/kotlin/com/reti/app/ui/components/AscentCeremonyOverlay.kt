@@ -121,7 +121,7 @@ fun AscentCeremonyOverlay(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (p >= 0.22f) onDismiss() },
+                onClick = { if (p >= 0.12f) onDismiss() },
             ),
     ) {
         // FULL-SCREEN THEME-BESPOKE KINETIC CANVAS

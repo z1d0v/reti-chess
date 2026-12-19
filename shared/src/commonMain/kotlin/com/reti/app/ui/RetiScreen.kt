@@ -73,6 +73,7 @@ fun RetiScreen(
     onDragMove: (Int, Int) -> Unit,
     onPromotionSelect: (PieceType) -> Unit,
     onPromotionDismiss: () -> Unit,
+    onSkipCaptureAnimation: () -> Unit,
     onOpenSheet: (ActiveSheet) -> Unit,
     onCloseSheet: () -> Unit,
     onStartGame: (GameMode, SidePreference, Difficulty, ClockPreset) -> Unit,
@@ -188,6 +189,7 @@ fun RetiScreen(
                     } else {
                         null
                     },
+                    onSkipCaptureAnimation = onSkipCaptureAnimation,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = if (zen) 4.dp else 8.dp),
@@ -271,8 +273,6 @@ fun RetiScreen(
                         val showingPrev = ui.viewingPreviousComment && !ui.previousMoveComment.isNullOrBlank()
                         val displayComment = if (showingPrev) ui.previousMoveComment!! else ui.moveComment!!
                         val displayTag = if (showingPrev) ui.previousMoveCommentTag else ui.moveCommentTag
-                        val otherComment = if (showingPrev) ui.moveComment else ui.previousMoveComment
-                        val otherTag = if (showingPrev) ui.moveCommentTag else ui.previousMoveCommentTag
                         MoveCommentaryZone(
                             comment = displayComment,
                             tag = displayTag,
@@ -282,8 +282,6 @@ fun RetiScreen(
                             onShowPrevious = onShowPreviousComment,
                             onShowCurrent = onShowCurrentComment,
                             onToggleView = onToggleCommentView,
-                            alternateComment = otherComment,
-                            alternateTag = otherTag,
                         )
                     }
 

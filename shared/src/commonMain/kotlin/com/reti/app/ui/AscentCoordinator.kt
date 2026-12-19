@@ -12,6 +12,7 @@ import com.reti.app.chess.KotlinChessEngine
 import com.reti.app.chess.Side
 import com.reti.app.data.GameStore
 import com.reti.app.theme.ChessSets
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -140,6 +141,7 @@ internal class AscentCoordinator(
         humanSide: Side,
         moveCount: Int,
         ceremonyDelayMs: Long,
+        skipSignal: CompletableDeferred<Unit>? = null,
         onRunContinues: () -> Unit,
     ) {
         val cur = ui.value
@@ -185,7 +187,13 @@ internal class AscentCoordinator(
 
             if (updatedRun.isFinished) {
                 if (ui.value.settings.tableAnimations) {
-                    if (ceremonyDelayMs > 0L) delay(ceremonyDelayMs)
+                    if (ceremonyDelayMs > 0L) {
+                        if (skipSignal != null) {
+                            withTimeoutOrNull(ceremonyDelayMs) { skipSignal.await() }
+                        } else {
+                            delay(ceremonyDelayMs)
+                        }
+                    }
                     if (!isActive) return@launch
                     triggerCeremony(updatedRun)
                 } else {

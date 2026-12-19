@@ -134,7 +134,7 @@ fun GameEndOverlay(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (p >= 0.22f) onDismiss() },
+                onClick = { if (p >= 0.12f) onDismiss() },
             ),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

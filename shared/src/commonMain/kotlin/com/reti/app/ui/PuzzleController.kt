@@ -17,6 +17,7 @@ import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSets
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Self-contained controller for Reti's 20 offline tactical puzzles and endgame studies:
@@ -40,10 +42,17 @@ internal class PuzzleController(
     private val onClearMainJobs: () -> Unit,
 ) {
     private var replyJob: Job? = null
+    private var activeAnimSkipSignal: CompletableDeferred<Unit>? = null
     private var initialBoard: BoardState = BoardState.INITIAL
 
     fun cancel() {
         replyJob?.cancel()
+        activeAnimSkipSignal = null
+    }
+
+    /** Wakes an in-flight post-capture opponent reply wait immediately when the player skips the animation. */
+    fun skipActiveCaptureAnimation() {
+        activeAnimSkipSignal?.complete(Unit)
     }
 
     fun startPuzzle(puzzleId: String) {
@@ -225,6 +234,8 @@ internal class PuzzleController(
         }
 
         val replyUci = puzzle.solutionUcis[nextStep]
+        val moveSkipSignal = CompletableDeferred<Unit>()
+        activeAnimSkipSignal = moveSkipSignal
         replyJob?.cancel()
         replyJob = scope.launch {
             val curSettings = ui.value.settings
@@ -241,7 +252,9 @@ internal class PuzzleController(
                     CaptureAnimationStyle.CALM_FADE -> maxOf(440L, setSlideMs + 140L)
                 }
             }
-            delay(paceMs)
+            if (paceMs > 0L) {
+                withTimeoutOrNull(paceMs) { moveSkipSignal.await() }
+            }
             if (!isActive) return@launch
             val snap = ui.value
             if (snap.activePuzzle?.id != puzzle.id) return@launch

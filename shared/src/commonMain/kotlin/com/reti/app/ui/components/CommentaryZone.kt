@@ -16,9 +16,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,14 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reti.app.theme.RetiSet
 import com.reti.app.theme.RetiType
@@ -54,9 +55,18 @@ private data class CommentSlideState(
     val accentHeader: Boolean,
 )
 
+private val TAG_SLOT_HEIGHT = 18.dp
+private val TAG_BODY_GAP = 4.dp
+private val BODY_NAV_GAP = 4.dp
+private val NAV_SLOT_HEIGHT = 26.dp
+private val FIXED_CHROME_HEIGHT = TAG_SLOT_HEIGHT + TAG_BODY_GAP + BODY_NAV_GAP + NAV_SLOT_HEIGHT
+
 /**
  * Centered, balanced single-comment readout with Western left-to-right chronological recall
- * (Past ← → Present):
+ * (Past ← → Present) and strictly locked 3-band vertical geometry:
+ * - Tag line (`Your move · Nf3`), body line 1, and the bottom timeline row (`‹ Previous  ● ○  Latest ›`)
+ *   all stay pinned to the exact same vertical coordinates on every move (1–4 lines, Previous/Latest,
+ *   first move, or Coaching Hint) so nothing shifts as comments change length.
  * - **Swipe right** (or tap `‹ Previous`) pulls the previous move's comment in from the left.
  * - **Swipe left** (or tap `Latest ›`) returns forward to the latest move's comment from the right.
  * - Passive move metadata (`Your move · Nf3`) stays in calm neutral [set.muted] ink; accent color
@@ -72,8 +82,6 @@ fun MoveCommentaryZone(
     onShowPrevious: () -> Unit,
     onShowCurrent: () -> Unit,
     onToggleView: () -> Unit,
-    alternateComment: String? = null,
-    alternateTag: String? = null,
 ) {
     val set = RetiSet.current
     val type = RetiType.current
@@ -85,9 +93,9 @@ fun MoveCommentaryZone(
     val latestOnPrev by rememberUpdatedState(onShowPrevious)
     val latestOnCurr by rememberUpdatedState(onShowCurrent)
 
-    val reserveTagLine = !tag.isNullOrBlank() || (canSwipeToPrevious && !alternateTag.isNullOrBlank())
+    val idealBodyHeight = with(density) { (type.body.lineHeight * 4).toDp() } + 2.dp
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .pointerInput(Unit) {
@@ -113,49 +121,27 @@ fun MoveCommentaryZone(
                     },
                 )
             }
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
     ) {
+        // Invariant per-device body height: holds up to 4 full lines without ever resizing between moves.
+        val bodyHeight: Dp = if (maxHeight != Dp.Infinity) {
+            minOf(idealBodyHeight, (maxHeight - FIXED_CHROME_HEIGHT).coerceAtLeast(44.dp))
+        } else {
+            idealBodyHeight
+        }
         val state = CommentSlideState(comment, tag, viewingPrevious, showAccentHeader)
 
-        // Lock total content height to max(latest, previous) with TopCenter alignment so:
-        // 1. Move context line (`Your move · Nf3` / `Reti · e5`) stays on the exact same line above the body.
-        // 2. Comment lines start at the exact same vertical position on both Previous and Latest.
-        // 3. The `‹ Previous  ● ○  Latest ›` row below never shifts vertically when toggling.
-        Box(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (canSwipeToPrevious && !alternateComment.isNullOrBlank()) {
-                CommentarySlotContent(
-                    text = comment,
-                    tag = tag,
-                    reserveTagLine = reserveTagLine,
-                    accentHeader = showAccentHeader,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(0f)
-                        .clearAndSetSemantics {},
-                )
-                CommentarySlotContent(
-                    text = alternateComment,
-                    tag = alternateTag,
-                    reserveTagLine = reserveTagLine,
-                    accentHeader = showAccentHeader,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(0f)
-                        .clearAndSetSemantics {},
-                )
-            }
-
             AnimatedContent(
                 targetState = state,
                 transitionSpec = {
                     val sameContent = initialState.text == targetState.text && initialState.tag == targetState.tag
                     val switchingPages = !sameContent && initialState.viewingPrevious != targetState.viewingPrevious
-                    when {
+                    val transition = when {
                         sameContent -> EnterTransition.None togetherWith ExitTransition.None
                         switchingPages -> {
                             val toPrevious = targetState.viewingPrevious
@@ -166,6 +152,7 @@ fun MoveCommentaryZone(
                         }
                         else -> fadeIn(animationSpec = tween(240)) togetherWith fadeOut(animationSpec = tween(140))
                     }
+                    transition using null
                 },
                 contentAlignment = Alignment.TopCenter,
                 label = "MoveCommentaryZone",
@@ -174,91 +161,111 @@ fun MoveCommentaryZone(
                 CommentarySlotContent(
                     text = target.text,
                     tag = target.tag,
-                    reserveTagLine = reserveTagLine,
                     accentHeader = target.accentHeader,
+                    bodyHeight = bodyHeight,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
 
-        if (canSwipeToPrevious && !showAccentHeader) {
-            Spacer(Modifier.height(7.dp))
-            // Balanced 3-zone timeline control: dots remain optically dead-center (`● ○` Past | `○ ●` Latest)
-            // while clickable navigation sits cleanly on the side you move toward.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Spacer(Modifier.height(BODY_NAV_GAP))
+
+            // Permanently reserved timeline row so `‹ Previous  ● ○  Latest ›` never shifts vertically
+            // from move 1 to move 100 or when toggling between Previous, Latest, and Coaching Hints.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(NAV_SLOT_HEIGHT),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd,
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = canSwipeToPrevious && !showAccentHeader,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(120)),
                 ) {
-                    if (!viewingPrevious) {
-                        Text(
-                            text = "‹ Previous",
-                            style = type.monoAccent,
-                            maxLines = 1,
+                    // Balanced 3-zone timeline control: dots remain optically dead-center (`● ○` Past | `○ ●` Latest)
+                    // while clickable navigation sits cleanly on the side you move toward.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            if (!viewingPrevious) {
+                                Text(
+                                    text = "‹ Previous",
+                                    style = type.monoAccent,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = onShowPrevious,
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+
+                        Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(99.dp))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                    onClick = onShowPrevious,
+                                    onClick = onToggleView,
                                 )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
-                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            // Fixed 5.dp wrappers keep dot centers rock-steady when active size toggles 4.dp <-> 5.dp
+                            Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (viewingPrevious) 5.dp else 4.dp)
+                                        .clip(CircleShape)
+                                        .background(if (viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
+                                )
+                            }
+                            Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (!viewingPrevious) 5.dp else 4.dp)
+                                        .clip(CircleShape)
+                                        .background(if (!viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
+                                )
+                            }
+                        }
 
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onToggleView,
-                        )
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    // Fixed 5.dp wrappers keep dot centers rock-steady when active size toggles 4.dp <-> 5.dp
-                    Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
                         Box(
                             modifier = Modifier
-                                .size(if (viewingPrevious) 5.dp else 4.dp)
-                                .clip(CircleShape)
-                                .background(if (viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
-                        )
-                    }
-                    Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (!viewingPrevious) 5.dp else 4.dp)
-                                .clip(CircleShape)
-                                .background(if (!viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (viewingPrevious) {
-                        Text(
-                            text = "Latest ›",
-                            style = type.monoAccent,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = onShowCurrent,
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (viewingPrevious) {
+                                Text(
+                                    text = "Latest ›",
+                                    style = type.monoAccent,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = onShowCurrent,
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
+                            }
+                        }
                     }
                 }
             }
@@ -270,8 +277,8 @@ fun MoveCommentaryZone(
 private fun CommentarySlotContent(
     text: String,
     tag: String?,
-    reserveTagLine: Boolean,
     accentHeader: Boolean,
+    bodyHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     val set = RetiSet.current
@@ -281,25 +288,40 @@ private fun CommentarySlotContent(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (reserveTagLine) {
-            Text(
-                text = tag.orEmpty(),
-                style = if (accentHeader) type.monoAccent else type.mono.copy(color = set.muted),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(TAG_SLOT_HEIGHT),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!tag.isNullOrBlank()) {
+                Text(
+                    text = tag,
+                    style = if (accentHeader) type.monoAccent else type.mono.copy(color = set.muted),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
-        Text(
-            text = text,
-            style = type.body,
-            textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Spacer(Modifier.height(TAG_BODY_GAP))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(bodyHeight),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Text(
+                text = text,
+                style = type.body,
+                textAlign = TextAlign.Center,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

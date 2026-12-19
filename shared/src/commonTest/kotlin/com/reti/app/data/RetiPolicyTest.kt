@@ -1,6 +1,8 @@
 package com.reti.app.data
 
+import com.reti.app.audio.HapticsController
 import com.reti.app.audio.RetiSoundSynth
+import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.AscentEngine
 import com.reti.app.chess.AscentRank
 import com.reti.app.chess.AscentRecord
@@ -10,25 +12,39 @@ import com.reti.app.chess.Difficulty
 import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.GameRules
+import com.reti.app.chess.MaiaModelRunner
+import com.reti.app.chess.MaiaRawOutput
 import com.reti.app.chess.MoveGen
+import com.reti.app.chess.PieceType
 import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.Side
+import com.reti.app.chess.Squares
 import com.reti.app.theme.AppIconAliases
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
+import com.reti.app.theme.SoundProfile
 import com.reti.app.ui.AscentCeremonyTier
 import com.reti.app.ui.GameEndKind
 import com.reti.app.ui.GameUiState
+import com.reti.app.ui.RetiGameController
 import com.reti.app.ui.components.formatClock
 import com.reti.app.ui.resolveAscentCeremony
 import com.reti.app.ui.resolveGameEndAnimation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 
 class RetiPolicyTest {
 
@@ -359,5 +375,180 @@ class RetiPolicyTest {
         assertEquals("0:19.9", formatClock(19_999L))
         assertEquals("0:20", formatClock(20_000L))
         assertEquals("5:00", formatClock(300_000L))
+    }
+
+    @Test
+    fun skipActiveCaptureAnimationWakesEngineReplyImmediatelyDuringRoninDuel() = runTest {
+        withContext(Dispatchers.Default) {
+            val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val controller = createTestController(controllerScope)
+            try {
+                // Simple capture position on default Ronin table (1,960 ms duel pacing wait)
+                controller.startNewGame(
+                    mode = GameMode.VS_COMPUTER,
+                    sidePreference = SidePreference.WHITE,
+                    difficulty = Difficulty.SPROUT,
+                    clockPreset = ClockPreset.UNTIMED,
+                    initialFen = "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
+                    persist = false,
+                )
+                assertEquals(ChessSetId.RONIN, controller.ui.value.settings.activeSet)
+
+                val mark = TimeSource.Monotonic.markNow()
+                controller.onDragMoveAttempt(Squares.parse("e4"), Squares.parse("d5"))
+                assertEquals(1, controller.ui.value.uciHistory.size)
+
+                // Immediately skip the ongoing 1.96s Ronin duel wait
+                delay(60L)
+                controller.skipActiveCaptureAnimation()
+
+                var replied = false
+                repeat(45) {
+                    if (controller.ui.value.uciHistory.size >= 2) {
+                        replied = true
+                        return@repeat
+                    }
+                    delay(20L)
+                }
+                val elapsedMs = mark.elapsedNow().inWholeMilliseconds
+                assertTrue(replied, "Engine should reply after skipping capture duel")
+                assertTrue(
+                    elapsedMs < 1_300L,
+                    "Skipping Ronin duel should wake the 1,960 ms pacing wait immediately (took ${elapsedMs}ms)",
+                )
+            } finally {
+                controller.dispose()
+                controllerScope.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun commentaryNeverPromotesUntaggedInitialWhisperAndTransitionsAtomically() = runTest {
+        withContext(Dispatchers.Default) {
+            val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val controller = createTestController(controllerScope)
+            try {
+                // Réti's 1921 study starts with an untagged initial whisper
+                controller.startReti1921Study()
+                assertNotNull(controller.ui.value.moveComment)
+                assertNull(controller.ui.value.moveCommentTag)
+
+                // Human plays 1. Kg7! -> move 1 commentary must NOT promote the untagged initial whisper
+                controller.onDragMoveAttempt(Squares.parse("h8"), Squares.parse("g7"))
+                var sawMove1 = false
+                repeat(50) {
+                    if (controller.ui.value.moveCommentTag == "Your move · Kg7") {
+                        sawMove1 = true
+                        return@repeat
+                    }
+                    delay(15L)
+                }
+                assertTrue(sawMove1, "Move 1 commentary should populate for 1. Kg7")
+                assertNull(
+                    controller.ui.value.previousMoveComment,
+                    "Untagged pre-game whisper must not become a tagless Previous page",
+                )
+
+                // Wait for computer's Move 2 reply and its commentary
+                var sawReplyCommentary = false
+                repeat(120) {
+                    val st = controller.ui.value
+                    if (st.uciHistory.size == 2 && st.moveCommentTag?.startsWith("Reti · ") == true) {
+                        sawReplyCommentary = true
+                        return@repeat
+                    }
+                    delay(20L)
+                }
+                assertTrue(sawReplyCommentary, "Computer reply commentary should arrive cleanly")
+                val afterReply = controller.ui.value
+                assertTrue(afterReply.viewingPreviousComment, "Should stay on human's move after fast computer reply")
+                assertEquals("Your move · Kg7", afterReply.previousMoveCommentTag)
+                assertNotNull(afterReply.previousMoveComment)
+                assertTrue(afterReply.canSwipeToPreviousComment)
+
+                // Play human's Move 3 -> should atomically promote computer's Move 2 to Previous and show Move 3
+                val replyTag = afterReply.moveCommentTag
+                val move3 = MoveGen.legalMoves(afterReply.board).first { it.from == Squares.parse("g7") }
+                controller.onDragMoveAttempt(move3.from, move3.to)
+                var sawMove3 = false
+                repeat(60) {
+                    val st = controller.ui.value
+                    if (st.uciHistory.size == 3 && st.moveCommentTag?.startsWith("Your move · ") == true) {
+                        sawMove3 = true
+                        return@repeat
+                    }
+                    delay(15L)
+                }
+                assertTrue(sawMove3, "Move 3 commentary should arrive cleanly")
+                val afterMove3 = controller.ui.value
+                assertFalse(afterMove3.viewingPreviousComment)
+                assertEquals(replyTag, afterMove3.previousMoveCommentTag)
+                assertNotNull(afterMove3.previousMoveComment)
+            } finally {
+                controller.dispose()
+                controllerScope.cancel()
+            }
+        }
+    }
+
+    private fun createTestController(scope: CoroutineScope): RetiGameController = RetiGameController(
+        scope = scope,
+        store = RetiGameStore(InMemoryKeyValueStorage()),
+        soundEngine = NoOpSoundPlayer,
+        haptics = NoOpHapticsController,
+        maiaModelRunner = NullMaiaModelRunner,
+    )
+
+    private class InMemoryKeyValueStorage : KeyValueStorage {
+        private val strings = HashMap<String, String>()
+        private val booleans = HashMap<String, Boolean>()
+        private val sets = HashMap<String, Set<String>>()
+
+        override fun getString(key: String, default: String?): String? = strings[key] ?: default
+        override fun getBoolean(key: String, default: Boolean): Boolean = booleans[key] ?: default
+        override fun getStringSet(key: String): Set<String> = sets[key].orEmpty()
+        override fun putString(key: String, value: String) { strings[key] = value }
+        override fun putStringSet(key: String, value: Set<String>) { sets[key] = value }
+        override fun remove(key: String) {
+            strings.remove(key)
+            booleans.remove(key)
+            sets.remove(key)
+        }
+        override fun edit(block: KeyValueEditor.() -> Unit) {
+            block(object : KeyValueEditor {
+                override fun putString(key: String, value: String) { strings[key] = value }
+                override fun putBoolean(key: String, value: Boolean) { booleans[key] = value }
+                override fun putStringSet(key: String, value: Set<String>) { sets[key] = value }
+                override fun remove(key: String) = this@InMemoryKeyValueStorage.remove(key)
+            })
+        }
+    }
+
+    private object NoOpSoundPlayer : SoundPlayer {
+        override fun playMove(profile: SoundProfile, enabled: Boolean) = Unit
+        override fun playCapture(profile: SoundProfile, enabled: Boolean, attackerType: PieceType?) = Unit
+        override fun playCastle(enabled: Boolean) = Unit
+        override fun playCheck(enabled: Boolean) = Unit
+        override fun playGameOver(isDraw: Boolean, enabled: Boolean, profile: SoundProfile?, isDefeat: Boolean, isCheckmate: Boolean) = Unit
+        override fun playLowTimeTick(enabled: Boolean) = Unit
+        override fun playCeremony(profile: SoundProfile, isFirst: Boolean, isLast: Boolean, enabled: Boolean) = Unit
+        override fun release() = Unit
+    }
+
+    private object NoOpHapticsController : HapticsController {
+        override fun onPickup(enabled: Boolean) = Unit
+        override fun onMove(enabled: Boolean) = Unit
+        override fun onCapture(enabled: Boolean) = Unit
+        override fun onFableFight(enabled: Boolean) = Unit
+        override fun onRoninDuel(enabled: Boolean) = Unit
+        override fun onCeremonyTriumph(enabled: Boolean) = Unit
+        override fun onCeremonyLastPlace(enabled: Boolean) = Unit
+        override fun onCheck(enabled: Boolean) = Unit
+    }
+
+    private object NullMaiaModelRunner : MaiaModelRunner {
+        override suspend fun runInference(tokens: FloatArray, eloSelf: Float, eloOppo: Float): MaiaRawOutput? = null
+        override fun close() = Unit
     }
 }

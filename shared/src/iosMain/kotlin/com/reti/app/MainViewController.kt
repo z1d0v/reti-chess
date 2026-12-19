@@ -77,6 +77,7 @@ fun MainViewController(
             onDragMove = controller::onDragMoveAttempt,
             onPromotionSelect = controller::onPromotionSelect,
             onPromotionDismiss = controller::onPromotionDismiss,
+            onSkipCaptureAnimation = controller::skipActiveCaptureAnimation,
             onOpenSheet = controller::openSheet,
             onCloseSheet = controller::closeSheet,
             onStartGame = { mode, side, diff, clock ->

@@ -31,6 +31,7 @@ import com.reti.app.data.SidePreference
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
@@ -81,6 +83,7 @@ class RetiGameController(
     private var hintJob: Job? = null
     private var gameEndJob: Job? = null
     private var clockJob: Job? = null
+    private var activeAnimSkipSignal: CompletableDeferred<Unit>? = null
     private var lastLowTimeTickSec = -1L
 
     private val _ui = MutableStateFlow(GameUiState())
@@ -158,6 +161,7 @@ class RetiGameController(
         hintJob?.cancel()
         gameEndJob?.cancel()
         clockJob?.cancel()
+        activeAnimSkipSignal = null
         ascentCoordinator.cancel()
         puzzleController.cancel()
         soundEngine.release()
@@ -239,6 +243,15 @@ class RetiGameController(
         _ui.update { it.copy(gameEndAnimation = null) }
     }
 
+    /**
+     * Immediately wakes any pending post-capture pacing wait (engine reply, game-end overlay,
+     * Ascent finale, or puzzle reply) when the user taps to skip an ongoing fight animation.
+     */
+    fun skipActiveCaptureAnimation() {
+        activeAnimSkipSignal?.complete(Unit)
+        puzzleController.skipActiveCaptureAnimation()
+    }
+
     fun startPuzzle(puzzleId: String) = puzzleController.startPuzzle(puzzleId)
     fun startNextPuzzle(tier: PuzzleTier? = null) = puzzleController.startNextPuzzle(tier)
     fun retryCurrentPuzzle() = puzzleController.retryCurrentPuzzle()
@@ -311,6 +324,7 @@ class RetiGameController(
         engineJob?.cancel()
         hintJob?.cancel()
         gameEndJob?.cancel()
+        activeAnimSkipSignal = null
         puzzleController.cancel()
         ascentCoordinator.clearCurrentGameSamples()
 
@@ -727,13 +741,13 @@ class RetiGameController(
             animateGlide = animateGlide,
         )
         val moveTag = buildCommentTag(cur, before.turn, san)
+        val stayOnHumanMove = cur.mode == GameMode.VS_COMPUTER &&
+            before.turn != cur.humanSide &&
+            !outcome.isOver
+        val moveSkipSignal = CompletableDeferred<Unit>()
+        activeAnimSkipSignal = moveSkipSignal
 
         _ui.update { state ->
-            val stayOnHumanMove = cur.mode == GameMode.VS_COMPUTER &&
-                before.turn != cur.humanSide &&
-                !outcome.isOver &&
-                state.moveComment != null &&
-                state.moveCommentTag != null
             state.copy(
                 board = after,
                 whiteTimeMs = wMs,
@@ -747,9 +761,9 @@ class RetiGameController(
                 uciHistory = ucis,
                 sanHistory = sans,
                 openingWhisper = opening,
-                previousMoveComment = state.moveComment ?: state.previousMoveComment,
-                previousMoveCommentTag = if (state.moveComment != null) state.moveCommentTag else state.previousMoveCommentTag,
-                viewingPreviousComment = stayOnHumanMove,
+                moveComment = if (outcome.isOver) null else state.moveComment,
+                moveCommentTag = if (outcome.isOver) null else state.moveCommentTag,
+                viewingPreviousComment = if (outcome.isOver) false else state.viewingPreviousComment,
                 coachingHint = null,
                 isHintThinking = false,
                 material = GameRules.materialBalance(after, initialState),
@@ -767,6 +781,7 @@ class RetiGameController(
             initialFen = cur.initialFen,
             outcome = outcome,
             studyLabel = cur.studyLabel,
+            stayOnHumanMove = stayOnHumanMove,
         )
         if (outcome.isOver) {
             val endDelayMs = if (!cur.settings.tableAnimations) {
@@ -786,12 +801,19 @@ class RetiGameController(
                 humanSide = cur.humanSide,
                 moveCount = (ucis.size + 1) / 2,
                 ceremonyDelayMs = endDelayMs,
+                skipSignal = moveSkipSignal,
                 onRunContinues = {
-                    scheduleGameEndAnimation(outcome, cur.mode, cur.humanSide, delayMs = endDelayMs)
+                    scheduleGameEndAnimation(
+                        outcome = outcome,
+                        mode = cur.mode,
+                        humanSide = cur.humanSide,
+                        delayMs = endDelayMs,
+                        skipSignal = moveSkipSignal,
+                    )
                 },
             )
         } else {
-            maybeTriggerEngineMove(afterCaptureStyle = captureStyle)
+            maybeTriggerEngineMove(afterCaptureStyle = captureStyle, skipSignal = moveSkipSignal)
         }
     }
 
@@ -800,10 +822,17 @@ class RetiGameController(
         mode: GameMode,
         humanSide: Side,
         delayMs: Long,
+        skipSignal: CompletableDeferred<Unit>? = null,
     ) {
         gameEndJob?.cancel()
         gameEndJob = scope.launch {
-            if (delayMs > 0L) delay(delayMs)
+            if (delayMs > 0L) {
+                if (skipSignal != null) {
+                    withTimeoutOrNull(delayMs) { skipSignal.await() }
+                } else {
+                    delay(delayMs)
+                }
+            }
             if (!isActive) return@launch
             val snap = _ui.value
             if (!snap.outcome.isOver || snap.ascentCeremony != null || snap.isPuzzleMode) return@launch
@@ -908,6 +937,7 @@ class RetiGameController(
         initialFen: String,
         outcome: GameOutcome,
         studyLabel: String?,
+        stayOnHumanMove: Boolean = false,
     ) {
         commentaryJob?.cancel()
         if (!_ui.value.settings.moveCommentary) return
@@ -916,16 +946,18 @@ class RetiGameController(
         val prevNodeAfter = if (history.size >= 3) history[history.size - 2] else null
         val prevMove = prevNodeAfter?.move
         val prevSan = prevNodeAfter?.san
-        val needPreviousBackfill = _ui.value.previousMoveComment == null &&
-            prevNodeBefore != null &&
-            prevMove != null &&
-            prevSan != null
-        val prevUcis = if (needPreviousBackfill) playedUcis.dropLast(1) else emptyList()
-        val prevTag = if (needPreviousBackfill) {
-            buildCommentTag(_ui.value, prevNodeBefore!!.board.turn, prevSan!!)
+        val snapshot = _ui.value
+        val prevTag = if (prevNodeBefore != null && prevMove != null && prevSan != null) {
+            buildCommentTag(snapshot, prevNodeBefore.board.turn, prevSan)
         } else {
             null
         }
+        val existingPreviousReusable = prevTag != null && (
+            (snapshot.moveComment != null && snapshot.moveCommentTag == prevTag) ||
+                (snapshot.previousMoveComment != null && snapshot.previousMoveCommentTag == prevTag)
+            )
+        val needPreviousBackfill = prevTag != null && !existingPreviousReusable
+        val prevUcis = if (needPreviousBackfill) playedUcis.dropLast(1) else emptyList()
 
         commentaryJob = scope.launch {
             val (comment, prevBackfill) = withContext(Dispatchers.Default) {
@@ -958,11 +990,19 @@ class RetiGameController(
             if (!isActive) return@launch
             _ui.update { st ->
                 if (st.uciHistory.size == expectedPly && !st.isPuzzleMode) {
+                    val promotedPrevComment = when {
+                        prevTag == null -> null
+                        st.moveComment != null && st.moveCommentTag == prevTag -> st.moveComment
+                        st.previousMoveComment != null && st.previousMoveCommentTag == prevTag -> st.previousMoveComment
+                        else -> prevBackfill
+                    }
+                    val promotedPrevTag = if (promotedPrevComment != null) prevTag else null
                     st.copy(
                         moveComment = comment,
                         moveCommentTag = moveTag,
-                        previousMoveComment = st.previousMoveComment ?: prevBackfill,
-                        previousMoveCommentTag = st.previousMoveCommentTag ?: prevTag,
+                        previousMoveComment = promotedPrevComment,
+                        previousMoveCommentTag = promotedPrevTag,
+                        viewingPreviousComment = stayOnHumanMove && promotedPrevComment != null,
                     )
                 } else {
                     st
@@ -1022,7 +1062,10 @@ class RetiGameController(
     // Computer Opponent & OTB Clock
     // -------------------------------------------------------------------------
 
-    private fun maybeTriggerEngineMove(afterCaptureStyle: CaptureAnimationStyle = CaptureAnimationStyle.CALM_FADE) {
+    private fun maybeTriggerEngineMove(
+        afterCaptureStyle: CaptureAnimationStyle = CaptureAnimationStyle.CALM_FADE,
+        skipSignal: CompletableDeferred<Unit>? = null,
+    ) {
         val cur = _ui.value
         if (cur.isPuzzleMode || cur.mode != GameMode.VS_COMPUTER || cur.outcome.isOver || cur.board.turn == cur.humanSide) {
             return
@@ -1066,9 +1109,13 @@ class RetiGameController(
                 )
             }
 
-            val elapsed = startMark.elapsedNow().inWholeMilliseconds
-            if (elapsed < minPaceMs) {
-                delay(minPaceMs - elapsed)
+            val remaining = minPaceMs - startMark.elapsedNow().inWholeMilliseconds
+            if (remaining > 0L) {
+                if (skipSignal != null) {
+                    withTimeoutOrNull(remaining) { skipSignal.await() }
+                } else {
+                    delay(remaining)
+                }
             }
             if (!isActive) return@launch
             _ui.update { it.copy(isEngineThinking = false) }

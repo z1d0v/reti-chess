@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,7 @@ import com.reti.app.ui.board.WalnutSignatureOverlay.drawWalnutSignatureGlide
 import com.reti.app.ui.board.WashiZenOverlay.drawWashiSlowGlide
 import com.reti.app.ui.board.WashiZenOverlay.drawWashiZenCapture
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -117,6 +119,7 @@ fun ChessBoard(
     onPromotionSelect: (PieceType) -> Unit,
     onPromotionDismiss: () -> Unit,
     onKingLongPress: (() -> Unit)? = null,
+    onSkipCaptureAnimation: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -133,6 +136,8 @@ fun ChessBoard(
     val currentOnPickup by rememberUpdatedState(onPiecePickup)
     val currentOnMove by rememberUpdatedState(onMoveAttempt)
     val currentOnKingLongPress by rememberUpdatedState(onKingLongPress)
+    val currentOnSkipCapture by rememberUpdatedState(onSkipCaptureAnimation)
+    val animScope = rememberCoroutineScope()
 
     var activeDrag by remember { mutableStateOf<ActiveDrag?>(null) }
     var kingHoldSquare by remember { mutableStateOf(Squares.NONE) }
@@ -159,6 +164,8 @@ fun ChessBoard(
         CaptureAnimationStyle.CALM_FADE
     }
     val hasCustomCapture = captureStyle != CaptureAnimationStyle.CALM_FADE
+    val currentMoveAnim by rememberUpdatedState(moveAnim)
+    val currentHasCustomCapture by rememberUpdatedState(hasCustomCapture)
     val hasCustomGlide = tableAnimations && (
         chessSet.id == ChessSetId.MODERN ||
             chessSet.id == ChessSetId.WASHI ||
@@ -240,6 +247,24 @@ fun ChessBoard(
                 .pointerInput(boardPx) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        // Tap anywhere on the board while a custom capture/fight animation is running
+                        // to finish it immediately and wake any pending engine or end-of-game pacing wait.
+                        if (currentPendingPromo == null &&
+                            currentMoveAnim != null &&
+                            currentHasCustomCapture &&
+                            animProgress.value < 0.999f
+                        ) {
+                            down.consume()
+                            animScope.launch { animProgress.snapTo(1f) }
+                            currentOnSkipCapture()
+                            while (true) {
+                                val drain = awaitPointerEvent()
+                                val ch = drain.changes.firstOrNull { it.id == down.id }
+                                ch?.consume()
+                                if (ch == null || !ch.pressed) break
+                            }
+                            return@awaitEachGesture
+                        }
                         if (!currentInteractive || currentPendingPromo != null) return@awaitEachGesture
 
                         val downPos = down.position
