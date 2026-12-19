@@ -2,6 +2,12 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.1.1] - 2026-12-19
+
+### Improved
+- **Pixel-locked commentary alignment:** Both **Previous** (`Your move · Nf3`) and **Latest** (`Reti · d5` / `Maia-3 · c5`) now always display their move tag on the exact same line above the commentary body, with locked block height and fixed dot wrappers so neither the text lines nor the `‹ Previous  ● ○  Latest ›` row ever shift vertically or horizontally when toggling.
+- **Stay on your move's commentary vs Computer:** When the computer replies, Reti now keeps your move's comment calmly on screen (with `● ○  Latest ›` ready below whenever you want to inspect the computer's move) instead of jumping away before you finish reading.
+
 ## [1.1.0] - 2026-12-19
 
 First **iOS & Kotlin Multiplatform** release of **Reti Chess** — sharing 100% of the chess engine, five bespoke tables, Ronin & Fable animations, tournaments, puzzles, commentary, and procedural audio synthesis across Android and iOS.
