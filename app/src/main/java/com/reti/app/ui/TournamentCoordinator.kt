@@ -1,7 +1,7 @@
 package com.reti.app.ui
 
-import com.reti.app.audio.BoardHaptics
-import com.reti.app.audio.SoundEngine
+import com.reti.app.audio.HapticsController
+import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
@@ -37,8 +37,8 @@ internal class TournamentCoordinator(
     private val scope: CoroutineScope,
     private val ui: MutableStateFlow<GameUiState>,
     private val store: GameStore,
-    private val soundEngine: SoundEngine,
-    private val haptics: BoardHaptics,
+    private val soundEngine: SoundPlayer,
+    private val haptics: HapticsController,
     private val fastBotMatchEngine: KotlinChessEngine,
     private val maia3Engine: Maia3Engine,
     private val onStartMatchGame: (GameMode, SidePreference, Difficulty, ClockPreset, String) -> Unit,

@@ -1,13 +1,14 @@
-package com.reti.app.audio
+package com.reti.app.platform
 
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import com.reti.app.audio.HapticsController
 
-/** Tactile board haptics paired with piece lifts, drops, captures, fights, and checks. */
-class BoardHaptics(context: Context) {
+/** Android Vibrator / VibrationEffect implementation of [HapticsController]. */
+class AndroidHapticsController(context: Context) : HapticsController {
 
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         context.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -16,17 +17,17 @@ class BoardHaptics(context: Context) {
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
 
-    fun onPickup(enabled: Boolean) {
+    override fun onPickup(enabled: Boolean) {
         if (!enabled) return
         tick(durationMs = 10L, amplitude = 48)
     }
 
-    fun onMove(enabled: Boolean) {
+    override fun onMove(enabled: Boolean) {
         if (!enabled) return
         tick(durationMs = 16L, amplitude = 85)
     }
 
-    fun onCapture(enabled: Boolean) {
+    override fun onCapture(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {
@@ -39,11 +40,10 @@ class BoardHaptics(context: Context) {
         }
     }
 
-    fun onFableFight(enabled: Boolean) {
+    override fun onFableFight(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {
-            // Playful rapid comic scuffle taps followed by a final pop!
             val effect = VibrationEffect.createWaveform(
                 longArrayOf(0L, 14L, 55L, 16L, 55L, 18L, 70L, 28L),
                 intArrayOf(0, 75, 0, 95, 0, 115, 0, 160),
@@ -53,11 +53,10 @@ class BoardHaptics(context: Context) {
         }
     }
 
-    fun onRoninDuel(enabled: Boolean) {
+    override fun onRoninDuel(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {
-            // Synced to 1,250 ms martial-arts & katana duel: unsheathe -> parry -> counter -> decisive strike!
             val effect = VibrationEffect.createWaveform(
                 longArrayOf(0L, 14L, 310L, 26L, 270L, 28L, 175L, 52L),
                 intArrayOf(0, 65, 0, 145, 0, 165, 0, 235),
@@ -67,7 +66,7 @@ class BoardHaptics(context: Context) {
         }
     }
 
-    fun onCeremonyTriumph(enabled: Boolean) {
+    override fun onCeremonyTriumph(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {
@@ -80,7 +79,7 @@ class BoardHaptics(context: Context) {
         }
     }
 
-    fun onCeremonyLastPlace(enabled: Boolean) {
+    override fun onCeremonyLastPlace(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {
@@ -93,7 +92,7 @@ class BoardHaptics(context: Context) {
         }
     }
 
-    fun onCheck(enabled: Boolean) {
+    override fun onCheck(enabled: Boolean) {
         if (!enabled) return
         val v = vibrator ?: return
         runCatching {

@@ -3,8 +3,8 @@ package com.reti.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.reti.app.audio.BoardHaptics
-import com.reti.app.audio.SoundEngine
+import com.reti.app.audio.HapticsController
+import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
 import com.reti.app.chess.Difficulty
@@ -26,9 +26,14 @@ import com.reti.app.chess.TournamentState
 import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
+import com.reti.app.data.RetiGameStore
 import com.reti.app.data.RetiSettings
 import com.reti.app.data.SavedGameSnapshot
 import com.reti.app.data.SidePreference
+import com.reti.app.platform.AndroidHapticsController
+import com.reti.app.platform.AndroidKeyValueStorage
+import com.reti.app.platform.AndroidMaiaModelRunner
+import com.reti.app.platform.AndroidSoundPlayer
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
@@ -62,12 +67,12 @@ private data class HistoryNode(
  */
 class GameViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val store = GameStore(application)
-    private val soundEngine = SoundEngine(application)
-    private val haptics = BoardHaptics(application)
+    private val store: GameStore = RetiGameStore(AndroidKeyValueStorage(application))
+    private val soundEngine: SoundPlayer = AndroidSoundPlayer(application)
+    private val haptics: HapticsController = AndroidHapticsController(application)
     private val kotlinEngine = KotlinChessEngine()
     private val fastBotMatchEngine = KotlinChessEngine(fastBackgroundMode = true)
-    private val maia3Engine = Maia3Engine(application, fallback = kotlinEngine)
+    private val maia3Engine = Maia3Engine(AndroidMaiaModelRunner(application), fallback = kotlinEngine)
 
     private val history = ArrayList<HistoryNode>()
     private var initialState: BoardState = BoardState.INITIAL

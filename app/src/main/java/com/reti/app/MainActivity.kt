@@ -9,7 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
-import com.reti.app.theme.AppIconManager
+import com.reti.app.platform.AndroidAppIconController
+import com.reti.app.theme.AppIconController
 import com.reti.app.theme.ChessSets
 import com.reti.app.theme.RetiTheme
 import com.reti.app.ui.GameViewModel
@@ -18,6 +19,7 @@ import com.reti.app.ui.RetiScreen
 class MainActivity : ComponentActivity() {
 
     private val viewModel: GameViewModel by viewModels()
+    private val appIconController: AppIconController by lazy { AndroidAppIconController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,6 +89,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val settings = viewModel.ui.value.settings
-        AppIconManager.syncLauncherIcon(this, settings.activeSet, settings.matchAppIcon)
+        appIconController.syncLauncherIcon(settings.activeSet, settings.matchAppIcon)
     }
 }

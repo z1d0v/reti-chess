@@ -1,5 +1,6 @@
 package com.reti.app.data
 
+import com.reti.app.audio.RetiSoundSynth
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
@@ -12,7 +13,7 @@ import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.Side
 import com.reti.app.chess.TournamentEngine
 import com.reti.app.chess.TournamentFormat
-import com.reti.app.theme.AppIconManager
+import com.reti.app.theme.AppIconAliases
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
 import com.reti.app.ui.CeremonyTier
@@ -123,11 +124,11 @@ class RetiPolicyTest {
         val fightSets = ChessSets.ALL.filter { it.id.hasFightAnimation }.map { it.id }
         assertEquals(listOf(ChessSetId.RONIN, ChessSetId.FABLE), fightSets)
 
-        val aliases = ChessSetId.entries.map { AppIconManager.aliasName(it, matchTableIcon = true) }.toSet()
+        val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
         assertEquals(5, aliases.size)
         assertEquals(
-            AppIconManager.aliasName(ChessSetId.MODERN, matchTableIcon = true),
-            AppIconManager.aliasName(ChessSetId.RONIN, matchTableIcon = false),
+            AppIconAliases.aliasName(ChessSetId.MODERN, matchTableIcon = true),
+            AppIconAliases.aliasName(ChessSetId.RONIN, matchTableIcon = false),
         )
     }
 
@@ -296,5 +297,57 @@ class RetiPolicyTest {
         )
         assertTrue(pgn.contains("[Opening \"Réti Opening · Classical\"]"))
         assertTrue(pgn.contains("1. Nf3 d5 2. c4 *"))
+    }
+
+    @Test
+    fun retiGameStorePreservesLegacyJsonSchemaAndRoundTripsCleanly() {
+        // Legacy v1.0.1 JSON format (using .id for mode/difficulty/clockPreset and .name for Sides)
+        val legacySnapshotJson = """
+            {
+              "initialFen": "${BoardState.INITIAL_FEN}",
+              "uciMoves": ["e2e4", "e7e5"],
+              "mode": "pass_and_play",
+              "humanSide": "BLACK",
+              "difficulty": "club",
+              "clockPreset": "5+0",
+              "whiteTimeMs": 295000,
+              "blackTimeMs": 298000,
+              "resignedWinner": "WHITE"
+            }
+        """.trimIndent()
+
+        val decoded = RetiGameStore.decodeSnapshot(legacySnapshotJson)
+        assertEquals(listOf("e2e4", "e7e5"), decoded.uciMoves)
+        assertEquals(GameMode.PASS_AND_PLAY, decoded.mode)
+        assertEquals(Side.BLACK, decoded.humanSide)
+        assertEquals(Difficulty.CLUB, decoded.difficulty)
+        assertEquals(ClockPreset.BLITZ_5_0, decoded.clockPreset)
+        assertEquals(Side.WHITE, decoded.resignedWinner)
+        assertNull(decoded.timedOutWinner)
+
+        val roundTripped = RetiGameStore.decodeSnapshot(RetiGameStore.encodeSnapshot(decoded))
+        assertEquals(decoded, roundTripped)
+
+        // Tournament round-trip
+        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
+        val tournament = TournamentEngine.createTournament(
+            id = "t_json_test",
+            format = TournamentFormat.ROUND_ROBIN,
+            clockPreset = ClockPreset.BLITZ_3_2,
+            twoPlayerMode = GameMode.TABLETOP,
+            players = roster,
+        )
+        val decodedTournament = RetiGameStore.decodeTournament(RetiGameStore.encodeTournament(tournament))
+        assertEquals(tournament, decodedTournament)
+    }
+
+    @Test
+    fun pureKotlinSoundSynthProducesValidRiffWavBytes() {
+        val pcm = RetiSoundSynth.synthTap(540.0, 1180.0, 0.05, noise = 0.14)
+        val wav = RetiSoundSynth.encodeWavBytes(pcm)
+        assertEquals(44 + pcm.size * 2, wav.size)
+        assertEquals("RIFF", wav.copyOfRange(0, 4).decodeToString())
+        assertEquals("WAVE", wav.copyOfRange(8, 12).decodeToString())
+        assertEquals("data", wav.copyOfRange(36, 40).decodeToString())
     }
 }

@@ -1,7 +1,7 @@
 package com.reti.app.ui
 
-import com.reti.app.audio.BoardHaptics
-import com.reti.app.audio.SoundEngine
+import com.reti.app.audio.HapticsController
+import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
 import com.reti.app.chess.GameOutcome
@@ -35,8 +35,8 @@ internal class PuzzleController(
     private val scope: CoroutineScope,
     private val ui: MutableStateFlow<GameUiState>,
     private val store: GameStore,
-    private val soundEngine: SoundEngine,
-    private val haptics: BoardHaptics,
+    private val soundEngine: SoundPlayer,
+    private val haptics: HapticsController,
     private val nextAnimId: () -> Long,
     private val onClearMainJobs: () -> Unit,
 ) {
