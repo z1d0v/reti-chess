@@ -55,9 +55,10 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+          APP_VER=$(grep '^APP_VERSION=' iosApp/Configuration/Config.xcconfig | cut -d= -f2)
           mkdir -p dist-ios/Payload
           cp -R iosApp/build/Build/Products/Release-iphoneos/Reti.app dist-ios/Payload/
-          (cd dist-ios && zip -qr reti-ios-unsigned.ipa Payload)
+          (cd dist-ios && zip -qr "reti-v${APP_VER}-ios-unsigned.ipa" Payload)
           rm -rf dist-ios/Payload
           ls -lh dist-ios/
 
@@ -65,5 +66,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reti-ios-unsigned-ipa
-          path: dist-ios/reti-ios-unsigned.ipa
+          path: dist-ios/reti-*-ios-unsigned.ipa
           retention-days: 30

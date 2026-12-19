@@ -1,29 +1,22 @@
 # Reti Architecture
 
-Reti is a single-module Android app written in **Kotlin 2.0 + Jetpack Compose** (targeting **Android 16 / API 36**, min API 26), with zero dependency-injection frameworks, zero network permissions, and a clean separation between pure-JVM chess logic and Android UI/platform layers.
+Reti is a **Kotlin Multiplatform + Compose Multiplatform** chess app targeting **Android (API 26–36)** and **iOS (iOS 16+)**, with zero DI frameworks, zero network permissions, and a strict boundary between pure shared code (`:shared`) and thin platform shells (`:app` and `iosApp`).
 
-## Package Map
+## Module Layout
 
-- `com.reti.app.chess` — Pure JVM domain logic (zero Android imports, fast JUnit coverage):
-  - `BoardState` & `MoveGen` — Mailbox `a1=0..h8=63` board representation (aligned with Maia-3), Zobrist hashing, FEN parsing/serialization, legal FIDE move generation (castling, en passant, promotions), SAN/UCI codecs, and `perft`.
-  - `GameRules` & `OpeningBook` — Terminal outcomes (checkmate, stalemate, threefold repetition, 50-move rule, insufficient material), material balance, PGN export, and an ~82-line opening book with 2-sentence positional notes.
-  - `KotlinChessEngine` — Iterative-deepening Negamax + Alpha-Beta + Quiescence + 64K-entry Transposition Table + MVV-LVA/Killer move ordering + tapered PeSTO piece-square evaluation, plus a fast background profile for tournament bot-vs-bot matches.
-  - `Maia3Codec` & `Maia3Engine` — Bit-exact `CSSLab/maia3` board tokenizer (`float32[1,64,12]`, rank-mirrored and color-swapped when Black to move) and 4,352-action policy decoder backed by ONNX Runtime (`BASIC_OPT`) over the bundled `maia3-5m.fp16.onnx` asset.
-  - `MoveCommentator` — Offline commentary & coaching engine combining opening theory, a shallow 2-ply tactical probe, and 18 geometric/positional detectors (`commentOnMove` and `explainHint`).
-  - `TournamentModels` & `TournamentEngine` — Round Robin, Double Round Robin (circle-method color balancing), and 4/8-player Knockout scheduling (automatic color-swapped draw tiebreaks), FIDE + Sonneborn-Berger standings, and real background bot-vs-bot game execution.
-  - `PuzzleCatalog` — 20 verified offline tactical puzzles and classical endgame studies across 4 tiers.
-- `com.reti.app.data` — Local persistence (`RetiModels`, `GameStore`) using `SharedPreferences` + JSON snapshots for settings, instant per-ply game resume, active tournaments, and solved puzzle IDs.
-- `com.reti.app.audio` — Zero-asset procedural audio (`SoundEngine`, generating 16-bit PCM WAV cues into cache for `SoundPool` — including per-table move/capture timbres, piece-specific Fable comic fights and Ronin martial-arts duels, per-table game-end chords, and tournament finale fanfares) and tactile `BoardHaptics`.
-- `com.reti.app.theme` — Five cohesive `ChessSetSpec` definitions (`ChessSet`), balanced `Inter` + tabular `JetBrains Mono` typography (`ChessTheme`), dynamic `<activity-alias>` launcher icon switching (`AppIconManager`), and modular vector piece rendering:
-  - `PieceRenderer` — 100×100 normalized coordinate facade.
-  - `theme/pieces/ClassicStauntonPieces` — Museum-grade lathe-turned Walnut 1849 Collector Staunton chessmen.
-  - `theme/pieces/SculptedModernPieces` — Modern dual-facet sculpture & Kyoto Zen *urushi*/*hinoki* Washi pieces.
-  - `theme/pieces/CharacterPieces` — Ronin Imperial Collector filigree & Fable expressive storybook characters.
-- `com.reti.app.ui` — Thin state owner (`GameViewModel`), immutable state & placement resolver (`GameUiState`), delegated coordinators (`TournamentCoordinator`, `PuzzleController`), high-FPS board & capture animations (`ui/board/`), reusable components (`ui/components/`), and modal sheets (`ui/sheets/`).
+- **`:shared` (`shared/src/commonMain`)** — 100% pure Kotlin & Compose Multiplatform (zero `android.*`, `java.*`, `org.json.*`, or `UIKit` imports):
+  - `com.reti.app.chess` — Pure domain logic with zero upward dependencies: `BoardState`, `MoveGen` (FIDE legal moves, Zobrist hashing, FEN/SAN/UCI, `perft`), `GameConfig` (`GameMode`, `ClockPreset`), `GameRules`, `OpeningBook`, `KotlinChessEngine` (Negamax + Alpha-Beta + Quiescence + TT + tapered PeSTO), `Maia3Codec` + `Maia3Engine` (backed by platform `MaiaModelRunner`), `MoveCommentator` (move commentary & coaching hints), `TournamentModels` + `TournamentEngine`, and `PuzzleCatalog` (20 offline puzzles & studies).
+  - `com.reti.app.data` — `KeyValueStorage` interface, `RetiModels`, and `RetiGameStore` (`kotlinx.serialization` DTOs preserving backward compatibility with `reti_store_v1` saves).
+  - `com.reti.app.audio` — `SoundPlayer` & `HapticsController` interfaces plus `RetiSoundSynth` (pure-Kotlin 16-bit mono PCM & RIFF WAV byte synthesizer shared identically between Android and iOS).
+  - `com.reti.app.theme` — Five `ChessSetSpec` palettes (`Modern`, `Washi`, `Walnut`, `Ronin`, `Fable`), Compose Multiplatform Resources typography (`Res.font.*` for `Inter` & `JetBrains Mono`), `AppIconController` / `AppIconAliases`, and vector piece renderers (`theme/pieces/`).
+  - `com.reti.app.ui` — Pure-Kotlin state holder (`RetiGameController`), `GameUiState`, `TournamentCoordinator`, `PuzzleController`, `RetiScreen`, 6-layer 120 FPS `ChessBoard` + duel/hint overlays (`ui/board/`), reusable components (`ui/components/`), and modal sheets (`ui/sheets/`).
+- **`:shared` (`shared/src/iosMain`)** — iOS native services (`IosKeyValueStorage`, dedicated-thread in-memory `IosSoundPlayer`, `IosHapticsController`, `IosAppIconController`, `IosMaiaBridge`) and `MainViewController()` exported as static `RetiShared.framework`.
+- **`:app` (`app/`)** — Thin Android shell (`MainActivity`, `RetiViewModel`, `AndroidKeyValueStorage`, `AndroidSoundPlayer`, `AndroidHapticsController`, `AndroidMaiaModelRunner` via ONNX Runtime over `maia3-5m.fp16.onnx`, `AndroidAppIconController`, `<activity-alias>` icons, signing, and ABI splits).
+- **`iosApp/`** — Thin SwiftUI Xcode project (`RetiApp`, `ContentView`, `IosCoreMLMaiaBridge` over bundled FLOAT16 `maia3-5m.mlpackage`, `AppIcon`, `Info.plist`).
 
 ## Key Engineering Decisions
 
-- **Strict single-responsibility UI decomposition:** `GameViewModel` delegates tournament lifecycle/bot execution to `TournamentCoordinator` and puzzle sessions to `PuzzleController`, while `RetiScreen` composes focused `PlayerStrip`, `MoveCommentaryZone`, `RetiFooterBar`, `GameEndOverlay`, and `TournamentCeremonyOverlay` components.
-- **6-layer 120 FPS Compose chessboard:** `ChessBoard` isolates floating drag translation inside a draw-phase `graphicsLayer` lambda and mounts `BoardHintOverlay` only when a hint is active, so neither dragging nor pulsing hint animations ever recompose the board or root screen.
-- **Zero-bloat icon & binary footprint:** Custom geometric hairline vectors (`RetiIcons`) replace the 50 MB `material-icons-extended` dependency, and per-ABI splits (`arm64-v8a` / `armeabi-v7a`) with `useLegacyPackaging = true` keep the release APK at `~25 MB` even with ONNX Runtime and the `10.8 MB` Maia-3 neural network bundled offline.
-- **Non-disruptive dynamic launcher icons:** Switching tables mid-game never kills or restarts the activity; `AppIconManager.syncLauncherIcon` runs quietly in `MainActivity.onStop()` with `DONT_KILL_APP`.
+- **Strict commonMain purity enforced in CI:** `:shared:compileCommonMainKotlinMetadata`, `:shared:jvmTest`, `:shared:testDebugUnitTest`, and `:shared:iosSimulatorArm64Test` run automatically across Linux and macOS CI so platform leaks are caught immediately.
+- **6-layer 120 FPS Compose chessboard:** `ChessBoard` isolates floating drag translation inside a draw-phase `graphicsLayer` lambda and mounts `BoardHintOverlay` only when active, avoiding root recompositions on both Android and iOS ProMotion displays.
+- **Off-main-thread procedural audio:** `RetiSoundSynth` synthesizes all material taps, piece-specific Ronin/Fable combat cues, game-end chords, and tournament fanfares in pure Kotlin; Android preloads cached WAVs into `SoundPool`, while iOS synthesizes and plays in-memory WAV buffers via `AVAudioPlayer` on a dedicated single-threaded coroutine dispatcher so UIKit touches never block.
+- **Native neural AI per platform:** Both platforms run the same `Maia-3 5M` Chessformer through `Maia3Codec` — Android via ONNX Runtime (`BASIC_OPT`) and iOS via Apple CoreML (`FLOAT16` `mlprogram` on the Neural Engine) with zero third-party iOS dependencies.

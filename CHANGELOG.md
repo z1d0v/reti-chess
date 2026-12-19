@@ -2,6 +2,18 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.1.0] - 2026-12-19
+
+First **iOS & Kotlin Multiplatform** release of **Reti Chess** — sharing 100% of the chess engine, five bespoke tables, Ronin & Fable animations, tournaments, puzzles, commentary, and procedural audio synthesis across Android and iOS.
+
+### Added
+- **Native iOS App (`iosApp/Reti.xcodeproj`, iOS 16+):** Full Compose Multiplatform iOS port with 120Hz ProMotion smoothness (`CADisableMinimumFrameDurationOnPhone`), edge-to-edge safe-area layout with dynamic dark/light status bar, `NSUserDefaults` persistence, Taptic Engine board & duel haptics, in-memory `AVAudioPlayer` playback on a dedicated background audio thread (zero Simulator/UIKit main-thread blocking), and automated `macos-15` CI building a sideload-ready unsigned `.ipa`.
+- **On-Device Maia-3 via Apple CoreML (`maia3-5m.mlpackage`):** Bundled FLOAT16 CoreML conversion of Reti's `Maia-3 5M` Chessformer (`~10.2 MiB`) running natively on the Apple Neural Engine via `IosCoreMLMaiaBridge` with zero external iOS dependencies, verified against ONNX Runtime via `scripts/convert_maia3_coreml.py --check` (with fast native `Float16` logit readout and seamless Kotlin-engine fallback).
+
+### Architecture
+- **Kotlin Multiplatform + Compose Multiplatform (`:shared`):** Decoupled pure domain logic (`chess/`), `kotlinx.serialization` persistence (`data/` with lossless migration of legacy Android saves), pure-Kotlin PCM/WAV procedural audio synthesis (`RetiSoundSynth`), Compose Multiplatform Resources fonts (`Res.font.*`), and platform-agnostic `RetiGameController` into `:shared`, keeping `:app` and `iosApp` as thin platform shells.
+- **Cross-platform `commonTest` suite:** Migrated all 6 core test suites to `kotlin.test` + `kotlinx.coroutines.test` executing across JVM, Android, and iOS Simulator ARM64, while keeping Android's ONNX Runtime asset verification in `:app`.
+
 ## [1.0.1] - 2026-12-18
 
 ### Added
