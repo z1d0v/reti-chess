@@ -4,9 +4,15 @@ import com.reti.app.audio.RetiSoundSynth
 import com.reti.app.audio.SoundPlayer
 import com.reti.app.chess.PieceType
 import com.reti.app.theme.SoundProfile
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryAmbient
@@ -18,12 +24,22 @@ import platform.Foundation.create
  * iOS low-latency [SoundPlayer] backed by [AVAudioPlayer] fed directly from [RetiSoundSynth]'s
  * shared in-memory RIFF WAV byte buffers — zero disk writes and 100% identical acoustics to Android.
  */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosSoundPlayer : SoundPlayer {
 
     private val maxStreams = 6
     private val activePlayers = ArrayList<AVAudioPlayer>(maxStreams)
     private val wavCache = HashMap<String, NSData>()
+
+    /**
+     * AVAudioPlayer.prepareToPlay primes an AudioQueue with dispatch_sync. Doing that on the
+     * main thread, inside a UIKit touch, deadlocks the simulator (the audio server waits for
+     * the main queue, which is blocked in the touch). Playback therefore always hops to one
+     * background thread and returns immediately so the board can recompose.
+     */
+    private val playbackScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default.limitedParallelism(1),
+    )
 
     init {
         runCatching {
@@ -130,24 +146,31 @@ class IosSoundPlayer : SoundPlayer {
     }
 
     override fun release() {
-        for (p in activePlayers) {
-            runCatching { p.stop() }
-        }
-        activePlayers.clear()
         wavCache.clear()
+        playbackScope.launch {
+            for (p in activePlayers) {
+                runCatching { p.stop() }
+            }
+            activePlayers.clear()
+        }
     }
 
     private fun playData(data: NSData, volume: Float) {
-        runCatching {
-            activePlayers.removeAll { !it.playing }
-            while (activePlayers.size >= maxStreams) {
-                activePlayers.removeAt(0).stop()
+        playbackScope.launch {
+            autoreleasepool {
+                runCatching {
+                    activePlayers.removeAll { !it.playing }
+                    while (activePlayers.size >= maxStreams) {
+                        activePlayers.removeAt(0).stop()
+                    }
+                    val player = AVAudioPlayer(data = data, error = null)
+                    player.volume = volume
+                    player.prepareToPlay()
+                    if (player.play()) {
+                        activePlayers.add(player)
+                    }
+                }
             }
-            val player = AVAudioPlayer(data = data, error = null)
-            player.volume = volume
-            player.prepareToPlay()
-            player.play()
-            activePlayers.add(player)
         }
     }
 
