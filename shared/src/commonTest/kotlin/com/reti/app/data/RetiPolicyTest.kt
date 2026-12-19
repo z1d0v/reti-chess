@@ -104,9 +104,9 @@ class RetiPolicyTest {
     }
 
     @Test
-    fun allFiveSetsExistWithRoninBeforeFableAndDistinctLauncherIcons() {
+    fun allFiveSetsExistWithRoninFirstAndDistinctLauncherIcons() {
         assertEquals(
-            listOf(ChessSetId.MODERN, ChessSetId.WASHI, ChessSetId.WALNUT, ChessSetId.RONIN, ChessSetId.FABLE),
+            listOf(ChessSetId.RONIN, ChessSetId.MODERN, ChessSetId.WASHI, ChessSetId.WALNUT, ChessSetId.FABLE),
             ChessSets.ALL.map { it.id },
         )
         assertFalse(ChessSets.RONIN.isDark, "Ronin should be a light sunlit emerald courtyard table")

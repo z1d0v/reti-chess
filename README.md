@@ -31,20 +31,24 @@ Reti is built to feel like a fine chessboard set on a quiet table rather than an
 Switch live mid-game from the top of **Settings** (**Ronin** is the default table and launcher icon on fresh installs) — each table styles the app chrome, board, custom vector chessmen, 60–120 FPS signature move & capture choreography, synthesized acoustics, end-of-game & Ascent finale animations, and Android home-screen Knight icon (or turn off **Settings → Table animations** anytime for pure simple mode):
 
 <p align="center">
-  <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Modern, Washi, Walnut, Ronin, and Fable tables" width="100%" />
+  <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Ronin, Modern, Washi, Walnut, and Fable tables" width="100%" />
 </p>
 
 | Table | Palette | Piece Craft | Character |
 | --- | --- | --- | --- |
+| **Ronin** *(Default · Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1.85 s widescreen manga clash duels (6×6) + spectator pieces |
 | **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Flat Minimalist Architectural | 60–120 FPS horological blueprint glide, corner brackets & gold aperture captures |
 | **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | 60–120 FPS slow-motion glide, *sumi-e* *ensō* ink captures & temple bowl chime |
 | **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | 60–120 FPS weighted Staunton lift, OTB tip-and-sweep captures & warm hardwood knock |
-| **Ronin** *(Default · Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1.85 s widescreen manga clash duels (6×6) + spectator pieces |
 | **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~0.68 s matchup-reactive storybook fights (6×6) + spectator reactions |
 
 ---
 
 ## Modes & Features
+
+<p align="center">
+  <img src="assets/screenshots/reti-duels.jpg" alt="Reti Chess — Live 60 FPS Ronin Crimson Lotus, Ronin Onmyoji Lightning, Washi Slow-Motion Zen, and Fable Storybook Captures" width="100%" />
+</p>
 
 - **Unified `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens **Computer**, **Pass & Play**, **Tabletop**, **Ascent**, and **Puzzles**. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. The **`Ascent`** rung badge appears in the bar only while a run exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
 - **Dual Offline AI Engines:**

@@ -22,6 +22,14 @@ enum class ChessSetId(
     val badgeText: String? = null,
     val captureStyle: CaptureAnimationStyle = CaptureAnimationStyle.CALM_FADE,
 ) {
+    RONIN(
+        id = "ronin",
+        displayName = "Ronin",
+        tagline = "Sunlit emerald courtyard & Imperial gilded chessmen",
+        pieceStyleName = "Imperial Filigree",
+        badgeText = "Teens · Martial arts & katana duel",
+        captureStyle = CaptureAnimationStyle.RONIN_DUEL,
+    ),
     MODERN(
         id = "modern",
         displayName = "Modern",
@@ -42,14 +50,6 @@ enum class ChessSetId(
         tagline = "Satin maple & roasted walnut · 1849 Collector Staunton",
         pieceStyleName = "Collector Staunton",
         captureStyle = CaptureAnimationStyle.WALNUT_HEIRLOOM,
-    ),
-    RONIN(
-        id = "ronin",
-        displayName = "Ronin",
-        tagline = "Sunlit emerald courtyard & Imperial gilded chessmen",
-        pieceStyleName = "Imperial Filigree",
-        badgeText = "Teens · Martial arts & katana duel",
-        captureStyle = CaptureAnimationStyle.RONIN_DUEL,
     ),
     FABLE(
         id = "fable",
@@ -349,7 +349,7 @@ object ChessSets {
         soundProfile = SoundProfile.STORYBOOK,
     )
 
-    val ALL: List<ChessSetSpec> = listOf(MODERN, WASHI, WALNUT, RONIN, FABLE)
+    val ALL: List<ChessSetSpec> = listOf(RONIN, MODERN, WASHI, WALNUT, FABLE)
 
     fun of(id: ChessSetId): ChessSetSpec = when (id) {
         ChessSetId.MODERN -> MODERN
