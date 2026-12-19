@@ -1,9 +1,9 @@
 package com.reti.app.chess
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class PuzzleCatalogTest {
 
@@ -11,24 +11,24 @@ class PuzzleCatalogTest {
     fun allPuzzlesHaveValidFensLegalSolutionsAndAccurateMateFlags() {
         assertEquals(20, PuzzleCatalog.ALL.size)
         val ids = PuzzleCatalog.ALL.map { it.id }.toSet()
-        assertEquals("Every puzzle must have a unique ID", PuzzleCatalog.ALL.size, ids.size)
+        assertEquals(PuzzleCatalog.ALL.size, ids.size, "Every puzzle must have a unique ID")
 
         for (puzzle in PuzzleCatalog.ALL) {
             assertTrue(
-                "Puzzle ${puzzle.id} must have an odd number of solution plies (player starts & finishes)",
                 puzzle.solutionUcis.isNotEmpty() && puzzle.solutionUcis.size % 2 == 1,
+                "Puzzle ${puzzle.id} must have an odd number of solution plies (player starts & finishes)",
             )
 
             var state = BoardState.fromFen(puzzle.fen)
-            assertEquals("playerSide matches FEN side to move for ${puzzle.id}", state.turn, puzzle.playerSide)
+            assertEquals(state.turn, puzzle.playerSide, "playerSide matches FEN side to move for ${puzzle.id}")
 
             for ((idx, uci) in puzzle.solutionUcis.withIndex()) {
                 val move = MoveGen.parseUci(state, uci)
                 assertNotNull(
-                    "Puzzle ${puzzle.id} ply $idx ($uci) must be legal from FEN ${state.toFen()}",
                     move,
+                    "Puzzle ${puzzle.id} ply $idx ($uci) must be legal from FEN ${state.toFen()}",
                 )
-                state = MoveGen.applyMove(state, move!!)
+                state = MoveGen.applyMove(state, move)
             }
 
             val outcome = GameRules.evaluateOutcome(state)
@@ -39,19 +39,19 @@ class PuzzleCatalogTest {
                     GameOutcome.BLACK_WINS_CHECKMATE
                 }
                 assertEquals(
-                    "Puzzle ${puzzle.id} expected checkmate at end of solution, got $outcome",
                     expected,
                     outcome,
+                    "Puzzle ${puzzle.id} expected checkmate at end of solution, got $outcome",
                 )
             } else {
                 assertTrue(
-                    "Non-mate puzzle ${puzzle.id} should remain in progress after tactical finish, got $outcome",
                     !outcome.isOver,
+                    "Non-mate puzzle ${puzzle.id} should remain in progress after tactical finish, got $outcome",
                 )
             }
 
-            assertTrue("Puzzle ${puzzle.id} prompt should be concise", puzzle.prompt.length in 20..120)
-            assertTrue("Puzzle ${puzzle.id} solvedNote should be rich & balanced", puzzle.solvedNote.length in 40..175)
+            assertTrue(puzzle.prompt.length in 20..120, "Puzzle ${puzzle.id} prompt should be concise")
+            assertTrue(puzzle.solvedNote.length in 40..175, "Puzzle ${puzzle.id} solvedNote should be rich & balanced")
         }
     }
 

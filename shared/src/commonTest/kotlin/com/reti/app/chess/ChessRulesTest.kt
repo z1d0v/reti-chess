@@ -1,10 +1,10 @@
 package com.reti.app.chess
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ChessRulesTest {
 
@@ -66,8 +66,8 @@ class ChessRulesTest {
         val sans = mutableListOf<String>()
         for (uci in ucis) {
             val move = MoveGen.parseUci(state, uci)
-            assertNotNull("Expected legal move $uci", move)
-            sans.add(MoveGen.toSan(state, move!!))
+            assertNotNull(move, "Expected legal move $uci")
+            sans.add(MoveGen.toSan(state, move))
             state = MoveGen.applyMove(state, move)
         }
         assertEquals(listOf("f3", "e5", "g4", "Qh4#"), sans)
@@ -91,13 +91,13 @@ class ChessRulesTest {
     fun openingBookIdentifiesRetiAndSicilian() {
         val reti = OpeningBook.identify(listOf("g1f3", "d7d5", "c2c4"))
         assertNotNull(reti)
-        assertEquals("Réti Opening · Classical", reti!!.name)
+        assertEquals("Réti Opening · Classical", reti.name)
 
         val najdorf = OpeningBook.identify(
             listOf("e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"),
         )
         assertNotNull(najdorf)
-        assertEquals("Sicilian · Najdorf", najdorf!!.name)
+        assertEquals("Sicilian · Najdorf", najdorf.name)
     }
 
     @Test

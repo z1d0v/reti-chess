@@ -19,14 +19,15 @@ import com.reti.app.theme.ChessSets
 import com.reti.app.ui.CeremonyTier
 import com.reti.app.ui.GameEndKind
 import com.reti.app.ui.GameUiState
+import com.reti.app.ui.components.formatClock
 import com.reti.app.ui.resolveGameEndAnimation
 import com.reti.app.ui.resolveTournamentCeremony
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RetiPolicyTest {
 
@@ -67,7 +68,6 @@ class RetiPolicyTest {
 
     @Test
     fun coachingHintsOffByDefaultAndRestrictedToCasualVsComputer() {
-        // Off by default in settings
         assertFalse(RetiSettings().coachingHints)
         assertFalse(GameUiState(mode = GameMode.VS_COMPUTER).allowsCoachingHint)
 
@@ -116,10 +116,10 @@ class RetiPolicyTest {
             listOf(ChessSetId.MODERN, ChessSetId.WASHI, ChessSetId.WALNUT, ChessSetId.RONIN, ChessSetId.FABLE),
             ChessSets.ALL.map { it.id },
         )
-        assertFalse("Ronin should be a light sunlit emerald courtyard table", ChessSets.RONIN.isDark)
-        assertEquals("Legacy saved citadel IDs migrate cleanly to Ronin", ChessSetId.RONIN, ChessSetId.fromId("citadel"))
-        assertEquals("Removed legacy IDs fall back gracefully to Modern", ChessSetId.MODERN, ChessSetId.fromId("sage-bureau"))
-        assertEquals("Removed legacy IDs fall back gracefully to Modern", ChessSetId.MODERN, ChessSetId.fromId("atlas-liner"))
+        assertFalse(ChessSets.RONIN.isDark, "Ronin should be a light sunlit emerald courtyard table")
+        assertEquals(ChessSetId.RONIN, ChessSetId.fromId("citadel"), "Legacy saved citadel IDs migrate cleanly to Ronin")
+        assertEquals(ChessSetId.MODERN, ChessSetId.fromId("sage-bureau"), "Removed legacy IDs fall back gracefully to Modern")
+        assertEquals(ChessSetId.MODERN, ChessSetId.fromId("atlas-liner"), "Removed legacy IDs fall back gracefully to Modern")
 
         val fightSets = ChessSets.ALL.filter { it.id.hasFightAnimation }.map { it.id }
         assertEquals(listOf(ChessSetId.RONIN, ChessSetId.FABLE), fightSets)
@@ -134,10 +134,9 @@ class RetiPolicyTest {
 
     @Test
     fun tournamentCeremonyResolvesFirstPodiumAndLastPlaceAccurately() {
-        // 3-player RR: You vs 2 bots -> 1st = FIRST, 3rd (out of 3) = LAST!
         val roster3 = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.SPROUT to 2))
         var tWin = TournamentEngine.createTournament("t_win", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
-        assertNull("Unfinished tournament must not trigger ceremony", resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L))
+        assertNull(resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L), "Unfinished tournament must not trigger ceremony")
 
         val humanId = roster3.first { it.isHuman }.id
         for (m in tWin.matches) {
@@ -151,10 +150,9 @@ class RetiPolicyTest {
         assertTrue(tWin.isFinished)
         val firstCeremony = resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L)
         assertNotNull(firstCeremony)
-        assertEquals(CeremonyTier.FIRST, firstCeremony!!.tier)
+        assertEquals(CeremonyTier.FIRST, firstCeremony.tier)
         assertEquals(1, firstCeremony.rank)
 
-        // Human loses every game -> dead last!
         var tLast = TournamentEngine.createTournament("t_last", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
         for (m in tLast.matches) {
             val res = when {
@@ -167,7 +165,7 @@ class RetiPolicyTest {
         assertTrue(tLast.isFinished)
         val lastCeremony = resolveTournamentCeremony(tLast, ChessSetId.FABLE, 2L)
         assertNotNull(lastCeremony)
-        assertEquals(CeremonyTier.LAST, lastCeremony!!.tier)
+        assertEquals(CeremonyTier.LAST, lastCeremony.tier)
         assertEquals(3, lastCeremony.rank)
     }
 
@@ -185,7 +183,7 @@ class RetiPolicyTest {
             2L,
         )
         assertNotNull(winVsAi)
-        assertEquals(GameEndKind.VICTORY, winVsAi!!.kind)
+        assertEquals(GameEndKind.VICTORY, winVsAi.kind)
         assertEquals(Side.WHITE, winVsAi.winnerSide)
         assertEquals(ChessSetId.RONIN, winVsAi.setId)
         assertTrue(winVsAi.isCheckmate)
@@ -198,11 +196,10 @@ class RetiPolicyTest {
             3L,
         )
         assertNotNull(lossVsAi)
-        assertEquals(GameEndKind.DEFEAT, lossVsAi!!.kind)
+        assertEquals(GameEndKind.DEFEAT, lossVsAi.kind)
         assertEquals(Side.BLACK, lossVsAi.winnerSide)
         assertFalse(lossVsAi.isCheckmate)
 
-        // Local 2-player checkmate always celebrates the victorious side
         val localWin = resolveGameEndAnimation(
             GameOutcome.BLACK_WINS_CHECKMATE,
             GameMode.PASS_AND_PLAY,
@@ -211,7 +208,7 @@ class RetiPolicyTest {
             4L,
         )
         assertNotNull(localWin)
-        assertEquals(GameEndKind.VICTORY, localWin!!.kind)
+        assertEquals(GameEndKind.VICTORY, localWin.kind)
         assertEquals(Side.BLACK, localWin.winnerSide)
         assertTrue(localWin.isCheckmate)
 
@@ -223,14 +220,13 @@ class RetiPolicyTest {
             5L,
         )
         assertNotNull(draw)
-        assertEquals(GameEndKind.DRAW, draw!!.kind)
+        assertEquals(GameEndKind.DRAW, draw.kind)
         assertNull(draw.winnerSide)
         assertFalse(draw.isCheckmate)
     }
 
     @Test
     fun resignationPolicyOutcomeAndAnimationWorkAcrossModes() {
-        // Resignation allowed in live non-puzzle games; disabled in puzzles and finished games
         val liveVsAi = GameUiState(mode = GameMode.VS_COMPUTER, humanSide = Side.BLACK)
         assertTrue(liveVsAi.canResign)
         assertEquals(Side.BLACK, liveVsAi.resigningSide)
@@ -245,7 +241,6 @@ class RetiPolicyTest {
         val finishedState = GameUiState(mode = GameMode.VS_COMPUTER, outcome = GameOutcome.BLACK_WINS_RESIGNATION)
         assertFalse(finishedState.canResign)
 
-        // Outcome metadata & PGN result
         assertEquals("White wins", GameOutcome.WHITE_WINS_RESIGNATION.title())
         assertEquals("By resignation", GameOutcome.WHITE_WINS_RESIGNATION.subtitle())
         assertEquals("1-0", GameOutcome.WHITE_WINS_RESIGNATION.pgnResult)
@@ -253,7 +248,6 @@ class RetiPolicyTest {
         assertEquals("By resignation", GameOutcome.BLACK_WINS_RESIGNATION.subtitle())
         assertEquals("0-1", GameOutcome.BLACK_WINS_RESIGNATION.pgnResult)
 
-        // End-of-game animation resolves DEFEAT vs AI and VICTORY for opponent in local 2-player
         val resignVsAi = resolveGameEndAnimation(
             GameOutcome.BLACK_WINS_RESIGNATION,
             GameMode.VS_COMPUTER,
@@ -262,7 +256,7 @@ class RetiPolicyTest {
             6L,
         )
         assertNotNull(resignVsAi)
-        assertEquals(GameEndKind.DEFEAT, resignVsAi!!.kind)
+        assertEquals(GameEndKind.DEFEAT, resignVsAi.kind)
         assertEquals(Side.BLACK, resignVsAi.winnerSide)
         assertEquals("By resignation", resignVsAi.subtitle)
         assertFalse(resignVsAi.isCheckmate)
@@ -275,7 +269,7 @@ class RetiPolicyTest {
             7L,
         )
         assertNotNull(resignLocal)
-        assertEquals(GameEndKind.VICTORY, resignLocal!!.kind)
+        assertEquals(GameEndKind.VICTORY, resignLocal.kind)
         assertEquals(Side.WHITE, resignLocal.winnerSide)
         assertFalse(resignLocal.isCheckmate)
     }
@@ -284,8 +278,8 @@ class RetiPolicyTest {
     fun pgnExportAndReti1921StudyMoveLegality() {
         val study = BoardState.RETI_1921_STUDY
         val kg7 = MoveGen.parseUci(study, "h8g7")
-        assertNotNull("1. Kg7! must be legal in the 1921 Réti Study", kg7)
-        assertEquals("Kg7", MoveGen.toSan(study, kg7!!))
+        assertNotNull(kg7, "1. Kg7! must be legal in the 1921 Réti Study")
+        assertEquals("Kg7", MoveGen.toSan(study, kg7))
 
         val pgn = GameRules.exportPgn(
             initialFen = BoardState.INITIAL_FEN,
@@ -301,7 +295,6 @@ class RetiPolicyTest {
 
     @Test
     fun retiGameStorePreservesLegacyJsonSchemaAndRoundTripsCleanly() {
-        // Legacy v1.0.1 JSON format (using .id for mode/difficulty/clockPreset and .name for Sides)
         val legacySnapshotJson = """
             {
               "initialFen": "${BoardState.INITIAL_FEN}",
@@ -328,7 +321,6 @@ class RetiPolicyTest {
         val roundTripped = RetiGameStore.decodeSnapshot(RetiGameStore.encodeSnapshot(decoded))
         assertEquals(decoded, roundTripped)
 
-        // Tournament round-trip
         val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
         val tournament = TournamentEngine.createTournament(
             id = "t_json_test",
@@ -342,12 +334,18 @@ class RetiPolicyTest {
     }
 
     @Test
-    fun pureKotlinSoundSynthProducesValidRiffWavBytes() {
+    fun pureKotlinSoundSynthAndClockFormattingWorkWithoutJvmDeps() {
         val pcm = RetiSoundSynth.synthTap(540.0, 1180.0, 0.05, noise = 0.14)
         val wav = RetiSoundSynth.encodeWavBytes(pcm)
         assertEquals(44 + pcm.size * 2, wav.size)
         assertEquals("RIFF", wav.copyOfRange(0, 4).decodeToString())
         assertEquals("WAVE", wav.copyOfRange(8, 12).decodeToString())
         assertEquals("data", wav.copyOfRange(36, 40).decodeToString())
+
+        assertEquals("0:00.0", formatClock(0L))
+        assertEquals("0:09.4", formatClock(9_450L))
+        assertEquals("0:19.9", formatClock(19_999L))
+        assertEquals("0:20", formatClock(20_000L))
+        assertEquals("5:00", formatClock(300_000L))
     }
 }

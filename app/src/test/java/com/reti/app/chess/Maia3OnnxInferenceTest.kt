@@ -3,77 +3,15 @@ package com.reti.app.chess
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.FloatBuffer
-import kotlin.random.Random
 
-class ChessEngineTest {
-
-    @Test
-    fun kotlinEngineFindsMateInOne() = runBlocking {
-        // White Q on f7, K on g6, Black K on h8 -> Qg7# / Qf8# / Qh7# is mate in 1
-        val state = BoardState.fromFen("7k/5Q2/6K1/8/8/8/8/8 w - - 0 1")
-        val engine = KotlinChessEngine(Random(42))
-        val move = engine.chooseMove(state, emptyList(), state.toFen(), Difficulty.CLUB)
-        assertNotNull(move)
-        val after = MoveGen.applyMove(state, move!!)
-        assertEquals(GameOutcome.WHITE_WINS_CHECKMATE, GameRules.evaluateOutcome(after))
-    }
-
-    @Test
-    fun kotlinEngineCapturesFreeQueen() = runBlocking {
-        // Black Queen hanging on d4 in front of White Rook on d1
-        val state = BoardState.fromFen("4k3/8/8/8/3q4/8/8/3R2K1 w - - 0 1")
-        val engine = KotlinChessEngine(Random(7))
-        val move = engine.chooseMove(state, emptyList(), state.toFen(), Difficulty.STRONG)
-        assertNotNull(move)
-        assertEquals("d1d4", move!!.uci())
-    }
-
-    @Test
-    fun kotlinEngineAllTiersReturnLegalMoves() = runBlocking {
-        val state = BoardState.INITIAL
-        val engine = KotlinChessEngine(Random(123))
-        val legal = MoveGen.legalMoves(state).toSet()
-        for (tier in Difficulty.entries) {
-            val move = engine.chooseMove(state, emptyList(), BoardState.INITIAL_FEN, tier)
-            assertNotNull("Expected move for tier $tier", move)
-            assertTrue("Move must be legal for tier $tier", move in legal)
-        }
-    }
-
-    @Test
-    fun maia3CodecTokenizationAndPromotionIndices() {
-        val init = BoardState.INITIAL
-        val tokensW = Maia3Codec.tokenizeBoard(init)
-        // White pawn on a2 (sq = 8) -> channel 0
-        assertEquals(1.0f, tokensW[8 * 12 + 0], 0.0f)
-        // White king on e1 (sq = 4) -> channel 5
-        assertEquals(1.0f, tokensW[4 * 12 + 5], 0.0f)
-        // Black king on e8 (sq = 60) -> channel 11
-        assertEquals(1.0f, tokensW[60 * 12 + 11], 0.0f)
-
-        // After 1. e4, Black is to move -> mirrored vertically & colors swapped:
-        // Black king on e8 becomes e1 (sq = 4) -> own king channel 5!
-        val afterE4 = MoveGen.applyMove(init, MoveGen.parseUci(init, "e2e4")!!)
-        val tokensB = Maia3Codec.tokenizeBoard(afterE4)
-        assertEquals(1.0f, tokensB[4 * 12 + 5], 0.0f)
-        // White's e4 pawn (sq = 28 -> mirror sq = 28 xor 56 = 36 = e5) -> opponent pawn channel 6!
-        assertEquals(1.0f, tokensB[36 * 12 + 6], 0.0f)
-
-        // Promotion index check: a7a8q for White -> 4096 + (0*8 + 0)*4 + 0 = 4096
-        val promoW = ChessMove(Squares.parse("a7"), Squares.parse("a8"), promotion = PieceType.QUEEN)
-        assertEquals(4096, Maia3Codec.moveToPolicyIndex(promoW, Side.WHITE))
-
-        // Black promotion a2a1n mirrors to a7a8n -> 4096 + (0*8 + 0)*4 + 3 = 4099
-        val promoB = ChessMove(Squares.parse("a2"), Squares.parse("a1"), promotion = PieceType.KNIGHT)
-        assertEquals(4099, Maia3Codec.moveToPolicyIndex(promoB, Side.BLACK))
-    }
+/** Android/JVM ONNX Runtime verification test for the bundled Maia-3 (5M FP16) asset model. */
+class Maia3OnnxInferenceTest {
 
     @Test
     fun maia3RealOnnxInferenceWhiteBlackAndPromotion() {

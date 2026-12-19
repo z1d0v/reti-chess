@@ -1,13 +1,13 @@
 package com.reti.app.chess
 
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TournamentTest {
 
@@ -94,7 +94,7 @@ class TournamentTest {
         val sf0 = t.matches[0]
         val sf1 = t.matches[1]
 
-        // Semifinal 0 ends in a draw -> must spawn a color-swapped tiebreak rematch!
+        // Semifinal 0 ends in a draw -> must spawn a color-swapped tiebreak rematch
         t = TournamentEngine.recordMatchResult(t, sf0.id, MatchResult.DRAW, moveCount = 45, summary = "Stalemate")
         assertEquals(3, t.matches.size)
         val tb = t.matches.last()
@@ -103,23 +103,22 @@ class TournamentTest {
         assertEquals(sf0.whiteId, tb.blackId)
         assertFalse(t.isFinished)
 
-        // Resolve tiebreak + semifinal 1 -> must create Round 2 Final!
+        // Resolve tiebreak + semifinal 1 -> must create Round 2 Final
         t = TournamentEngine.recordMatchResult(t, tb.id, MatchResult.WHITE_WIN, moveCount = 32, summary = "Checkmate")
         t = TournamentEngine.recordMatchResult(t, sf1.id, MatchResult.BLACK_WIN, moveCount = 29, summary = "Checkmate")
         val finalMatch = t.matches.firstOrNull { it.round == 2 }
-        assertNotNull("Expected Final match to be generated", finalMatch)
-        assertEquals(tb.whiteId, finalMatch!!.whiteId)
+        assertNotNull(finalMatch, "Expected Final match to be generated")
+        assertEquals(tb.whiteId, finalMatch.whiteId)
         assertEquals(sf1.blackId, finalMatch.blackId)
 
-        // Finish Final -> crown champion!
+        // Finish Final -> crown champion
         t = TournamentEngine.recordMatchResult(t, finalMatch.id, MatchResult.WHITE_WIN, moveCount = 41, summary = "Checkmate")
         assertTrue(t.isFinished)
         assertEquals(tb.whiteId, t.championId)
     }
 
     @Test
-    fun realBackgroundBotMatchCompletesCleanly() = runBlocking {
-        // Fast pure-Kotlin bot engine plays a genuine game start to finish
+    fun realBackgroundBotMatchCompletesCleanly() = runTest {
         val fastEngine = KotlinChessEngine(Random(99), fastBackgroundMode = true)
         val result = TournamentEngine.playRealBotMatch(
             whiteDifficulty = Difficulty.CLUB,
@@ -127,7 +126,7 @@ class TournamentTest {
             engine = fastEngine,
             maxPlies = 120,
         )
-        assertTrue("Expected real moves played", result.moveCount >= 4)
+        assertTrue(result.moveCount >= 4, "Expected real moves played")
         assertNotNull(result.summary)
     }
 }
