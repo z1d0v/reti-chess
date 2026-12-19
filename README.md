@@ -3,7 +3,7 @@
 [![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
 [![iOS CI](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.0-C5A164.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-C5A164.svg)](CHANGELOG.md)
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![iOS 16+](https://img.shields.io/badge/iOS-16.0%2B-000000.svg)](iosApp/README.md)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin%20Multiplatform-2.0-7F52FF.svg)](shared/build.gradle.kts)
@@ -31,16 +31,16 @@ Reti is built to feel like a fine chessboard set on a quiet table rather than an
 Switch live mid-game from the top of **Settings** (**Ronin** is the default table and launcher icon on fresh installs) — each table styles the app chrome, board, custom vector chessmen, 60–120 FPS signature move & capture choreography, synthesized acoustics, end-of-game & Ascent finale animations, and Android home-screen Knight icon (or turn off **Settings → Table animations** anytime for pure simple mode):
 
 <p align="center">
-  <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Ronin, Modern, Washi, Walnut, and Fable tables" width="100%" />
+  <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Ronin, Washi, Fable, Modern, and Walnut tables" width="100%" />
 </p>
 
 | Table | Palette | Piece Craft | Character |
 | --- | --- | --- | --- |
 | **Ronin** *(Default · Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1.85 s widescreen manga clash duels (6×6) + spectator pieces |
-| **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Flat Minimalist Architectural | 60–120 FPS horological blueprint glide, corner brackets & gold aperture captures |
 | **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | 60–120 FPS slow-motion glide, *sumi-e* *ensō* ink captures & temple bowl chime |
-| **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | 60–120 FPS weighted Staunton lift, OTB tip-and-sweep captures & warm hardwood knock |
 | **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~0.68 s matchup-reactive storybook fights (6×6) + spectator reactions |
+| **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Flat Minimalist Architectural | 60–120 FPS horological blueprint glide, corner brackets & gold aperture captures |
+| **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | 60–120 FPS weighted Staunton lift, OTB tip-and-sweep captures & warm hardwood knock |
 
 ---
 
@@ -95,7 +95,7 @@ Requires **JDK 17** and **Android SDK 36** (plus **Xcode 16+** on macOS for iOS)
 # Verify KMP commonMain metadata + run all shared & Android unit tests
 ./gradlew :shared:compileCommonMainKotlinMetadata :shared:jvmTest testDebugUnitTest
 
-# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.0-*.apk
+# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.1-*.apk
 ./gradlew :app:assembleRelease
 ```
 

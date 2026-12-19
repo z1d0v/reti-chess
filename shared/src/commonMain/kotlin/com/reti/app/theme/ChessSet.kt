@@ -30,26 +30,12 @@ enum class ChessSetId(
         badgeText = "Teens · Martial arts & katana duel",
         captureStyle = CaptureAnimationStyle.RONIN_DUEL,
     ),
-    MODERN(
-        id = "modern",
-        displayName = "Modern",
-        tagline = "Obsidian, alabaster & champagne gold",
-        pieceStyleName = "Architectural",
-        captureStyle = CaptureAnimationStyle.MODERN_ARCHITECTURAL,
-    ),
     WASHI(
         id = "washi",
         displayName = "Washi",
         tagline = "Warm paper, sumi ink & slow-motion Zen",
         pieceStyleName = "Zen · Slow-mo",
         captureStyle = CaptureAnimationStyle.WASHI_ZEN,
-    ),
-    WALNUT(
-        id = "walnut",
-        displayName = "Walnut",
-        tagline = "Satin maple & roasted walnut · 1849 Collector Staunton",
-        pieceStyleName = "Collector Staunton",
-        captureStyle = CaptureAnimationStyle.WALNUT_HEIRLOOM,
     ),
     FABLE(
         id = "fable",
@@ -58,6 +44,20 @@ enum class ChessSetId(
         pieceStyleName = "Storybook",
         badgeText = "Kids · Comic capture scuffle",
         captureStyle = CaptureAnimationStyle.FABLE_SCUFFLE,
+    ),
+    MODERN(
+        id = "modern",
+        displayName = "Modern",
+        tagline = "Obsidian, alabaster & champagne gold",
+        pieceStyleName = "Architectural",
+        captureStyle = CaptureAnimationStyle.MODERN_ARCHITECTURAL,
+    ),
+    WALNUT(
+        id = "walnut",
+        displayName = "Walnut",
+        tagline = "Satin maple & roasted walnut · 1849 Collector Staunton",
+        pieceStyleName = "Collector Staunton",
+        captureStyle = CaptureAnimationStyle.WALNUT_HEIRLOOM,
     );
 
     val hasFightAnimation: Boolean
@@ -349,7 +349,7 @@ object ChessSets {
         soundProfile = SoundProfile.STORYBOOK,
     )
 
-    val ALL: List<ChessSetSpec> = listOf(RONIN, MODERN, WASHI, WALNUT, FABLE)
+    val ALL: List<ChessSetSpec> = listOf(RONIN, WASHI, FABLE, MODERN, WALNUT)
 
     fun of(id: ChessSetId): ChessSetSpec = when (id) {
         ChessSetId.MODERN -> MODERN

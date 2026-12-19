@@ -2,6 +2,11 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.2.1] - 2026-12-19
+
+### Improved
+- **Tables & Sets order in Settings:** Ordered tables cleanly as **Ronin → Washi → Fable → Modern → Walnut**, placing the default **Ronin** table first (`1 / 5`) followed by the sunlit light tables and dark classics.
+
 ## [1.2.0] - 2026-12-19
 
 Major feature & visual craft release introducing **Ascent** (replacing local tournaments), gallery-grade 60–120 FPS signature animations across all five tables, and **Ronin** as the default table & home-screen icon.
