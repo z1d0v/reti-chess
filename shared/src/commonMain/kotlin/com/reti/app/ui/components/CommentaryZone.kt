@@ -1,6 +1,8 @@
 package com.reti.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +72,8 @@ fun MoveCommentaryZone(
     onShowPrevious: () -> Unit,
     onShowCurrent: () -> Unit,
     onToggleView: () -> Unit,
+    alternateComment: String? = null,
+    alternateTag: String? = null,
 ) {
     val set = RetiSet.current
     val type = RetiType.current
@@ -78,6 +84,8 @@ fun MoveCommentaryZone(
     val latestViewingPrev by rememberUpdatedState(viewingPrevious)
     val latestOnPrev by rememberUpdatedState(onShowPrevious)
     val latestOnCurr by rememberUpdatedState(onShowCurrent)
+
+    val reserveTagLine = !tag.isNullOrBlank() || (canSwipeToPrevious && !alternateTag.isNullOrBlank())
 
     Column(
         modifier = Modifier
@@ -110,54 +118,64 @@ fun MoveCommentaryZone(
         verticalArrangement = Arrangement.Center,
     ) {
         val state = CommentSlideState(comment, tag, viewingPrevious, showAccentHeader)
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                val switchingPages = initialState.viewingPrevious != targetState.viewingPrevious
-                if (switchingPages) {
-                    val toPrevious = targetState.viewingPrevious
-                    // Previous enters from the left (-1); Latest enters from the right (+1).
-                    val enterDir = if (toPrevious) -1 else 1
-                    (slideInHorizontally(tween(220)) { (it * 0.16f * enterDir).toInt() } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(170)) { (-it * 0.16f * enterDir).toInt() } + fadeOut(tween(150)))
-                } else {
-                    fadeIn(animationSpec = tween(240)) togetherWith fadeOut(animationSpec = tween(140))
-                }
-            },
-            label = "MoveCommentaryZone",
-            modifier = Modifier.fillMaxWidth(),
-        ) { target ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (target.accentHeader && !target.tag.isNullOrBlank()) {
-                    Text(
-                        text = target.tag,
-                        style = type.monoAccent,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                } else if (!target.accentHeader && target.viewingPrevious && !target.tag.isNullOrBlank()) {
-                    // Passive move context in quiet neutral ink — clearly informational, never clickable-styled
-                    Text(
-                        text = target.tag,
-                        style = type.mono.copy(color = set.muted),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                }
 
-                Text(
+        // Lock total content height to max(latest, previous) with TopCenter alignment so:
+        // 1. Move context line (`Your move · Nf3` / `Reti · e5`) stays on the exact same line above the body.
+        // 2. Comment lines start at the exact same vertical position on both Previous and Latest.
+        // 3. The `‹ Previous  ● ○  Latest ›` row below never shifts vertically when toggling.
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (canSwipeToPrevious && !alternateComment.isNullOrBlank()) {
+                CommentarySlotContent(
+                    text = comment,
+                    tag = tag,
+                    reserveTagLine = reserveTagLine,
+                    accentHeader = showAccentHeader,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                )
+                CommentarySlotContent(
+                    text = alternateComment,
+                    tag = alternateTag,
+                    reserveTagLine = reserveTagLine,
+                    accentHeader = showAccentHeader,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                )
+            }
+
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = {
+                    val sameContent = initialState.text == targetState.text && initialState.tag == targetState.tag
+                    val switchingPages = !sameContent && initialState.viewingPrevious != targetState.viewingPrevious
+                    when {
+                        sameContent -> EnterTransition.None togetherWith ExitTransition.None
+                        switchingPages -> {
+                            val toPrevious = targetState.viewingPrevious
+                            // Previous enters from the left (-1); Latest enters from the right (+1).
+                            val enterDir = if (toPrevious) -1 else 1
+                            (slideInHorizontally(tween(220)) { (it * 0.16f * enterDir).toInt() } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(170)) { (-it * 0.16f * enterDir).toInt() } + fadeOut(tween(150)))
+                        }
+                        else -> fadeIn(animationSpec = tween(240)) togetherWith fadeOut(animationSpec = tween(140))
+                    }
+                },
+                contentAlignment = Alignment.TopCenter,
+                label = "MoveCommentaryZone",
+                modifier = Modifier.fillMaxWidth(),
+            ) { target ->
+                CommentarySlotContent(
                     text = target.text,
-                    style = type.body,
-                    textAlign = TextAlign.Center,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
+                    tag = target.tag,
+                    reserveTagLine = reserveTagLine,
+                    accentHeader = target.accentHeader,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -204,20 +222,23 @@ fun MoveCommentaryZone(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // Left dot = Previous move (Past)
-                    Box(
-                        modifier = Modifier
-                            .size(if (viewingPrevious) 5.dp else 4.dp)
-                            .clip(CircleShape)
-                            .background(if (viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
-                    )
-                    // Right dot = Latest move (Present)
-                    Box(
-                        modifier = Modifier
-                            .size(if (!viewingPrevious) 5.dp else 4.dp)
-                            .clip(CircleShape)
-                            .background(if (!viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
-                    )
+                    // Fixed 5.dp wrappers keep dot centers rock-steady when active size toggles 4.dp <-> 5.dp
+                    Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (viewingPrevious) 5.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(if (viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
+                        )
+                    }
+                    Box(modifier = Modifier.size(5.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (!viewingPrevious) 5.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(if (!viewingPrevious) set.accent else set.mutedDim.copy(alpha = 0.45f)),
+                        )
+                    }
                 }
 
                 Box(
@@ -242,6 +263,43 @@ fun MoveCommentaryZone(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CommentarySlotContent(
+    text: String,
+    tag: String?,
+    reserveTagLine: Boolean,
+    accentHeader: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val set = RetiSet.current
+    val type = RetiType.current
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (reserveTagLine) {
+            Text(
+                text = tag.orEmpty(),
+                style = if (accentHeader) type.monoAccent else type.mono.copy(color = set.muted),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+
+        Text(
+            text = text,
+            style = type.body,
+            textAlign = TextAlign.Center,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

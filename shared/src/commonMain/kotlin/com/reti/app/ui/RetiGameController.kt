@@ -713,6 +713,11 @@ class RetiGameController(
         val moveTag = buildCommentTag(cur, before.turn, san)
 
         _ui.update { state ->
+            val stayOnHumanMove = cur.mode == GameMode.VS_COMPUTER &&
+                before.turn != cur.humanSide &&
+                !outcome.isOver &&
+                state.moveComment != null &&
+                state.moveCommentTag != null
             state.copy(
                 board = after,
                 whiteTimeMs = wMs,
@@ -728,7 +733,7 @@ class RetiGameController(
                 openingWhisper = opening,
                 previousMoveComment = state.moveComment ?: state.previousMoveComment,
                 previousMoveCommentTag = if (state.moveComment != null) state.moveCommentTag else state.previousMoveCommentTag,
-                viewingPreviousComment = false,
+                viewingPreviousComment = stayOnHumanMove,
                 coachingHint = null,
                 isHintThinking = false,
                 material = GameRules.materialBalance(after, initialState),

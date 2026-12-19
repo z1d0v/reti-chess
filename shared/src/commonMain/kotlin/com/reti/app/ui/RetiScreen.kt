@@ -270,6 +270,8 @@ fun RetiScreen(
                         val showingPrev = ui.viewingPreviousComment && !ui.previousMoveComment.isNullOrBlank()
                         val displayComment = if (showingPrev) ui.previousMoveComment!! else ui.moveComment!!
                         val displayTag = if (showingPrev) ui.previousMoveCommentTag else ui.moveCommentTag
+                        val otherComment = if (showingPrev) ui.moveComment else ui.previousMoveComment
+                        val otherTag = if (showingPrev) ui.moveCommentTag else ui.previousMoveCommentTag
                         MoveCommentaryZone(
                             comment = displayComment,
                             tag = displayTag,
@@ -279,6 +281,8 @@ fun RetiScreen(
                             onShowPrevious = onShowPreviousComment,
                             onShowCurrent = onShowCurrentComment,
                             onToggleView = onToggleCommentView,
+                            alternateComment = otherComment,
+                            alternateTag = otherTag,
                         )
                     }
 
