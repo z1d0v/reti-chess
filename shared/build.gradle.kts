@@ -20,10 +20,16 @@ kotlin {
     // Pure-JVM target enables fast cross-platform commonTest execution on Linux/CI.
     jvm()
 
-    // Declaring iOS targets (no iosApp/Swift code yet) enforces strict pure-commonMain metadata compilation
-    // so zero Android/JVM APIs can ever leak into :shared.
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64(),
+        iosX64(),
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            baseName = "RetiShared"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
