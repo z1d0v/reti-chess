@@ -1,12 +1,17 @@
-# Gradle & Android build artifacts
+# Gradle, Android & iOS build artifacts
 .gradle/
 build/
 app/build/
+shared/build/
+iosApp/build/
 dist/
+dist-ios/
 *.apk
 *.aab
 *.ap_
 *.dex
+*.ipa
+xcuserdata/
 
 # Local SDK & IDE files
 local.properties
