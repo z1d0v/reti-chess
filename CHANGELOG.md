@@ -2,6 +2,14 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.2.2] - 2026-12-19
+
+### Improved
+- **Redesigned Visual `+ Play` Hub:**
+  - **Full-width Ascent hero banner** at the top of `+ Play` featuring a rising 5-step Elo staircase graphic, your live earned `AscentRankBadge` medal (or summit King emblem on a fresh profile), live climb / Personal Best kicker, and a prominent `Climb ›` / `Continue ›` button.
+  - **Live theme-rendered match cards** for **vs Computer** (*Single match*) and **2 Players** (*Human vs Human*) using your active table's actual pieces, plus **visual piece-side chips** (*White / Random / Black*), **rising 5-bar AI strength meters**, and a **side-by-side 4×4 mini-board layout picker** making *Pass & play* (auto-flipping) vs *Tabletop* (180°-rotated face-to-face) immediately obvious.
+  - **Quiet collapsible Puzzles & Studies strip** tucked cleanly below the three main match modes.
+
 ## [1.2.1] - 2026-12-19
 
 ### Improved

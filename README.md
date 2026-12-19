@@ -3,7 +3,7 @@
 [![CI](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/android-ci.yml)
 [![iOS CI](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/z1d0v/reti-chess/actions/workflows/ios-ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-C5A164.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.1-C5A164.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-C5A164.svg)](CHANGELOG.md)
 [![Android API 26+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84.svg)](app/build.gradle.kts)
 [![iOS 16+](https://img.shields.io/badge/iOS-16.0%2B-000000.svg)](iosApp/README.md)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin%20Multiplatform-2.0-7F52FF.svg)](shared/build.gradle.kts)
@@ -50,7 +50,7 @@ Switch live mid-game from the top of **Settings** (**Ronin** is the default tabl
   <img src="assets/screenshots/reti-duels.jpg" alt="Reti Chess — Live 60 FPS Ronin Crimson Lotus, Ronin Onmyoji Lightning, Washi Slow-Motion Zen, and Fable Storybook Captures" width="100%" />
 </p>
 
-- **Unified `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens **Computer**, **Pass & Play**, **Tabletop**, **Ascent**, and **Puzzles**. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. The **`Ascent`** rung badge appears in the bar only while a run exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
+- **Visual `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens a visual hub led by the full-width **Ascent** Elo-ladder hero banner, live theme-rendered **vs Computer** (*Single match*) and **2 Players** (*Human vs Human*, with side-by-side **Pass & play** vs **Tabletop** mini-boards) cards, and a collapsible **Puzzles & Studies** strip. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. The **`Ascent`** rung badge appears in the bar only while a run exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
 - **Dual Offline AI Engines:**
   - **Built-in Kotlin Engine (default):** Iterative-deepening Negamax with Alpha-Beta, Quiescence, Transposition Table, MVV-LVA/Killer ordering, tapered PeSTO evaluation, and an ~82-line opening book across 5 casual tiers (*Sprout ~600 · Casual ~1000 · Club ~1400 · Strong ~1800 · Master ~2200*) plus continuous `600–2400` Elo scaling for **Ascent**.
   - **Maia-3 (`5M` FP16, optional in Settings):** Bundled offline human-like Chessformer (`~10.5 MB`) — running via **ONNX Runtime** on Android (`maia3-5m.fp16.onnx`) and native **Apple CoreML** on iOS (`maia3-5m.mlpackage` on the Apple Neural Engine), matching human play cleanly to your chosen Elo tier or Ascent rung.
@@ -95,7 +95,7 @@ Requires **JDK 17** and **Android SDK 36** (plus **Xcode 16+** on macOS for iOS)
 # Verify KMP commonMain metadata + run all shared & Android unit tests
 ./gradlew :shared:compileCommonMainKotlinMetadata :shared:jvmTest testDebugUnitTest
 
-# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.1-*.apk
+# Build R8-minified per-ABI Android release APKs -> app/build/outputs/apk/release/reti-v1.2.2-*.apk
 ./gradlew :app:assembleRelease
 ```
 
