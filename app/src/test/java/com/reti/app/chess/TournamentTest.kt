@@ -1,7 +1,5 @@
 package com.reti.app.chess
 
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

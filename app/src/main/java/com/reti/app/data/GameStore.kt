@@ -2,8 +2,10 @@ package com.reti.app.data
 
 import android.content.Context
 import com.reti.app.chess.BoardState
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.MatchResult
 import com.reti.app.chess.MatchStatus
 import com.reti.app.chess.Side

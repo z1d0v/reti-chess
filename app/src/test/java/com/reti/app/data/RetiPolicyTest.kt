@@ -1,7 +1,9 @@
 package com.reti.app.data
 
 import com.reti.app.chess.BoardState
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.GameRules
 import com.reti.app.chess.MatchResult

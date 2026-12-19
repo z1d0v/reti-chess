@@ -28,7 +28,7 @@ import com.reti.app.chess.EngineKind
 import com.reti.app.chess.Piece
 import com.reti.app.chess.PieceType
 import com.reti.app.chess.Side
-import com.reti.app.data.GameMode
+import com.reti.app.chess.GameMode
 import com.reti.app.theme.ChessSetSpec
 import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.theme.RetiType

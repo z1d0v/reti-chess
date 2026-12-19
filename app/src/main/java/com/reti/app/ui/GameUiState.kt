@@ -4,7 +4,9 @@ import androidx.compose.runtime.Immutable
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
 import com.reti.app.chess.ChessPuzzle
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.MaterialBalance
 import com.reti.app.chess.MoveGen
@@ -13,8 +15,6 @@ import com.reti.app.chess.Squares
 import com.reti.app.chess.TournamentEngine
 import com.reti.app.chess.TournamentMatch
 import com.reti.app.chess.TournamentState
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
 import com.reti.app.data.RetiSettings
 import com.reti.app.theme.ChessSetId
 import com.reti.app.ui.board.MoveAnimEvent

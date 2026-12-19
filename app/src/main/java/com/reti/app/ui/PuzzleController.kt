@@ -12,8 +12,8 @@ import com.reti.app.chess.PieceType
 import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.PuzzleTier
 import com.reti.app.chess.Squares
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
+import com.reti.app.chess.ClockPreset
+import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSets

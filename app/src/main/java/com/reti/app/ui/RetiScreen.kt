@@ -33,14 +33,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.PieceType
 import com.reti.app.chess.PuzzleTier
 import com.reti.app.chess.Side
 import com.reti.app.chess.TournamentFormat
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
 import com.reti.app.data.SidePreference
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.RetiSet

@@ -23,8 +23,8 @@ import com.reti.app.chess.Side
 import com.reti.app.chess.Squares
 import com.reti.app.chess.TournamentFormat
 import com.reti.app.chess.TournamentState
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
+import com.reti.app.chess.ClockPreset
+import com.reti.app.chess.GameMode
 import com.reti.app.data.GameStore
 import com.reti.app.data.RetiSettings
 import com.reti.app.data.SavedGameSnapshot

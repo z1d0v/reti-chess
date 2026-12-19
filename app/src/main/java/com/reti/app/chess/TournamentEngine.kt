@@ -1,7 +1,5 @@
 package com.reti.app.chess
 
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
 import kotlin.random.Random
 
 /**

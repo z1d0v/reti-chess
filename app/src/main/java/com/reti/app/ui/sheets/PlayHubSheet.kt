@@ -28,12 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
+import com.reti.app.chess.GameMode
 import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.PuzzleTier
-import com.reti.app.data.ClockPreset
-import com.reti.app.data.GameMode
 import com.reti.app.data.SidePreference
 import com.reti.app.theme.RetiSet
 import com.reti.app.theme.RetiType
