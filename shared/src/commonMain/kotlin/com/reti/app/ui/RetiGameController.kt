@@ -84,6 +84,8 @@ class RetiGameController(
     private var gameEndJob: Job? = null
     private var clockJob: Job? = null
     private var activeAnimSkipSignal: CompletableDeferred<Unit>? = null
+    private var requestedHintForPly: Pair<Int, CoachingHint>? = null
+    private var lastHumanMoveFollowedHint: Boolean = false
     private var lastLowTimeTickSec = -1L
 
     private val _ui = MutableStateFlow(GameUiState())
@@ -122,6 +124,7 @@ class RetiGameController(
             commentaryJob?.cancel()
             hintJob?.cancel()
             gameEndJob?.cancel()
+            clearTransientTurnSignals()
             ascentCoordinator.clearCurrentGameSamples()
             history.clear()
         },
@@ -161,11 +164,17 @@ class RetiGameController(
         hintJob?.cancel()
         gameEndJob?.cancel()
         clockJob?.cancel()
-        activeAnimSkipSignal = null
+        clearTransientTurnSignals()
         ascentCoordinator.cancel()
         puzzleController.cancel()
         soundEngine.release()
         maia3Engine.close()
+    }
+
+    private fun clearTransientTurnSignals() {
+        activeAnimSkipSignal = null
+        requestedHintForPly = null
+        lastHumanMoveFollowedHint = false
     }
 
     // -------------------------------------------------------------------------
@@ -299,6 +308,9 @@ class RetiGameController(
             if (!isActive) return@launch
             _ui.update { st ->
                 if (st.uciHistory.size == expectedPly && !st.isPuzzleMode && st.isHumanTurn) {
+                    if (hint != null) {
+                        requestedHintForPly = expectedPly to hint
+                    }
                     st.copy(coachingHint = hint, isHintThinking = false)
                 } else {
                     st.copy(isHintThinking = false)
@@ -324,7 +336,7 @@ class RetiGameController(
         engineJob?.cancel()
         hintJob?.cancel()
         gameEndJob?.cancel()
-        activeAnimSkipSignal = null
+        clearTransientTurnSignals()
         puzzleController.cancel()
         ascentCoordinator.clearCurrentGameSamples()
 
@@ -460,6 +472,7 @@ class RetiGameController(
         if (!cur.allowsUndo || cur.isEngineThinking || history.size <= 1) return
         hintJob?.cancel()
         gameEndJob?.cancel()
+        clearTransientTurnSignals()
 
         var targetIndex = history.size - 1
         if (targetIndex > 0 && history[targetIndex].board.turn == cur.humanSide) {
@@ -535,6 +548,7 @@ class RetiGameController(
         hintJob?.cancel()
         commentaryJob?.cancel()
         gameEndJob?.cancel()
+        clearTransientTurnSignals()
 
         val resigning = cur.resigningSide
         val resignOutcome = if (resigning == Side.WHITE) {
@@ -741,9 +755,21 @@ class RetiGameController(
             animateGlide = animateGlide,
         )
         val moveTag = buildCommentTag(cur, before.turn, san)
-        val stayOnHumanMove = cur.mode == GameMode.VS_COMPUTER &&
-            before.turn != cur.humanSide &&
-            !outcome.isOver
+        val isHumanVsAiMove = cur.mode == GameMode.VS_COMPUTER && before.turn == cur.humanSide
+        val isAiVsHumanMove = cur.mode == GameMode.VS_COMPUTER && before.turn != cur.humanSide
+        val plyBeforeMove = cur.uciHistory.size
+        val hintedForTurn = cur.coachingHint
+            ?: requestedHintForPly?.takeIf { it.first == plyBeforeMove }?.second
+        val followedHint = isHumanVsAiMove &&
+            hintedForTurn != null &&
+            move.from == hintedForTurn.from &&
+            move.to == hintedForTurn.to &&
+            san == hintedForTurn.san
+
+        requestedHintForPly = null
+        val stayOnHumanMove = isAiVsHumanMove && !outcome.isOver && !lastHumanMoveFollowedHint
+        lastHumanMoveFollowedHint = if (isHumanVsAiMove) followedHint else false
+
         val moveSkipSignal = CompletableDeferred<Unit>()
         activeAnimSkipSignal = moveSkipSignal
 
@@ -763,7 +789,7 @@ class RetiGameController(
                 openingWhisper = opening,
                 moveComment = if (outcome.isOver) null else state.moveComment,
                 moveCommentTag = if (outcome.isOver) null else state.moveCommentTag,
-                viewingPreviousComment = if (outcome.isOver) false else state.viewingPreviousComment,
+                viewingPreviousComment = if (outcome.isOver || followedHint) false else state.viewingPreviousComment,
                 coachingHint = null,
                 isHintThinking = false,
                 material = GameRules.materialBalance(after, initialState),
@@ -771,18 +797,23 @@ class RetiGameController(
         }
 
         persistCurrentGame()
-        scheduleMoveCommentary(
-            before = before,
-            move = move,
-            after = after,
-            san = san,
-            moveTag = moveTag,
-            playedUcis = ucis,
-            initialFen = cur.initialFen,
-            outcome = outcome,
-            studyLabel = cur.studyLabel,
-            stayOnHumanMove = stayOnHumanMove,
-        )
+        // When the player follows a Coaching Hint they already read, skip generating a redundant
+        // commentary card for that hinted move (unless it finishes the game) so the readout stays
+        // focused on the AI's latest reply.
+        if (!followedHint || outcome.isOver) {
+            scheduleMoveCommentary(
+                before = before,
+                move = move,
+                after = after,
+                san = san,
+                moveTag = moveTag,
+                playedUcis = ucis,
+                initialFen = cur.initialFen,
+                outcome = outcome,
+                studyLabel = cur.studyLabel,
+                stayOnHumanMove = stayOnHumanMove,
+            )
+        }
         if (outcome.isOver) {
             val endDelayMs = if (!cur.settings.tableAnimations) {
                 160L

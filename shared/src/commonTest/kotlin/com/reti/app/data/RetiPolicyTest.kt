@@ -492,6 +492,96 @@ class RetiPolicyTest {
         }
     }
 
+    @Test
+    fun followingCoachingHintShowsAiReplyCommentaryInsteadOfRedundantHintMove() = runTest {
+        withContext(Dispatchers.Default) {
+            val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val controller = createTestController(controllerScope)
+            try {
+                controller.setCoachingHints(true)
+                controller.startNewGame(
+                    mode = GameMode.VS_COMPUTER,
+                    sidePreference = SidePreference.WHITE,
+                    difficulty = Difficulty.SPROUT,
+                    clockPreset = ClockPreset.UNTIMED,
+                    persist = false,
+                )
+
+                // 1. Request a Coaching Hint on Move 1 and FOLLOW it
+                controller.requestCoachingHint()
+                var hint = controller.ui.value.coachingHint
+                repeat(80) {
+                    if (hint != null) return@repeat
+                    delay(15L)
+                    hint = controller.ui.value.coachingHint
+                }
+                assertNotNull(hint, "Coaching hint should be generated on Move 1")
+
+                controller.onDragMoveAttempt(hint!!.from, hint!!.to)
+                // While AI is thinking, we must NOT show a redundant commentary card for the hinted move
+                delay(40L)
+                assertNull(
+                    controller.ui.value.moveCommentTag,
+                    "Following a hint must not generate redundant Move 1 commentary",
+                )
+
+                // Wait for AI's Move 2 reply and its commentary
+                var sawAiReply = false
+                repeat(120) {
+                    val st = controller.ui.value
+                    if (st.uciHistory.size == 2 && st.moveCommentTag != null) {
+                        sawAiReply = true
+                        return@repeat
+                    }
+                    delay(20L)
+                }
+                assertTrue(sawAiReply, "AI reply commentary should populate after following a hint")
+                val afterHintReply = controller.ui.value
+                assertFalse(
+                    afterHintReply.viewingPreviousComment,
+                    "After following a hint, commentary must show the AI's latest reply rather than staying on the hinted move",
+                )
+                assertTrue(
+                    afterHintReply.moveCommentTag?.startsWith("Your move") == false,
+                    "Visible latest commentary tag should belong to the AI move (got ${afterHintReply.moveCommentTag})",
+                )
+
+                // 2. Request a Coaching Hint on Move 3 and play a DIFFERENT move -> normal stay-on-human-move behavior
+                controller.requestCoachingHint()
+                var hint3 = controller.ui.value.coachingHint
+                repeat(80) {
+                    if (hint3 != null) return@repeat
+                    delay(15L)
+                    hint3 = controller.ui.value.coachingHint
+                }
+                assertNotNull(hint3, "Coaching hint should be generated on Move 3")
+
+                val altMove = MoveGen.legalMoves(controller.ui.value.board)
+                    .first { it.from != hint3!!.from || it.to != hint3!!.to }
+                val altSan = MoveGen.toSan(controller.ui.value.board, altMove)
+                controller.onDragMoveAttempt(altMove.from, altMove.to)
+
+                var sawAiReply4 = false
+                repeat(120) {
+                    val st = controller.ui.value
+                    if (st.uciHistory.size == 4 && st.previousMoveCommentTag == "Your move · $altSan") {
+                        sawAiReply4 = true
+                        return@repeat
+                    }
+                    delay(20L)
+                }
+                assertTrue(sawAiReply4, "Ignoring a hint should still comment on the player's alternative move")
+                assertTrue(
+                    controller.ui.value.viewingPreviousComment,
+                    "When the player plays a different move from the hint, commentary should still pause on their move",
+                )
+            } finally {
+                controller.dispose()
+                controllerScope.cancel()
+            }
+        }
+    }
+
     private fun createTestController(scope: CoroutineScope): RetiGameController = RetiGameController(
         scope = scope,
         store = RetiGameStore(InMemoryKeyValueStorage()),
