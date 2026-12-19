@@ -14,6 +14,7 @@ import com.reti.app.chess.MoveGen
 import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.Side
 import com.reti.app.theme.AppIconAliases
+import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
 import com.reti.app.ui.AscentCeremonyTier
@@ -115,6 +116,9 @@ class RetiPolicyTest {
 
         val fightSets = ChessSets.ALL.filter { it.id.hasFightAnimation }.map { it.id }
         assertEquals(listOf(ChessSetId.RONIN, ChessSetId.FABLE), fightSets)
+        assertEquals(CaptureAnimationStyle.WASHI_ZEN, ChessSetId.WASHI.captureStyle)
+        assertTrue(ChessSetId.WASHI.hasCustomCaptureAnimation)
+        assertTrue(ChessSets.WASHI.slideDurationMs >= 400, "Washi should use an unhurried slow-motion glide")
 
         val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
         assertEquals(5, aliases.size)
@@ -340,6 +344,9 @@ class RetiPolicyTest {
         assertEquals("RIFF", wav.copyOfRange(0, 4).decodeToString())
         assertEquals("WAVE", wav.copyOfRange(8, 12).decodeToString())
         assertEquals("data", wav.copyOfRange(36, 40).decodeToString())
+
+        val washiCap = RetiSoundSynth.synthWashiZenCapture()
+        assertTrue(washiCap.size > RetiSoundSynth.SAMPLE_RATE, "Washi Zen capture chime should last > 1s")
 
         assertEquals("0:00.0", formatClock(0L))
         assertEquals("0:09.4", formatClock(9_450L))

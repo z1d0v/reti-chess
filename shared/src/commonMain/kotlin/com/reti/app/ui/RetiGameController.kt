@@ -611,8 +611,8 @@ class RetiGameController(
         if (!cur.isHumanTurn) return
         val matching = MoveGen.legalMoves(cur.board).filter { it.from == from && it.to == to }
         if (matching.isNotEmpty()) {
-            val runFight = cur.settings.activeSet.hasFightAnimation && matching.first().isCapture
-            attemptMoveInternal(from, to, matching, animateGlide = runFight)
+            val runCaptureChoreo = cur.settings.activeSet.hasCustomCaptureAnimation && matching.first().isCapture
+            attemptMoveInternal(from, to, matching, animateGlide = runCaptureChoreo)
         } else {
             _ui.update { it.copy(selectedSquare = Squares.NONE, legalMovesFromSelected = emptyList()) }
         }
@@ -764,6 +764,7 @@ class RetiGameController(
         if (outcome.isOver) {
             val endDelayMs = when (captureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_880L
+                CaptureAnimationStyle.WASHI_ZEN -> 1_340L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
                 CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
             }
@@ -833,6 +834,10 @@ class RetiGameController(
             captureStyle == CaptureAnimationStyle.RONIN_DUEL -> {
                 soundEngine.playCapture(soundProfile, settings.soundEnabled, attackerType)
                 haptics.onRoninDuel(settings.hapticsEnabled)
+            }
+            captureStyle == CaptureAnimationStyle.WASHI_ZEN -> {
+                soundEngine.playCapture(soundProfile, settings.soundEnabled, attackerType)
+                haptics.onMove(settings.hapticsEnabled)
             }
             captureStyle == CaptureAnimationStyle.FABLE_SCUFFLE -> {
                 soundEngine.playCapture(soundProfile, settings.soundEnabled, attackerType)
@@ -1009,10 +1014,12 @@ class RetiGameController(
             _ui.update { it.copy(isEngineThinking = true) }
 
             val startMark = TimeSource.Monotonic.markNow()
+            val setSlideMs = ChessSets.of(cur.settings.activeSet).slideDurationMs.toLong()
             val minPaceMs = when (afterCaptureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_960L
+                CaptureAnimationStyle.WASHI_ZEN -> 1_380L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
-                CaptureAnimationStyle.CALM_FADE -> 420L
+                CaptureAnimationStyle.CALM_FADE -> maxOf(420L, setSlideMs + 140L)
             }
 
             val snap = _ui.value

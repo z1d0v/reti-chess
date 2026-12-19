@@ -227,10 +227,12 @@ internal class PuzzleController(
         val replyUci = puzzle.solutionUcis[nextStep]
         replyJob?.cancel()
         replyJob = scope.launch {
+            val setSlideMs = ChessSets.of(ui.value.settings.activeSet).slideDurationMs.toLong()
             val paceMs = when (captureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_950L
+                CaptureAnimationStyle.WASHI_ZEN -> 1_380L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 820L
-                CaptureAnimationStyle.CALM_FADE -> 440L
+                CaptureAnimationStyle.CALM_FADE -> maxOf(440L, setSlideMs + 140L)
             }
             delay(paceMs)
             if (!isActive) return@launch
@@ -263,6 +265,10 @@ internal class PuzzleController(
             captureStyle == CaptureAnimationStyle.RONIN_DUEL -> {
                 soundEngine.playCapture(setSpec.soundProfile, cur.settings.soundEnabled, movedPiece.type)
                 haptics.onRoninDuel(cur.settings.hapticsEnabled)
+            }
+            captureStyle == CaptureAnimationStyle.WASHI_ZEN -> {
+                soundEngine.playCapture(setSpec.soundProfile, cur.settings.soundEnabled, movedPiece.type)
+                haptics.onMove(cur.settings.hapticsEnabled)
             }
             captureStyle == CaptureAnimationStyle.FABLE_SCUFFLE -> {
                 soundEngine.playCapture(setSpec.soundProfile, cur.settings.soundEnabled, movedPiece.type)

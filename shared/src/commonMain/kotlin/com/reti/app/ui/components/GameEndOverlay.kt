@@ -91,7 +91,12 @@ fun GameEndOverlay(
     val type = RetiType.current
     val textMeasurer = rememberTextMeasurer()
     val progress = remember(anim.nonce) { Animatable(0f) }
-    val durationMs = if (anim.isCheckmate) 4200 else 2800
+    val durationMs = when {
+        anim.setId == ChessSetId.WASHI && anim.isCheckmate -> 4800
+        anim.setId == ChessSetId.WASHI -> 3300
+        anim.isCheckmate -> 4200
+        else -> 2800
+    }
 
     LaunchedEffect(anim.nonce) {
         progress.snapTo(0f)
@@ -290,16 +295,31 @@ private fun DrawScope.drawWashiEnd(p: Float, kind: GameEndKind, side: Side, set:
 
     when (kind) {
         GameEndKind.VICTORY -> {
-            val sweep = ((p - 0.04f) / (if (isCheckmate) 0.38f else 0.42f)).coerceIn(0f, 1f) * 340f
+            val rawSweep = ((p - 0.04f) / (if (isCheckmate) 0.44f else 0.48f)).coerceIn(0f, 1f)
+            val smoothSweep = 1f - (1f - rawSweep) * (1f - rawSweep) * (1f - rawSweep)
+            val sweep = smoothSweep * 340f
             val r = unit * (if (isCheckmate) 0.90f else 0.84f)
+            // Slow-motion kare-sansui Zen ripples expanding silently behind the ensō
+            for (ring in 0..1) {
+                val rt = ((p - ring * 0.16f) / 0.84f).coerceIn(0f, 1f)
+                if (rt > 0f) {
+                    val re = 1f - (1f - rt) * (1f - rt) * (1f - rt)
+                    drawCircle(
+                        color = Color(0xFF9C7638).copy(alpha = 0.24f * (1f - rt)),
+                        radius = r * (0.65f + 0.85f * re),
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.0f),
+                    )
+                }
+            }
             drawArc(Color(0xFF24211E).copy(alpha = 0.88f), -108f, sweep, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(if (isCheckmate) 16f else 13f, cap = StrokeCap.Round))
             drawArc(Color(0xFF24211E).copy(alpha = 0.28f), -102f, sweep * 0.9f, false, Offset(cx - r + 5f, cy - r + 5f), Size((r - 5f) * 2f, (r - 5f) * 2f), style = Stroke(5.5f, cap = StrokeCap.Round))
 
-            // Drifting antique gold leaf flecks
+            // Slow-motion drifting antique gold leaf flecks
             for (i in 0 until (if (isCheckmate) 28 else 18)) {
-                val fx = cx + cos(i * 1.9f + p * 1.7f) * unit * (0.45f + (i % 4) * 0.24f)
-                val fy = cy + sin(i * 2.1f - p * 1.4f) * unit * (0.35f + (i % 3) * 0.26f)
-                rotate(p * 160f + i * 35f, Offset(fx, fy)) {
+                val fx = cx + cos(i * 1.9f + p * 0.95f) * unit * (0.45f + (i % 4) * 0.24f)
+                val fy = cy + sin(i * 2.1f - p * 0.82f) * unit * (0.35f + (i % 3) * 0.26f)
+                rotate(p * 85f + i * 35f, Offset(fx, fy)) {
                     drawRect(Color(0xFFC29B59).copy(alpha = 0.74f), Offset(fx - 4.5f, fy - 4.5f), Size(9f, 9f))
                 }
             }

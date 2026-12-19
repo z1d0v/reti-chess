@@ -17,11 +17,11 @@ import kotlin.random.Random
 object RetiSoundSynth {
 
     const val SAMPLE_RATE = 22_050
-    const val CACHE_VERSION = "reti_sfx_v10"
+    const val CACHE_VERSION = "reti_sfx_v11"
 
     fun synthMove(profile: SoundProfile): ShortArray = when (profile) {
         SoundProfile.SLATE -> synthTap(640.0, 1450.0, 0.048, noise = 0.25)
-        SoundProfile.WOODBLOCK -> synthTap(540.0, 1180.0, 0.068, noise = 0.14)
+        SoundProfile.WOODBLOCK -> synthTap(540.0, 1180.0, 0.075, noise = 0.12)
         SoundProfile.HARDWOOD -> synthTap(215.0, 620.0, 0.082, noise = 0.18)
         SoundProfile.RONIN -> synthTap(310.0, 1280.0, 0.070, noise = 0.20)
         SoundProfile.STORYBOOK -> synthToyPop(340.0, 560.0, 0.065)
@@ -29,10 +29,62 @@ object RetiSoundSynth {
 
     fun synthCapture(profile: SoundProfile): ShortArray = when (profile) {
         SoundProfile.SLATE -> synthDoubleStrike(480.0, 1180.0, 0.085, gapSec = 0.022)
-        SoundProfile.WOODBLOCK -> synthDoubleStrike(440.0, 980.0, 0.095, gapSec = 0.026)
+        SoundProfile.WOODBLOCK -> synthWashiZenCapture()
         SoundProfile.HARDWOOD -> synthDoubleStrike(185.0, 560.0, 0.115, gapSec = 0.028)
         SoundProfile.RONIN -> synthRoninDuel(PieceType.PAWN)
         SoundProfile.STORYBOOK -> synthFableFight(PieceType.PAWN)
+    }
+
+    /**
+     * ~1.18 s meditative Kyoto capture soundscape for **Washi**:
+     * a hushed dry *hinoki* woodblock brush-click followed at the exact slow-motion *ensō* touch
+     * by a warm, slow-decay temple *rin* singing-bowl harmonic shimmer.
+     */
+    fun synthWashiZenCapture(): ShortArray {
+        val durSec = 1.18
+        val n = (SAMPLE_RATE * durSec).toInt()
+        val out = ShortArray(n)
+        val rng = Random(1921)
+        val bowlStartSec = 0.36
+
+        for (i in 0 until n) {
+            val t = i.toDouble() / SAMPLE_RATE
+            var v = 0.0
+
+            // 1. Soft dry-brush paper whisper during approach (0.00..0.38 s)
+            if (t < 0.38) {
+                val u = t / 0.38
+                val brushEnv = sin(PI * u) * 0.055
+                v += (rng.nextDouble() * 2.0 - 1.0) * brushEnv
+            }
+
+            // 2. Poised dry hinoki woodblock touch right as the piece arrives (0.34 s)
+            if (t >= 0.34) {
+                val tw = t - 0.34
+                val woodEnv = exp(-tw * 42.0)
+                v += (0.48 * sin(2.0 * PI * 495.0 * tw) + 0.22 * sin(2.0 * PI * 1040.0 * tw) * exp(-tw * 75.0)) * woodEnv
+            }
+
+            // 3. Long-decay Zen rin temple singing-bowl harmonic blooming slowly across the dissolution
+            if (t >= bowlStartSec) {
+                val tb = t - bowlStartSec
+                val attack = (1.0 - exp(-tb * 48.0))
+                val decay1 = exp(-tb * 3.1)
+                val decay2 = exp(-tb * 4.4)
+                val decay3 = exp(-tb * 6.8)
+                // Gentle 1.8 Hz shimmer beating characteristic of bronze temple bowls
+                val shimmer = 0.88 + 0.12 * sin(2.0 * PI * 1.8 * tb)
+                val bowl = (
+                    0.34 * sin(2.0 * PI * 528.0 * tb) * decay1 * shimmer +
+                        0.15 * sin(2.0 * PI * 1058.5 * tb) * decay2 +
+                        0.06 * sin(2.0 * PI * 1589.0 * tb) * decay3
+                    ) * attack
+                v += bowl
+            }
+
+            out[i] = (v.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.84).toInt().toShort()
+        }
+        return out
     }
 
     fun synthTap(f1: Double, f2: Double, durSec: Double, noise: Double): ShortArray {

@@ -65,6 +65,8 @@ import com.reti.app.ui.MoveAnimEvent
 import com.reti.app.ui.PendingPromotion
 import com.reti.app.ui.board.FableFightOverlay.drawFableFight
 import com.reti.app.ui.board.RoninDuelOverlay.drawRoninDuel
+import com.reti.app.ui.board.WashiZenOverlay.drawWashiSlowGlide
+import com.reti.app.ui.board.WashiZenOverlay.drawWashiZenCapture
 import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -144,24 +146,31 @@ fun ChessBoard(
         }
     }
 
-    // Drive move glide, Fable comic scuffle (680 ms), or cinematic Ronin manga duel (1,850 ms)
+    // Drive move glide, Washi slow-motion Zen capture (1,320 ms), Fable scuffle (680 ms), or Ronin duel (1,850 ms)
     val animProgress = remember { Animatable(1f) }
     val captureStyle = if (moveAnim != null && moveAnim.capturedPiece != null) {
         chessSet.id.captureStyle
     } else {
         CaptureAnimationStyle.CALM_FADE
     }
-    val hasCaptureFight = captureStyle != CaptureAnimationStyle.CALM_FADE
+    val hasCustomCapture = captureStyle != CaptureAnimationStyle.CALM_FADE
+    val hasSpectatorFight = captureStyle == CaptureAnimationStyle.RONIN_DUEL ||
+        captureStyle == CaptureAnimationStyle.FABLE_SCUFFLE
 
     LaunchedEffect(moveAnim?.id) {
-        if (moveAnim != null && (moveAnim.animateGlide || hasCaptureFight)) {
+        if (moveAnim != null && (moveAnim.animateGlide || hasCustomCapture)) {
             animProgress.snapTo(0f)
             val duration = when (captureStyle) {
+                CaptureAnimationStyle.WASHI_ZEN -> 1320
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 680
                 CaptureAnimationStyle.RONIN_DUEL -> 1850
                 CaptureAnimationStyle.CALM_FADE -> chessSet.slideDurationMs
             }
-            val easing = if (hasCaptureFight) LinearEasing else FastOutSlowInEasing
+            val easing = if (hasCustomCapture || chessSet.id == ChessSetId.WASHI) {
+                LinearEasing
+            } else {
+                FastOutSlowInEasing
+            }
             animProgress.animateTo(1f, animationSpec = tween(durationMillis = duration, easing = easing))
         } else {
             animProgress.snapTo(1f)
@@ -384,8 +393,9 @@ fun ChessBoard(
                 val draggedFromSq = activeDrag?.fromSquare ?: Squares.NONE
 
                 // Cinematic spectator reactions: during Ronin & Fable fights, nearby pieces physically
-                // step back to clear the arena, lean inward to watch, and flinch on the Impact Frame!
-                val spectatorEnv = if (animRunning && hasCaptureFight) {
+                // step back to clear the arena, lean inward to watch, and flinch on the Impact Frame.
+                // On Washi Zen captures, neighboring pieces remain in reverent stillness.
+                val spectatorEnv = if (animRunning && hasSpectatorFight) {
                     val p = animProgress.value
                     when (captureStyle) {
                         CaptureAnimationStyle.RONIN_DUEL -> when {
@@ -394,7 +404,7 @@ fun ChessBoard(
                             else -> 1f
                         }
                         CaptureAnimationStyle.FABLE_SCUFFLE -> kotlin.math.sin(p * kotlin.math.PI).toFloat()
-                        CaptureAnimationStyle.CALM_FADE -> 0f
+                        else -> 0f
                     }
                 } else {
                     0f
@@ -408,7 +418,7 @@ fun ChessBoard(
                 } else {
                     0f
                 }
-                val fightToSq = if (animRunning && hasCaptureFight) moveAnim!!.move.to else Squares.NONE
+                val fightToSq = if (animRunning && hasSpectatorFight) moveAnim!!.move.to else Squares.NONE
                 val fightToCenter = if (fightToSq != Squares.NONE) {
                     val tl = squareToTopLeft(fightToSq)
                     Offset(tl.x + squarePx * 0.5f, tl.y + squarePx * 0.5f)
@@ -470,6 +480,32 @@ fun ChessBoard(
                     val toTl = squareToTopLeft(m.to)
 
                     when (captureStyle) {
+                        CaptureAnimationStyle.WASHI_ZEN -> {
+                            val captured = activeAnim.capturedPiece!!
+                            val capSq = if (m.isEnPassant) {
+                                Squares.of(Squares.fileOf(m.to), Squares.rankOf(m.from))
+                            } else {
+                                m.to
+                            }
+                            val displayAttacker = if (m.promotion != null) {
+                                Piece(activeAnim.movedPiece.side, m.promotion)
+                            } else {
+                                activeAnim.movedPiece
+                            }
+                            drawWashiZenCapture(
+                                progress = p,
+                                fromTopLeft = fromTl,
+                                toTopLeft = toTl,
+                                captureSquareTopLeft = squareToTopLeft(capSq),
+                                attacker = displayAttacker,
+                                defender = captured,
+                                set = chessSet,
+                                squareSize = squarePx,
+                                attackerRotationBase = pieceRotation(displayAttacker.side),
+                                defenderRotationBase = pieceRotation(captured.side),
+                            )
+                        }
+
                         CaptureAnimationStyle.FABLE_SCUFFLE -> {
                             val captured = activeAnim.capturedPiece!!
                             drawFableFight(
@@ -523,40 +559,67 @@ fun ChessBoard(
                                 }
                             }
 
-                            // Gliding castling rook companion
-                            if (m.isCastle) {
-                                val rFrom = castleRookFromSquare(m, activeAnim.movedPiece.side)
-                                val rTo = castleRookToSquare(m, activeAnim.movedPiece.side)
-                                val rFromTl = squareToTopLeft(rFrom)
-                                val rToTl = squareToTopLeft(rTo)
-                                drawPiece(
-                                    piece = Piece(activeAnim.movedPiece.side, PieceType.ROOK),
-                                    set = chessSet,
-                                    topLeft = Offset(
-                                        rFromTl.x + (rToTl.x - rFromTl.x) * p,
-                                        rFromTl.y + (rToTl.y - rFromTl.y) * p,
-                                    ),
-                                    squareSize = squarePx,
-                                    rotationDeg = pieceRotation(activeAnim.movedPiece.side),
-                                )
-                            }
-
-                            // Gliding main piece (using promoted piece if promoting)
                             val displayPiece = if (m.promotion != null) {
                                 Piece(activeAnim.movedPiece.side, m.promotion)
                             } else {
                                 activeAnim.movedPiece
                             }
-                            drawPiece(
-                                piece = displayPiece,
-                                set = chessSet,
-                                topLeft = Offset(
-                                    fromTl.x + (toTl.x - fromTl.x) * p,
-                                    fromTl.y + (toTl.y - fromTl.y) * p,
-                                ),
-                                squareSize = squarePx,
-                                rotationDeg = pieceRotation(displayPiece.side),
-                            )
+
+                            if (chessSet.id == ChessSetId.WASHI) {
+                                // Silky 60–120 FPS slow-motion Zen glide with dry-brush ink whisper & landing ripple
+                                if (m.isCastle) {
+                                    val rFrom = castleRookFromSquare(m, activeAnim.movedPiece.side)
+                                    val rTo = castleRookToSquare(m, activeAnim.movedPiece.side)
+                                    drawWashiSlowGlide(
+                                        progress = p,
+                                        fromTopLeft = squareToTopLeft(rFrom),
+                                        toTopLeft = squareToTopLeft(rTo),
+                                        piece = Piece(activeAnim.movedPiece.side, PieceType.ROOK),
+                                        set = chessSet,
+                                        squareSize = squarePx,
+                                        rotationDeg = pieceRotation(activeAnim.movedPiece.side),
+                                    )
+                                }
+                                drawWashiSlowGlide(
+                                    progress = p,
+                                    fromTopLeft = fromTl,
+                                    toTopLeft = toTl,
+                                    piece = displayPiece,
+                                    set = chessSet,
+                                    squareSize = squarePx,
+                                    rotationDeg = pieceRotation(displayPiece.side),
+                                )
+                            } else {
+                                // Gliding castling rook companion
+                                if (m.isCastle) {
+                                    val rFrom = castleRookFromSquare(m, activeAnim.movedPiece.side)
+                                    val rTo = castleRookToSquare(m, activeAnim.movedPiece.side)
+                                    val rFromTl = squareToTopLeft(rFrom)
+                                    val rToTl = squareToTopLeft(rTo)
+                                    drawPiece(
+                                        piece = Piece(activeAnim.movedPiece.side, PieceType.ROOK),
+                                        set = chessSet,
+                                        topLeft = Offset(
+                                            rFromTl.x + (rToTl.x - rFromTl.x) * p,
+                                            rFromTl.y + (rToTl.y - rFromTl.y) * p,
+                                        ),
+                                        squareSize = squarePx,
+                                        rotationDeg = pieceRotation(activeAnim.movedPiece.side),
+                                    )
+                                }
+
+                                // Gliding main piece (using promoted piece if promoting)
+                                drawPiece(
+                                    piece = displayPiece,
+                                    set = chessSet,
+                                    topLeft = Offset(
+                                        fromTl.x + (toTl.x - fromTl.x) * p,
+                                        fromTl.y + (toTl.y - fromTl.y) * p,
+                                    ),
+                                    squareSize = squarePx,
+                                    rotationDeg = pieceRotation(displayPiece.side),
+                                )
+                            }
                         }
                     }
                 }
