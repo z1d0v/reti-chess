@@ -2,7 +2,11 @@ package com.reti.app.platform
 
 import com.reti.app.theme.AppIconController
 import com.reti.app.theme.ChessSetId
+import platform.Foundation.NSError
 import platform.UIKit.UIApplication
+import platform.UIKit.alternateIconName
+import platform.UIKit.setAlternateIconName
+import platform.UIKit.supportsAlternateIcons
 
 /**
  * iOS alternate-icon switcher backed by `UIApplication.setAlternateIconName`.
@@ -23,6 +27,6 @@ class IosAppIconController : AppIconController {
         if (!app.supportsAlternateIcons) return
         val desired = if (matchTableIcon) iconNameForSet[setId] else null
         if (app.alternateIconName == desired) return
-        app.setAlternateIconName(desired) { _ -> }
+        app.setAlternateIconName(desired) { _: NSError? -> }
     }
 }
