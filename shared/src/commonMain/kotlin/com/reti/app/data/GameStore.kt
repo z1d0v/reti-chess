@@ -188,7 +188,7 @@ class RetiGameStore(
     }
 
     override fun loadSettings(): RetiSettings = RetiSettings(
-        activeSet = ChessSetId.fromId(storage.getString(KEY_SET, ChessSetId.MODERN.id)),
+        activeSet = ChessSetId.fromId(storage.getString(KEY_SET, ChessSetId.RONIN.id)),
         engineKind = EngineKind.fromId(storage.getString(KEY_ENGINE, EngineKind.KOTLIN.id)),
         soundEnabled = storage.getBoolean(KEY_SOUND, true),
         hapticsEnabled = storage.getBoolean(KEY_HAPTICS, true),

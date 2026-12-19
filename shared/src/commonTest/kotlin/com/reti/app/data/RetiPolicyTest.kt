@@ -125,6 +125,7 @@ class RetiPolicyTest {
 
         val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
         assertEquals(5, aliases.size)
+        assertEquals(ChessSetId.RONIN, RetiSettings().activeSet, "Ronin should be the default table on fresh installs")
         assertEquals(ChessSetId.RONIN, AppIconAliases.defaultSet)
         assertEquals(
             AppIconAliases.aliasName(ChessSetId.RONIN, matchTableIcon = true),

@@ -2,6 +2,25 @@
 
 All notable changes to **Reti Chess** are documented here.
 
+## [1.2.0] - 2026-12-19
+
+Major feature & visual craft release introducing **Ascent** (replacing local tournaments), gallery-grade 60–120 FPS signature animations across all five tables, and **Ronin** as the default table & home-screen icon.
+
+### Added
+- **Ascent Elo Ladder (replaces Tournament):** Chase your Elo against continuously scaled bots (`600–2400`) on both the built-in Kotlin engine and Maia-3 — wins climb `+100` (`+200` on dominant wins below `1800`), draws survive `+50`, colors alternate White & Black, and one loss (or conquering `2400`) finishes the run. Strict fair play disables Undo and Coaching Hints throughout every climb.
+- **Dual Elo Rating, Persistent Personal Best & Classical Rank Badges:** Every completed Ascent reports both your **Run Elo** (honest win/draw/loss ladder performance) and **Play Quality Elo + Accuracy %** (computed offline from per-move centipawn loss via a dedicated single-threaded background probe, including mid-game backfill on app restart). Your all-time Personal Best and earned chess rank medal (*Novice* Pawn → *Apprentice* Knight → *Club* Bishop → *Candidate* Rook → *Master* Queen → *Grandmaster* King) persist locally across **Ascent**, **`+ Play`**, and **Settings → About**, paired with a 4.4 s table-themed finale ceremony (*New Record*, *Milestone*, or *Early Fall*).
+- **Gallery-Grade 60–120 FPS Signature Animations on Every Table:**
+  - **Washi:** Unhurried `420 ms` slow-motion Zen glide with dry-brush ink whisper & *kare-sansui* sand ripples, `1.32 s` slow-motion *sumi-e* *ensō* bloom + vermilion *hanko* impression + ink-into-paper dissolution + drifting *momiji* petals, slower Zen endgames (`3.3 s` / `4.8 s`), and a synthesized Kyoto *rin* temple singing-bowl capture chime.
+  - **Modern:** Surgical `220 ms` horological glide with retracting champagne-gold blueprint thread (chamfered orthogonal L-path for Knights) and Leica-style corner brackets, plus `640 ms` gold aperture captures with 45° diamond facets & titanium harmonic glint sound.
+  - **Walnut:** Weighted `280 ms` 1849 Staunton physical lift with separated drop-shadow & candlelight wood sheen, plus `860 ms` over-the-board tip-and-sweep captures with rising candlelight dust motes & resonant hardwood knock acoustics.
+- **Settings → Table animations toggle:** Switch off anytime for pure simple mode (crisp `115 ms` calm glides, short tactile taps, fast `280 ms` engine replies, and quiet end-of-game banners without full-screen overlays).
+- **Clickable `z1d0v` profile link in Settings → About:** Tapping `Developed by · z1d0v` opens `https://github.com/z1d0v` directly in the system browser while preserving zero `INTERNET` permission.
+
+### Improved
+- **Ronin default table & launcher icon:** Fresh installs on Android and iOS now launch seamlessly onto the sunlit emerald **Ronin** table with the matching Ronin Imperial Knight launcher icon by default.
+- **Larger About Knight emblem:** Scaled the in-app Knight mark inside *Settings → About* (`40 dp` inside `46 dp`) to match the generous optical framing of the launcher icon.
+- **Automated iOS Release IPA upload:** `ios-ci.yml` now attaches `reti-v<version>-ios-unsigned.ipa` directly to tagged GitHub Releases alongside the signed Android APKs.
+
 ## [1.1.1] - 2026-12-19
 
 ### Improved

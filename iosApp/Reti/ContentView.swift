@@ -3,7 +3,7 @@ import UIKit
 import RetiShared
 
 struct ContentView: View {
-    @State private var isDarkTheme: Bool = true
+    @State private var isDarkTheme: Bool = false
     private let maiaBridge = IosCoreMLMaiaBridge()
 
     var body: some View {
@@ -17,7 +17,7 @@ struct ContentView: View {
     }
 
     private static var bundleVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1.1"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.2.0"
     }
 }
 

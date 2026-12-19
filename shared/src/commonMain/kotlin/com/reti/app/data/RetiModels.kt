@@ -22,7 +22,7 @@ enum class SidePreference(val label: String) {
 
 /** Persistent user preferences. */
 data class RetiSettings(
-    val activeSet: ChessSetId = ChessSetId.MODERN,
+    val activeSet: ChessSetId = ChessSetId.RONIN,
     val engineKind: EngineKind = EngineKind.KOTLIN,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
