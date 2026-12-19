@@ -153,11 +153,13 @@ fun resolvePlayerLabel(ui: GameUiState, side: Side): String {
             if (side == Side.WHITE) "White" else "Black"
         }
     }
-    val tm = ui.activeTournamentMatch
-    val t = ui.tournament
-    if (tm != null && t != null) {
-        val id = if (side == Side.WHITE) tm.whiteId else tm.blackId
-        t.playerById(id)?.let { return it.name }
+    val rungElo = ui.activeAscentRungElo
+    if (rungElo != null) {
+        if (side == ui.humanSide) {
+            return "You"
+        }
+        val engineName = if (ui.settings.engineKind == EngineKind.KOTLIN) "Reti" else "Maia-3"
+        return "$engineName · $rungElo"
     }
     return when (ui.mode) {
         GameMode.VS_COMPUTER -> {

@@ -20,7 +20,6 @@ import kotlin.time.TimeSource
  */
 class KotlinChessEngine(
     private val random: Random = Random.Default,
-    private val fastBackgroundMode: Boolean = false,
 ) : ChessEngine {
 
     companion object {
@@ -206,52 +205,53 @@ class KotlinChessEngine(
         val useQuiescence: Boolean,
     )
 
-    private fun configFor(difficulty: Difficulty): TierConfig {
-        if (fastBackgroundMode) {
-            return when (difficulty) {
-                Difficulty.SPROUT -> TierConfig(1, 15L, 2, 260.0, 420, false)
-                Difficulty.CASUAL -> TierConfig(1, 22L, 4, 115.0, 220, true)
-                Difficulty.CLUB -> TierConfig(2, 35L, 6, 45.0, 95, true)
-                Difficulty.STRONG -> TierConfig(3, 60L, 8, 12.0, 22, true)
-                Difficulty.MASTER -> TierConfig(3, 95L, 10, 0.0, 0, true)
-            }
-        }
-        return when (difficulty) {
-            Difficulty.SPROUT -> TierConfig(
+    private fun configForElo(elo: Int): TierConfig {
+        val clamped = elo.coerceIn(600, 2400)
+        return when {
+            clamped <= 750 -> TierConfig(
                 maxDepth = 1,
                 timeBudgetMs = 100L,
                 maxBookPly = 2,
-                softmaxTemp = 260.0,
-                maxCandidateGapCp = 420,
+                softmaxTemp = 260.0 - (clamped - 600) * 0.45,
+                maxCandidateGapCp = 420 - ((clamped - 600) * 0.65).toInt(),
                 useQuiescence = false,
             )
-            Difficulty.CASUAL -> TierConfig(
-                maxDepth = 2,
-                timeBudgetMs = 180L,
-                maxBookPly = 4,
-                softmaxTemp = 115.0,
-                maxCandidateGapCp = 220,
-                useQuiescence = true,
-            )
-            Difficulty.CLUB -> TierConfig(
-                maxDepth = 3,
-                timeBudgetMs = 300L,
-                maxBookPly = 6,
-                softmaxTemp = 45.0,
-                maxCandidateGapCp = 95,
-                useQuiescence = true,
-            )
-            Difficulty.STRONG -> TierConfig(
-                maxDepth = 5,
-                timeBudgetMs = 520L,
-                maxBookPly = 8,
-                softmaxTemp = 12.0,
-                maxCandidateGapCp = 22,
-                useQuiescence = true,
-            )
-            Difficulty.MASTER -> TierConfig(
+            clamped <= 1150 -> {
+                val t = (clamped - 750) / 400.0
+                TierConfig(
+                    maxDepth = 2,
+                    timeBudgetMs = (140L + (t * 80.0).toLong()),
+                    maxBookPly = if (clamped < 950) 3 else 4,
+                    softmaxTemp = 175.0 - t * 90.0,
+                    maxCandidateGapCp = (290 - t * 130.0).toInt(),
+                    useQuiescence = clamped >= 850,
+                )
+            }
+            clamped <= 1550 -> {
+                val t = (clamped - 1150) / 400.0
+                TierConfig(
+                    maxDepth = if (clamped < 1450) 3 else 4,
+                    timeBudgetMs = (240L + (t * 140.0).toLong()),
+                    maxBookPly = 6,
+                    softmaxTemp = 75.0 - t * 48.0,
+                    maxCandidateGapCp = (145 - t * 85.0).toInt(),
+                    useQuiescence = true,
+                )
+            }
+            clamped <= 1950 -> {
+                val t = (clamped - 1550) / 400.0
+                TierConfig(
+                    maxDepth = 5,
+                    timeBudgetMs = (420L + (t * 220.0).toLong()),
+                    maxBookPly = 8,
+                    softmaxTemp = 22.0 - t * 16.0,
+                    maxCandidateGapCp = (45 - t * 33.0).toInt(),
+                    useQuiescence = true,
+                )
+            }
+            else -> TierConfig(
                 maxDepth = 6,
-                timeBudgetMs = 950L,
+                timeBudgetMs = if (clamped >= 2300) 1_150L else 950L,
                 maxBookPly = 10,
                 softmaxTemp = 0.0,
                 maxCandidateGapCp = 0,
@@ -260,18 +260,109 @@ class KotlinChessEngine(
         }
     }
 
+    private fun configFor(difficulty: Difficulty): TierConfig = when (difficulty) {
+        Difficulty.SPROUT -> TierConfig(
+            maxDepth = 1,
+            timeBudgetMs = 100L,
+            maxBookPly = 2,
+            softmaxTemp = 260.0,
+            maxCandidateGapCp = 420,
+            useQuiescence = false,
+        )
+        Difficulty.CASUAL -> TierConfig(
+            maxDepth = 2,
+            timeBudgetMs = 180L,
+            maxBookPly = 4,
+            softmaxTemp = 115.0,
+            maxCandidateGapCp = 220,
+            useQuiescence = true,
+        )
+        Difficulty.CLUB -> TierConfig(
+            maxDepth = 3,
+            timeBudgetMs = 300L,
+            maxBookPly = 6,
+            softmaxTemp = 45.0,
+            maxCandidateGapCp = 95,
+            useQuiescence = true,
+        )
+        Difficulty.STRONG -> TierConfig(
+            maxDepth = 5,
+            timeBudgetMs = 520L,
+            maxBookPly = 8,
+            softmaxTemp = 12.0,
+            maxCandidateGapCp = 22,
+            useQuiescence = true,
+        )
+        Difficulty.MASTER -> TierConfig(
+            maxDepth = 6,
+            timeBudgetMs = 950L,
+            maxBookPly = 10,
+            softmaxTemp = 0.0,
+            maxCandidateGapCp = 0,
+            useQuiescence = true,
+        )
+    }
+
+    /**
+     * Evaluates the centipawn loss (0 = optimal move, higher = worse slip) of [playedMove] from [before]
+     * using a fast depth-2 alpha-beta + quiescence probe (~15–35 ms) for offline Ascent accuracy scoring.
+     */
+    fun evaluateMoveCentipawnLoss(before: BoardState, playedMove: ChessMove): Int {
+        val legal = MoveGen.legalMoves(before)
+        if (legal.size <= 1) return 0
+
+        nodes = 0
+        aborted = false
+        searchStart = TimeSource.Monotonic.markNow()
+        searchBudgetMs = 55L
+        killer1.fill(0)
+        killer2.fill(0)
+
+        val ctx = kotlin.coroutines.EmptyCoroutineContext
+        var bestScore = -INF
+        var playedScore = -INF
+        val ordered = orderMoves(before, legal, 0, packMove(playedMove))
+
+        for (m in ordered) {
+            if (shouldStop()) break
+            val child = MoveGen.applyMove(before, m)
+            val score = -negamax(child, depth = 1, alphaInit = -INF, beta = INF, ply = 1, useQuiescence = true, coroutineCtx = ctx)
+            if (aborted) break
+            if (score > bestScore) bestScore = score
+            if (m.from == playedMove.from && m.to == playedMove.to && m.promotion == playedMove.promotion) {
+                playedScore = score
+            }
+        }
+        if (playedScore == -INF) {
+            val child = MoveGen.applyMove(before, playedMove)
+            aborted = false
+            searchBudgetMs = 25L
+            searchStart = TimeSource.Monotonic.markNow()
+            playedScore = -negamax(child, depth = 1, alphaInit = -INF, beta = INF, ply = 1, useQuiescence = true, coroutineCtx = ctx)
+            if (playedScore > bestScore) bestScore = playedScore
+        }
+        if (bestScore == -INF) return 0
+
+        // Clamp forced mate scores into a fair centipawn window so missing a mate-in-2 counts as a heavy blunder (~450 cp)
+        // without exploding averages on otherwise clean games.
+        val normBest = bestScore.coerceIn(-1200, 1200)
+        val normPlayed = playedScore.coerceIn(-1200, 1200)
+        return (normBest - normPlayed).coerceIn(0, 900)
+    }
+
     override suspend fun chooseMove(
         state: BoardState,
         playedUciMoves: List<String>,
         initialFen: String,
         difficulty: Difficulty,
         positionHistoryHashes: Set<Long>,
+        targetEloOverride: Int?,
     ): ChessMove? {
         val legal = MoveGen.legalMoves(state)
         if (legal.isEmpty()) return null
         if (legal.size == 1) return legal[0]
 
-        val cfg = configFor(difficulty)
+        val cfg = if (targetEloOverride != null) configForElo(targetEloOverride) else configFor(difficulty)
 
         // 1. Opening book for lively, varied classical play
         if (playedUciMoves.size < cfg.maxBookPly && initialFen == BoardState.INITIAL_FEN) {
@@ -354,8 +445,9 @@ class KotlinChessEngine(
         }
 
         val topScore = scoredRootMoves[0].second
-        // Always deliver mate-in-1 on Casual and above
-        if (difficulty != Difficulty.SPROUT && topScore >= MATE_SCORE - 2) {
+        // Always deliver mate-in-1 at 800+ Elo (Casual and above)
+        val effectiveElo = targetEloOverride ?: difficulty.targetElo
+        if (effectiveElo >= 800 && topScore >= MATE_SCORE - 2) {
             return bestMove
         }
 

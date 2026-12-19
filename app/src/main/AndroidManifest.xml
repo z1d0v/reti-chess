@@ -17,13 +17,13 @@
             android:launchMode="singleTop"
             android:screenOrientation="unspecified" />
 
-        <!-- Dynamic per-table Knight launcher icons (switched cleanly in MainActivity.onStop) -->
+        <!-- Dynamic per-table Knight launcher icons (Ronin default; switched cleanly in MainActivity.onStop) -->
         <activity-alias
             android:name=".LauncherModern"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_launcher_modern"
+            android:roundIcon="@mipmap/ic_launcher_modern"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -62,7 +62,7 @@
 
         <activity-alias
             android:name=".LauncherRonin"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ronin"
             android:roundIcon="@mipmap/ic_launcher_ronin"

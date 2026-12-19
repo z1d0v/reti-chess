@@ -73,7 +73,7 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
             roninDuelIds[pt] = load("ronin_duel_$tag", RetiSoundSynth.synthRoninDuel(pt))
         }
 
-        // Per-theme game-end, dramatic checkmate & tournament finale cues
+        // Per-theme game-end, dramatic checkmate & Ascent finale cues
         for (profile in SoundProfile.entries) {
             val tag = profile.name.lowercase()
             gameEndWinIds[profile] = load("end_${tag}_win", RetiSoundSynth.synthGameEndCue(profile, kind = 0))

@@ -124,11 +124,22 @@ object Maia3Codec {
     }
 
     /** Recommended sampling temperature for each Reti difficulty tier. */
-    fun temperatureFor(difficulty: Difficulty): Float = when (difficulty) {
-        Difficulty.SPROUT -> 0.85f
-        Difficulty.CASUAL -> 0.60f
-        Difficulty.CLUB -> 0.42f
-        Difficulty.STRONG -> 0.24f
-        Difficulty.MASTER -> 0.12f
+    fun temperatureFor(difficulty: Difficulty): Float = temperatureForElo(difficulty.targetElo)
+
+    /** Smoothly interpolates sampling temperature for continuous Elo ratings (used by Ascent). */
+    fun temperatureForElo(elo: Int): Float {
+        val anchors = intArrayOf(600, 1000, 1400, 1800, 2200, 2400)
+        val temps = floatArrayOf(0.85f, 0.60f, 0.42f, 0.24f, 0.12f, 0.08f)
+        if (elo <= anchors.first()) return temps.first()
+        if (elo >= anchors.last()) return temps.last()
+        for (i in 0 until anchors.lastIndex) {
+            val lo = anchors[i]
+            val hi = anchors[i + 1]
+            if (elo in lo..hi) {
+                val t = (elo - lo).toFloat() / (hi - lo).toFloat()
+                return temps[i] + (temps[i + 1] - temps[i]) * t
+            }
+        }
+        return 0.42f
     }
 }

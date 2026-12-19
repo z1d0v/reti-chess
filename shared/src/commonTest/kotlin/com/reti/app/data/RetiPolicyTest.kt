@@ -1,27 +1,27 @@
 package com.reti.app.data
 
 import com.reti.app.audio.RetiSoundSynth
+import com.reti.app.chess.AscentEngine
+import com.reti.app.chess.AscentRank
+import com.reti.app.chess.AscentRecord
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.GameMode
 import com.reti.app.chess.GameOutcome
 import com.reti.app.chess.GameRules
-import com.reti.app.chess.MatchResult
 import com.reti.app.chess.MoveGen
 import com.reti.app.chess.PuzzleCatalog
 import com.reti.app.chess.Side
-import com.reti.app.chess.TournamentEngine
-import com.reti.app.chess.TournamentFormat
 import com.reti.app.theme.AppIconAliases
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSets
-import com.reti.app.ui.CeremonyTier
+import com.reti.app.ui.AscentCeremonyTier
 import com.reti.app.ui.GameEndKind
 import com.reti.app.ui.GameUiState
 import com.reti.app.ui.components.formatClock
+import com.reti.app.ui.resolveAscentCeremony
 import com.reti.app.ui.resolveGameEndAnimation
-import com.reti.app.ui.resolveTournamentCeremony
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 class RetiPolicyTest {
 
     @Test
-    fun undoStrictlyDisabledInPlayerToPlayerTournamentAndPuzzleModes() {
+    fun undoStrictlyDisabledInPlayerToPlayerAscentAndPuzzleModes() {
         assertTrue(GameMode.VS_COMPUTER.allowsUndo)
         assertFalse(GameMode.PASS_AND_PLAY.allowsUndo)
         assertFalse(GameMode.TABLETOP.allowsUndo)
@@ -40,22 +40,15 @@ class RetiPolicyTest {
         val casualState = GameUiState(mode = GameMode.VS_COMPUTER)
         assertTrue(casualState.allowsUndo)
 
-        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
-        val tournament = TournamentEngine.createTournament(
-            id = "t_policy",
-            format = TournamentFormat.ROUND_ROBIN,
-            clockPreset = ClockPreset.UNTIMED,
-            twoPlayerMode = GameMode.PASS_AND_PLAY,
-            players = roster,
-        )
-        val tourneyState = GameUiState(
+        val ascentRun = AscentEngine.createRun(id = "a_policy", startElo = 600)
+        val ascentState = GameUiState(
             mode = GameMode.VS_COMPUTER,
-            tournament = tournament,
-            activeTournamentMatchId = tournament.matches.first().id,
+            ascentRun = ascentRun,
+            activeAscentRungElo = 600,
         )
-        assertTrue(tourneyState.isTournamentMatch)
-        assertFalse(tourneyState.allowsUndo)
-        assertFalse(tourneyState.canUndo)
+        assertTrue(ascentState.isAscentGame)
+        assertFalse(ascentState.allowsUndo)
+        assertFalse(ascentState.canUndo)
 
         val puzzleState = GameUiState(
             mode = GameMode.VS_COMPUTER,
@@ -83,14 +76,13 @@ class RetiPolicyTest {
             ).allowsCoachingHint,
         )
 
-        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
-        val t = TournamentEngine.createTournament("t_hint", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster)
+        val ascentRun = AscentEngine.createRun(id = "a_hint", startElo = 800)
         assertFalse(
             GameUiState(
                 settings = enabled,
                 mode = GameMode.VS_COMPUTER,
-                tournament = t,
-                activeTournamentMatchId = t.matches.first().id,
+                ascentRun = ascentRun,
+                activeAscentRungElo = 800,
             ).allowsCoachingHint,
         )
     }
@@ -126,47 +118,53 @@ class RetiPolicyTest {
 
         val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
         assertEquals(5, aliases.size)
+        assertEquals(ChessSetId.RONIN, AppIconAliases.defaultSet)
         assertEquals(
-            AppIconAliases.aliasName(ChessSetId.MODERN, matchTableIcon = true),
-            AppIconAliases.aliasName(ChessSetId.RONIN, matchTableIcon = false),
+            AppIconAliases.aliasName(ChessSetId.RONIN, matchTableIcon = true),
+            AppIconAliases.aliasName(ChessSetId.MODERN, matchTableIcon = false),
         )
     }
 
     @Test
-    fun tournamentCeremonyResolvesFirstPodiumAndLastPlaceAccurately() {
-        val roster3 = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.SPROUT to 2))
-        var tWin = TournamentEngine.createTournament("t_win", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
-        assertNull(resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L), "Unfinished tournament must not trigger ceremony")
+    fun ascentCeremonyResolvesNewRecordMilestoneAndEarlyFallAccurately() {
+        val activeRun = AscentEngine.createRun(id = "a_ceremony", startElo = 600)
+        assertNull(resolveAscentCeremony(activeRun, ChessSetId.RONIN, 1L), "Unfinished Ascent run must not trigger ceremony")
 
-        val humanId = roster3.first { it.isHuman }.id
-        for (m in tWin.matches) {
-            val res = when {
-                m.whiteId == humanId -> MatchResult.WHITE_WIN
-                m.blackId == humanId -> MatchResult.BLACK_WIN
-                else -> MatchResult.DRAW
-            }
-            tWin = TournamentEngine.recordMatchResult(tWin, m.id, res, 24, "Checkmate")
-        }
-        assertTrue(tWin.isFinished)
-        val firstCeremony = resolveTournamentCeremony(tWin, ChessSetId.RONIN, 1L)
-        assertNotNull(firstCeremony)
-        assertEquals(CeremonyTier.FIRST, firstCeremony.tier)
-        assertEquals(1, firstCeremony.rank)
+        // 1. New Record run (beat 600, lose at 800 against empty prior record)
+        var run = activeRun
+        var record = AscentRecord()
+        run = AscentEngine.recordRungOutcome(run, GameOutcome.WHITE_WINS_CHECKMATE, Side.WHITE, 20, List(10) { 10 }, record).first
+        val (newRecordRun, updatedRecord) = AscentEngine.recordRungOutcome(
+            run, GameOutcome.WHITE_WINS_CHECKMATE, Side.BLACK, 28, List(14) { 40 }, record,
+        )
+        record = updatedRecord
+        assertTrue(newRecordRun.isFinished)
+        val recordCeremony = resolveAscentCeremony(newRecordRun, ChessSetId.RONIN, 1L)
+        assertNotNull(recordCeremony)
+        assertEquals(AscentCeremonyTier.NEW_RECORD, recordCeremony.tier)
+        assertTrue(recordCeremony.isNewRecord)
 
-        var tLast = TournamentEngine.createTournament("t_last", TournamentFormat.ROUND_ROBIN, ClockPreset.UNTIMED, GameMode.PASS_AND_PLAY, roster3)
-        for (m in tLast.matches) {
-            val res = when {
-                m.whiteId == humanId -> MatchResult.BLACK_WIN
-                m.blackId == humanId -> MatchResult.WHITE_WIN
-                else -> MatchResult.DRAW
-            }
-            tLast = TournamentEngine.recordMatchResult(tLast, m.id, res, 20, "Checkmate")
-        }
-        assertTrue(tLast.isFinished)
-        val lastCeremony = resolveTournamentCeremony(tLast, ChessSetId.FABLE, 2L)
-        assertNotNull(lastCeremony)
-        assertEquals(CeremonyTier.LAST, lastCeremony.tier)
-        assertEquals(3, lastCeremony.rank)
+        // 2. Milestone run (win 1 rung, lose rung 2, below a high existing record)
+        val highRecord = AscentRecord(bestRunElo = 1850, bestPlayElo = 1800, bestStreak = 8, totalRuns = 4)
+        var midRun = AscentEngine.createRun(id = "a_mid", startElo = 600)
+        midRun = AscentEngine.recordRungOutcome(midRun, GameOutcome.WHITE_WINS_CHECKMATE, Side.WHITE, 30, List(15) { 45 }, highRecord).first
+        val (finishedMid, _) = AscentEngine.recordRungOutcome(
+            midRun, GameOutcome.WHITE_WINS_CHECKMATE, Side.BLACK, 32, List(16) { 60 }, highRecord,
+        )
+        val midCeremony = resolveAscentCeremony(finishedMid, ChessSetId.WALNUT, 2L)
+        assertNotNull(midCeremony)
+        assertEquals(AscentCeremonyTier.MILESTONE, midCeremony.tier)
+        assertFalse(midCeremony.isNewRecord)
+
+        // 3. Early Fall (loss on Rung 1)
+        val fallStart = AscentEngine.createRun(id = "a_fall", startElo = 600)
+        val (finishedFall, _) = AscentEngine.recordRungOutcome(
+            fallStart, GameOutcome.BLACK_WINS_CHECKMATE, Side.WHITE, 14, List(7) { 150 }, highRecord,
+        )
+        val fallCeremony = resolveAscentCeremony(finishedFall, ChessSetId.FABLE, 3L)
+        assertNotNull(fallCeremony)
+        assertEquals(AscentCeremonyTier.EARLY_FALL, fallCeremony.tier)
+        assertEquals(AscentRank.NOVICE, fallCeremony.rank)
     }
 
     @Test
@@ -294,7 +292,7 @@ class RetiPolicyTest {
     }
 
     @Test
-    fun retiGameStorePreservesLegacyJsonSchemaAndRoundTripsCleanly() {
+    fun retiGameStorePreservesLegacyJsonSchemaAndRoundTripsAscentCleanly() {
         val legacySnapshotJson = """
             {
               "initialFen": "${BoardState.INITIAL_FEN}",
@@ -305,7 +303,8 @@ class RetiPolicyTest {
               "clockPreset": "5+0",
               "whiteTimeMs": 295000,
               "blackTimeMs": 298000,
-              "resignedWinner": "WHITE"
+              "resignedWinner": "WHITE",
+              "tournamentMatchId": "legacy_ignored_field"
             }
         """.trimIndent()
 
@@ -317,20 +316,20 @@ class RetiPolicyTest {
         assertEquals(ClockPreset.BLITZ_5_0, decoded.clockPreset)
         assertEquals(Side.WHITE, decoded.resignedWinner)
         assertNull(decoded.timedOutWinner)
+        assertNull(decoded.ascentRungElo)
 
-        val roundTripped = RetiGameStore.decodeSnapshot(RetiGameStore.encodeSnapshot(decoded))
-        assertEquals(decoded, roundTripped)
+        val ascentSnapshot = decoded.copy(mode = GameMode.VS_COMPUTER, ascentRungElo = 1350)
+        val roundTripped = RetiGameStore.decodeSnapshot(RetiGameStore.encodeSnapshot(ascentSnapshot))
+        assertEquals(ascentSnapshot, roundTripped)
 
-        val roster = TournamentEngine.buildRoster(listOf("You"), mapOf(Difficulty.CASUAL to 2))
-        val tournament = TournamentEngine.createTournament(
-            id = "t_json_test",
-            format = TournamentFormat.ROUND_ROBIN,
-            clockPreset = ClockPreset.BLITZ_3_2,
-            twoPlayerMode = GameMode.TABLETOP,
-            players = roster,
+        var run = AscentEngine.createRun(id = "a_json", startElo = 800, clockPreset = ClockPreset.BLITZ_3_2)
+        val initialRec = AscentRecord(bestRunElo = 1150, bestPlayElo = 1210, bestStreak = 3, bestAccuracy = 84, highestBotBeaten = 1100, totalRuns = 2)
+        run = AscentEngine.recordRungOutcome(run, GameOutcome.WHITE_WINS_CHECKMATE, Side.WHITE, 21, List(10) { 12 }, initialRec).first
+        val (finishedRun, updatedRecord) = AscentEngine.recordRungOutcome(
+            run, GameOutcome.WHITE_WINS_CHECKMATE, Side.BLACK, 35, List(17) { 55 }, initialRec,
         )
-        val decodedTournament = RetiGameStore.decodeTournament(RetiGameStore.encodeTournament(tournament))
-        assertEquals(tournament, decodedTournament)
+        assertEquals(finishedRun, RetiGameStore.decodeAscentRun(RetiGameStore.encodeAscentRun(finishedRun)))
+        assertEquals(updatedRecord, RetiGameStore.decodeAscentRecord(RetiGameStore.encodeAscentRecord(updatedRecord)))
     }
 
     @Test

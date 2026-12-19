@@ -26,15 +26,17 @@ class Maia3Engine(
         initialFen: String,
         difficulty: Difficulty,
         positionHistoryHashes: Set<Long>,
+        targetEloOverride: Int?,
     ): ChessMove? {
         val legal = MoveGen.legalMoves(state)
         if (legal.isEmpty()) return null
         if (legal.size == 1) return legal[0]
 
+        val effectiveElo = targetEloOverride ?: difficulty.targetElo
         return withContext(Dispatchers.Default) {
             try {
                 val tokenArray = Maia3Codec.tokenizeBoard(state)
-                val elo = difficulty.targetElo.toFloat()
+                val elo = effectiveElo.toFloat()
                 val raw = modelRunner.runInference(
                     tokens = tokenArray,
                     eloSelf = elo,
@@ -45,16 +47,24 @@ class Maia3Engine(
                     initialFen,
                     difficulty,
                     positionHistoryHashes,
+                    targetEloOverride,
                 )
                 Maia3Codec.selectMoveFromLogits(
                     logits = raw.policyLogits,
                     legalMoves = legal,
                     sideToMove = state.turn,
-                    temperature = Maia3Codec.temperatureFor(difficulty),
+                    temperature = Maia3Codec.temperatureForElo(effectiveElo),
                     random = random,
                 )
             } catch (_: Throwable) {
-                fallback.chooseMove(state, playedUciMoves, initialFen, difficulty, positionHistoryHashes)
+                fallback.chooseMove(
+                    state,
+                    playedUciMoves,
+                    initialFen,
+                    difficulty,
+                    positionHistoryHashes,
+                    targetEloOverride,
+                )
             }
         }
     }

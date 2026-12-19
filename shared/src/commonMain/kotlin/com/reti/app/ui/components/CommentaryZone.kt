@@ -399,7 +399,7 @@ fun GameOverBanner(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = if (primaryLabel == "Rematch") RetiIcons.Rematch else RetiIcons.Trophy,
+                        imageVector = if (primaryLabel == "Rematch") RetiIcons.Rematch else RetiIcons.Ascent,
                         contentDescription = null,
                         tint = set.onAccent,
                         modifier = Modifier.size(16.dp),

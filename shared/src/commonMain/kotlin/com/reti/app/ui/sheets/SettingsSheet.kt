@@ -36,8 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.reti.app.chess.AscentRecord
 import com.reti.app.chess.EngineKind
 import com.reti.app.data.RetiSettings
 import com.reti.app.theme.ChessSetId
@@ -51,6 +53,7 @@ import kotlinx.coroutines.launch
 fun SettingsSheet(
     settings: RetiSettings,
     appVersion: String,
+    ascentRecord: AscentRecord,
     onSelectSet: (ChessSetId) -> Unit,
     onSelectEngine: (EngineKind) -> Unit,
     onSoundChange: (Boolean) -> Unit,
@@ -66,6 +69,7 @@ fun SettingsSheet(
 ) {
     val set = RetiSet.current
     val type = RetiType.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val activeSetIndex = remember(settings.activeSet) {
         ChessSets.ALL.indexOfFirst { it.id == settings.activeSet }.coerceAtLeast(0)
@@ -410,7 +414,20 @@ fun SettingsSheet(
             }
 
             HorizontalDivider(thickness = 1.dp, color = set.hairline)
-            AboutMetaRow(label = "Developed by", value = "z1d0v", accentValue = true)
+            if (ascentRecord.hasRecord) {
+                AboutMetaRow(
+                    label = "Ascent record",
+                    value = "${ascentRecord.bestRunElo} · ${ascentRecord.rank.label}",
+                    accentValue = true,
+                )
+                HorizontalDivider(thickness = 1.dp, color = set.hairline)
+            }
+            AboutMetaRow(
+                label = "Developed by",
+                value = "z1d0v",
+                accentValue = true,
+                onClick = { runCatching { uriHandler.openUri("https://github.com/z1d0v") } },
+            )
             HorizontalDivider(thickness = 1.dp, color = set.hairline)
             AboutMetaRow(label = "Privacy", value = "100% offline · Zero ads or tracking")
             HorizontalDivider(thickness = 1.dp, color = set.hairline)
@@ -459,27 +476,40 @@ private fun AboutMetaRow(
     label: String,
     value: String,
     accentValue: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val set = RetiSet.current
     val type = RetiType.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, style = type.rowSub)
         Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = if (accentValue) {
-                type.pill.copy(color = set.accent)
-            } else {
-                type.mono.copy(color = set.inkSoft)
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = value,
+                style = if (accentValue) {
+                    type.pill.copy(color = set.accent)
+                } else {
+                    type.mono.copy(color = set.inkSoft)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (onClick != null) {
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = RetiIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = if (accentValue) set.accent else set.muted,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
     }
 }

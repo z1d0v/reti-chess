@@ -121,23 +121,14 @@ object RetiIcons {
         }
     }
 
-    val Trophy: ImageVector by lazy {
-        lineIcon("Trophy") {
-            path(stroke = stroke, strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-                // Cup bowl
-                moveTo(7.5f, 4.5f); lineTo(16.5f, 4.5f)
-                lineTo(16f, 10.5f)
-                curveTo(15.7f, 13.2f, 14f, 14.8f, 12f, 14.8f)
-                curveTo(10f, 14.8f, 8.3f, 13.2f, 8f, 10.5f)
-                close()
-                // Left & right handles
-                moveTo(7.6f, 6.2f); lineTo(4.8f, 6.2f)
-                curveTo(4.8f, 9.4f, 6.1f, 10.8f, 8.1f, 10.8f)
-                moveTo(16.4f, 6.2f); lineTo(19.2f, 6.2f)
-                curveTo(19.2f, 9.4f, 17.9f, 10.8f, 15.9f, 10.8f)
-                // Stem & base
-                moveTo(12f, 14.8f); lineTo(12f, 19f)
-                moveTo(8.2f, 19.2f); lineTo(15.8f, 19.2f)
+    val Ascent: ImageVector by lazy {
+        lineIcon("Ascent") {
+            path(stroke = stroke, strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                // Crisp ascending stepped climb & summit arrow
+                moveTo(4f, 19f); lineTo(9f, 19f); lineTo(9f, 14.5f)
+                lineTo(14f, 14.5f); lineTo(14f, 10f); lineTo(19f, 10f)
+                moveTo(14.5f, 5.2f); lineTo(19.2f, 5.2f); lineTo(19.2f, 9.8f)
+                moveTo(13.2f, 11.2f); lineTo(19.2f, 5.2f)
             }
         }
     }

@@ -40,30 +40,29 @@ import com.reti.app.chess.GameMode
 import com.reti.app.chess.PieceType
 import com.reti.app.chess.PuzzleTier
 import com.reti.app.chess.Side
-import com.reti.app.chess.TournamentFormat
 import com.reti.app.data.SidePreference
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.RetiSet
 import com.reti.app.theme.RetiType
 import com.reti.app.ui.board.ChessBoard
+import com.reti.app.ui.components.AscentCeremonyOverlay
 import com.reti.app.ui.components.GameEndOverlay
 import com.reti.app.ui.components.GameOverBanner
 import com.reti.app.ui.components.MoveCommentaryZone
 import com.reti.app.ui.components.PlayerStrip
 import com.reti.app.ui.components.PuzzleSolvedBanner
 import com.reti.app.ui.components.RetiFooterBar
-import com.reti.app.ui.components.TournamentCeremonyOverlay
 import com.reti.app.ui.components.resolvePlayerLabel
+import com.reti.app.ui.sheets.AscentSheet
 import com.reti.app.ui.sheets.PlayHubSheet
 import com.reti.app.ui.sheets.RetiIcons
 import com.reti.app.ui.sheets.RetiMarkIcon
 import com.reti.app.ui.sheets.SettingsSheet
-import com.reti.app.ui.sheets.TournamentSheet
 
 /**
  * Primary Reti board-first screen scaffold:
  * Top header → Optical-center ChessBoard → Centered balanced Commentary/Hint space →
- * Contextual Zen footer bar → Modal sheets, 2.8s Game-End & 4.4s Tournament Finale overlays.
+ * Contextual Zen footer bar → Modal sheets, 2.8s Game-End & 4.4s Ascent Finale overlays.
  */
 @Composable
 fun RetiScreen(
@@ -93,11 +92,10 @@ fun RetiScreen(
     onQuickPlay: () -> Unit,
     onRematch: () -> Unit,
     onPlayRetiStudy: () -> Unit,
-    onStartTournament: (TournamentFormat, ClockPreset, GameMode, List<String>, Map<Difficulty, Int>) -> Unit,
-    onLaunchTournamentMatch: (String) -> Unit,
-    onNextTournamentMatch: () -> Unit,
-    onReplayTournament: () -> Unit,
-    onEndTournament: () -> Unit,
+    onStartAscent: (Int, ClockPreset) -> Unit,
+    onNextAscentRung: () -> Unit,
+    onReplayAscent: () -> Unit,
+    onEndAscent: () -> Unit,
     onReplayCeremony: () -> Unit,
     onDismissCeremony: () -> Unit,
     onDismissGameEnd: () -> Unit,
@@ -117,7 +115,7 @@ fun RetiScreen(
 
     val bottomSide = ui.boardOrientation
     val topSide = bottomSide.opposite()
-    var showEndTournamentConfirm by remember { mutableStateOf(false) }
+    var showEndAscentConfirm by remember { mutableStateOf(false) }
     var showResignConfirm by remember { mutableStateOf(false) }
 
     Box(
@@ -231,17 +229,18 @@ fun RetiScreen(
                     }
 
                     ui.outcome.isOver && !ui.isPuzzleMode -> {
-                        val tFinished = ui.tournament?.isFinished == true
+                        val runFinished = ui.ascentRun?.isFinished == true
+                        val nextElo = ui.ascentRun?.currentRungElo
                         GameOverBanner(
                             title = ui.outcome.title(),
                             subtitle = ui.outcome.subtitle(),
                             finalNote = if (ui.settings.moveCommentary) ui.moveComment else null,
                             primaryLabel = when {
-                                ui.isTournamentMatch && tFinished -> "Standings"
-                                ui.isTournamentMatch -> "Next match"
+                                ui.isAscentGame && runFinished -> "Run summary"
+                                ui.isAscentGame && nextElo != null -> "Climb · $nextElo"
                                 else -> "Rematch"
                             },
-                            onPrimaryAction = if (ui.isTournamentMatch) onNextTournamentMatch else onRematch,
+                            onPrimaryAction = if (ui.isAscentGame) onNextAscentRung else onRematch,
                         )
                     }
 
@@ -300,9 +299,11 @@ fun RetiScreen(
             }
 
             AnimatedVisibility(visible = !zen, enter = fadeIn(), exit = fadeOut()) {
+                val activeRun = ui.ascentRun
                 RetiFooterBar(
-                    showTournamentTab = ui.tournament != null,
-                    hasLiveTournament = ui.tournament != null && !ui.tournament.isFinished,
+                    showAscentTab = activeRun != null,
+                    ascentTabLabel = if (activeRun != null && !activeRun.isFinished) "${activeRun.currentRungElo}" else "Ascent",
+                    hasLiveAscent = activeRun != null && !activeRun.isFinished,
                     isPuzzleMode = ui.isPuzzleMode,
                     canPuzzleHint = ui.isPuzzleMode && !ui.puzzleSolved && !ui.isEngineThinking,
                     showCoachingHint = ui.allowsCoachingHint,
@@ -312,8 +313,8 @@ fun RetiScreen(
                     canUndo = ui.canUndo,
                     onOpenPlayHub = { onOpenSheet(ActiveSheet.PLAY_HUB) },
                     onQuickPlay = onQuickPlay,
-                    onTournament = { onOpenSheet(ActiveSheet.TOURNAMENT) },
-                    onTournamentLongPress = { showEndTournamentConfirm = true },
+                    onAscent = { onOpenSheet(ActiveSheet.ASCENT) },
+                    onAscentLongPress = { showEndAscentConfirm = true },
                     onPuzzleHint = onPuzzleHint,
                     onNextPuzzle = { onStartNextPuzzle(null) },
                     onCoachingHint = onCoachingHint,
@@ -348,7 +349,9 @@ fun RetiScreen(
             currentDifficulty = ui.difficulty,
             currentClock = ui.clockPreset,
             activeEngine = ui.settings.engineKind,
-            hasActiveTournament = ui.tournament != null && !ui.tournament.isFinished,
+            hasActiveAscent = ui.ascentRun != null && !ui.ascentRun.isFinished,
+            activeAscentRungElo = ui.ascentRun?.takeIf { !it.isFinished }?.currentRungElo,
+            ascentRecord = ui.ascentRecord,
             canResignCurrentGame = ui.canResign && ui.uciHistory.isNotEmpty(),
             solvedPuzzleIds = ui.solvedPuzzleIds,
             activePuzzleId = ui.activePuzzle?.id,
@@ -357,29 +360,29 @@ fun RetiScreen(
                 onCloseSheet()
                 showResignConfirm = true
             },
-            onOpenTournament = { onOpenSheet(ActiveSheet.TOURNAMENT) },
+            onOpenAscent = { onOpenSheet(ActiveSheet.ASCENT) },
             onStartPuzzle = onStartPuzzle,
             onStartNextPuzzle = onStartNextPuzzle,
             onDismiss = onCloseSheet,
         )
-        ActiveSheet.TOURNAMENT -> TournamentSheet(
-            tournament = ui.tournament,
-            activeBoardMatchId = ui.activeTournamentMatchId,
+        ActiveSheet.ASCENT -> AscentSheet(
+            run = ui.ascentRun,
+            record = ui.ascentRecord,
+            isActiveBoardAscent = ui.isAscentGame,
             isBoardGameOver = ui.outcome.isOver,
             activeEngine = ui.settings.engineKind,
-            canWatchFinale = ui.tournament?.let {
-                resolveTournamentCeremony(it, ui.settings.activeSet, 0L) != null
-            } == true,
-            onStartTournament = onStartTournament,
-            onLaunchMatch = onLaunchTournamentMatch,
-            onReplaySameRoster = onReplayTournament,
-            onEndTournament = onEndTournament,
+            canWatchFinale = ui.ascentRun?.isFinished == true,
+            onStartAscent = onStartAscent,
+            onPlayNextRung = onNextAscentRung,
+            onReplaySameSetup = onReplayAscent,
+            onEndRun = onEndAscent,
             onWatchFinale = onReplayCeremony,
             onDismiss = onCloseSheet,
         )
         ActiveSheet.SETTINGS -> SettingsSheet(
             settings = ui.settings,
             appVersion = appVersion,
+            ascentRecord = ui.ascentRecord,
             onSelectSet = onSelectSet,
             onSelectEngine = onSelectEngine,
             onSoundChange = onSoundChange,
@@ -396,7 +399,7 @@ fun RetiScreen(
     }
 
     // 2.8s Translucent Themed End-of-Game Animation (Victory / Defeat / Draw per table)
-    if (ui.tournamentCeremony == null) {
+    if (ui.ascentCeremony == null) {
         ui.gameEndAnimation?.let { anim ->
             GameEndOverlay(
                 anim = anim,
@@ -405,41 +408,41 @@ fun RetiScreen(
         }
     }
 
-    // 4.4s Full-Screen Themed Tournament Finale Ceremony (1st, 2nd, 3rd, or Last Place!)
-    ui.tournamentCeremony?.let { ceremony ->
-        TournamentCeremonyOverlay(
+    // 4.4s Full-Screen Themed Ascent Finale Ceremony (New Record, Milestone, or Early Fall)
+    ui.ascentCeremony?.let { ceremony ->
+        AscentCeremonyOverlay(
             ceremony = ceremony,
             onDismiss = onDismissCeremony,
         )
     }
 
-    // Long-press Standings confirmation to end the active tournament safely
-    if (showEndTournamentConfirm && ui.tournament != null) {
+    // Long-press Ascent tab confirmation to end the active climb safely
+    if (showEndAscentConfirm && ui.ascentRun != null) {
         AlertDialog(
-            onDismissRequest = { showEndTournamentConfirm = false },
+            onDismissRequest = { showEndAscentConfirm = false },
             containerColor = set.surface,
             titleContentColor = set.ink,
             textContentColor = set.muted,
-            title = { Text(text = "End tournament?", style = type.rowTitle) },
+            title = { Text(text = "End Ascent run?", style = type.rowTitle) },
             text = {
                 Text(
-                    text = "This clears the current standings and bracket. Your board stays ready for a new game.",
+                    text = "This clears the current climb. Your all-time Personal Best and badge stay saved.",
                     style = type.rowSub,
                 )
             },
             dismissButton = {
-                TextButton(onClick = { showEndTournamentConfirm = false }) {
-                    Text(text = "Keep playing", style = type.pill.copy(color = set.muted))
+                TextButton(onClick = { showEndAscentConfirm = false }) {
+                    Text(text = "Keep climbing", style = type.pill.copy(color = set.muted))
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        showEndTournamentConfirm = false
-                        onEndTournament()
+                        showEndAscentConfirm = false
+                        onEndAscent()
                     },
                 ) {
-                    Text(text = "End tournament", style = type.pill.copy(color = set.danger))
+                    Text(text = "End run", style = type.pill.copy(color = set.danger))
                 }
             },
         )
@@ -448,8 +451,8 @@ fun RetiScreen(
     // Long-press King (or + Play backup) confirmation to tip the King and resign safely
     if (showResignConfirm && ui.canResign) {
         val promptBody = when {
-            ui.mode == GameMode.VS_COMPUTER && ui.isTournamentMatch ->
-                "Tip your King to concede this tournament match?"
+            ui.isAscentGame ->
+                "Tip your King to resign this rung? One loss ends your Ascent run."
             ui.mode == GameMode.VS_COMPUTER ->
                 "Tip your King to concede this game?"
             else -> {
@@ -494,8 +497,8 @@ private fun RetiHeader(
     val modeTag = when {
         ui.isPuzzleMode && ui.activePuzzle != null ->
             "Puzzle · ${ui.activePuzzle.theme}"
-        ui.isTournamentMatch && ui.tournament != null && ui.activeTournamentMatch != null ->
-            "Tournament · ${ui.tournament.roundLabel(ui.activeTournamentMatch!!.round)}"
+        ui.activeAscentRungElo != null ->
+            "Ascent · ${ui.activeAscentRungElo}"
         ui.mode == GameMode.VS_COMPUTER -> {
             val engineTag = if (ui.studyLabel != null || ui.settings.engineKind == EngineKind.KOTLIN) {
                 "Kotlin"

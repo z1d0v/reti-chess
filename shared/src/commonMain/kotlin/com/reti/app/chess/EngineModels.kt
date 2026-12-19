@@ -48,5 +48,6 @@ interface ChessEngine {
         initialFen: String,
         difficulty: Difficulty,
         positionHistoryHashes: Set<Long> = emptySet(),
+        targetEloOverride: Int? = null,
     ): ChessMove?
 }

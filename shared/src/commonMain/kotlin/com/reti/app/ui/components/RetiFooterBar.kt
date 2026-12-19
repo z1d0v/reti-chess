@@ -33,7 +33,7 @@ import com.reti.app.ui.sheets.RetiIcons
 /**
  * Ergonomic, context-aware Zen bottom bar:
  * - Focal `+ Play` pill opens the unified 5-mode Play Hub; long-press instantly restarts the current mode/game.
- * - `Standings` appears ONLY while a tournament exists (long-press ends the tournament).
+ * - `Ascent` (showing your live Elo rung) appears ONLY while an Ascent run exists (long-press ends the run).
  * - `Hint` & `Next` appear in Puzzle mode; opt-in `Hint` also appears in casual vs-Computer play when enabled in Settings.
  * - `Undo` appears ONLY in casual vs-Computer play.
  * - `Settings` stays calmly anchored on the right.
@@ -41,8 +41,9 @@ import com.reti.app.ui.sheets.RetiIcons
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RetiFooterBar(
-    showTournamentTab: Boolean,
-    hasLiveTournament: Boolean,
+    showAscentTab: Boolean,
+    ascentTabLabel: String,
+    hasLiveAscent: Boolean,
     isPuzzleMode: Boolean,
     canPuzzleHint: Boolean,
     showCoachingHint: Boolean,
@@ -52,8 +53,8 @@ fun RetiFooterBar(
     canUndo: Boolean,
     onOpenPlayHub: () -> Unit,
     onQuickPlay: () -> Unit,
-    onTournament: () -> Unit,
-    onTournamentLongPress: () -> Unit,
+    onAscent: () -> Unit,
+    onAscentLongPress: () -> Unit,
     onPuzzleHint: () -> Unit,
     onNextPuzzle: () -> Unit,
     onCoachingHint: () -> Unit,
@@ -98,14 +99,14 @@ fun RetiFooterBar(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (showTournamentTab) {
+                if (showAscentTab) {
                     FooterButton(
-                        label = "Standings",
-                        icon = RetiIcons.Trophy,
-                        highlighted = hasLiveTournament,
-                        showBadgeDot = hasLiveTournament,
-                        onClick = onTournament,
-                        onLongClick = onTournamentLongPress,
+                        label = ascentTabLabel,
+                        icon = RetiIcons.Ascent,
+                        highlighted = hasLiveAscent,
+                        showBadgeDot = hasLiveAscent,
+                        onClick = onAscent,
+                        onLongClick = onAscentLongPress,
                     )
                 }
                 if (isPuzzleMode) {

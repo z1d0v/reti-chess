@@ -12,7 +12,7 @@ import kotlin.random.Random
  *
  * Shared identically between Android (`SoundPool` via cached WAVs) and future iOS (`AVAudioEngine` /
  * `AVAudioPlayer` from in-memory PCM/WAV bytes). Every table gets its own tactile material timbre,
- * piece-specific combat soundscapes, game-end chords, and tournament finale fanfares.
+ * piece-specific combat soundscapes, game-end chords, and Ascent finale fanfares.
  */
 object RetiSoundSynth {
 

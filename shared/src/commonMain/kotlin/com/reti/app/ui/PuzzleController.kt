@@ -83,7 +83,7 @@ internal class PuzzleController(
                 studyLabel = null,
                 material = GameRules.materialBalance(startBoard, startBoard),
                 activeSheet = ActiveSheet.NONE,
-                activeTournamentMatchId = null,
+                activeAscentRungElo = null,
                 gameEndAnimation = null,
                 activePuzzle = puzzle,
                 puzzleStepIndex = 0,

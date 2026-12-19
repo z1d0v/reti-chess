@@ -47,5 +47,5 @@ data class SavedGameSnapshot(
     val studyLabel: String? = null,
     val timedOutWinner: Side? = null,
     val resignedWinner: Side? = null,
-    val tournamentMatchId: String? = null,
+    val ascentRungElo: Int? = null,
 )

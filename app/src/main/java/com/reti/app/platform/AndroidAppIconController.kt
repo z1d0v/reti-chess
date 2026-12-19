@@ -19,7 +19,7 @@ class AndroidAppIconController(
         val pm = context.packageManager
         val pkg = context.packageName
         val desiredAlias = AppIconAliases.aliasName(setId, matchTableIcon)
-        val defaultAlias = AppIconAliases.aliasForSet.getValue(ChessSetId.MODERN)
+        val defaultAlias = AppIconAliases.defaultAlias
 
         val desiredComp = ComponentName(pkg, desiredAlias)
         val alreadyDesired = isAliasEnabled(pm, desiredComp, isDefault = desiredAlias == defaultAlias)

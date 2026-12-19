@@ -1,6 +1,10 @@
 package com.reti.app.ui
 
 import androidx.compose.runtime.Immutable
+import com.reti.app.chess.AscentEngine
+import com.reti.app.chess.AscentRank
+import com.reti.app.chess.AscentRecord
+import com.reti.app.chess.AscentRunState
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
 import com.reti.app.chess.ChessPuzzle
@@ -13,9 +17,6 @@ import com.reti.app.chess.MoveGen
 import com.reti.app.chess.Piece
 import com.reti.app.chess.Side
 import com.reti.app.chess.Squares
-import com.reti.app.chess.TournamentEngine
-import com.reti.app.chess.TournamentMatch
-import com.reti.app.chess.TournamentState
 import com.reti.app.data.RetiSettings
 import com.reti.app.theme.ChessSetId
 
@@ -41,7 +42,7 @@ data class PendingPromotion(
 enum class ActiveSheet {
     NONE,
     PLAY_HUB,
-    TOURNAMENT,
+    ASCENT,
     SETTINGS,
 }
 
@@ -54,12 +55,11 @@ data class CoachingHint(
     val explanation: String,
 )
 
-/** Placement tier for the themed 4.4-second tournament finale animation. */
-enum class CeremonyTier {
-    FIRST,
-    SECOND,
-    THIRD,
-    LAST,
+/** Placement tier for the themed 4.4-second Ascent finale ceremony. */
+enum class AscentCeremonyTier {
+    NEW_RECORD,
+    MILESTONE,
+    EARLY_FALL,
 }
 
 /** Visual tone for the themed end-of-game & cinematic checkmate animation. */
@@ -81,15 +81,16 @@ data class GameEndAnimation(
     val isCheckmate: Boolean = false,
 )
 
-/** Immutable payload driving [com.reti.app.ui.components.TournamentCeremonyOverlay]. */
+/** Immutable payload driving [com.reti.app.ui.components.AscentCeremonyOverlay]. */
 @Immutable
-data class TournamentCeremony(
-    val tier: CeremonyTier,
-    val playerName: String,
-    val rank: Int,
-    val totalPlayers: Int,
-    val pointsLabel: String,
-    val recordLabel: String,
+data class AscentCeremony(
+    val tier: AscentCeremonyTier,
+    val runElo: Int,
+    val playQualityElo: Int,
+    val accuracyPercent: Int,
+    val rank: AscentRank,
+    val summaryLabel: String,
+    val isNewRecord: Boolean,
     val setId: ChessSetId,
     val nonce: Long,
 )
@@ -126,9 +127,10 @@ data class GameUiState(
     val studyLabel: String? = null,
     val material: MaterialBalance = MaterialBalance(emptyList(), emptyList(), 0),
     val activeSheet: ActiveSheet = ActiveSheet.NONE,
-    val tournament: TournamentState? = null,
-    val activeTournamentMatchId: String? = null,
-    val tournamentCeremony: TournamentCeremony? = null,
+    val ascentRun: AscentRunState? = null,
+    val ascentRecord: AscentRecord = AscentRecord(),
+    val activeAscentRungElo: Int? = null,
+    val ascentCeremony: AscentCeremony? = null,
     val gameEndAnimation: GameEndAnimation? = null,
     val activePuzzle: ChessPuzzle? = null,
     val puzzleStepIndex: Int = 0,
@@ -136,11 +138,8 @@ data class GameUiState(
     val puzzleHintSquare: Int = Squares.NONE,
     val solvedPuzzleIds: Set<String> = emptySet(),
 ) {
-    val activeTournamentMatch: TournamentMatch?
-        get() = activeTournamentMatchId?.let { id -> tournament?.matches?.firstOrNull { it.id == id } }
-
-    val isTournamentMatch: Boolean
-        get() = activeTournamentMatch != null
+    val isAscentGame: Boolean
+        get() = activeAscentRungElo != null
 
     val isPuzzleMode: Boolean
         get() = activePuzzle != null
@@ -153,7 +152,7 @@ data class GameUiState(
      * - Puzzle: solver's side at bottom.
      * - Tabletop: always White at bottom (Black's pieces & top clock rotate 180°).
      * - Pass & play: automatically flips to the side whose turn it is.
-     * - vs Computer: human's side at bottom.
+     * - vs Computer / Ascent: human's side at bottom.
      */
     val boardOrientation: Side
         get() = when {
@@ -173,16 +172,16 @@ data class GameUiState(
             else -> true
         }
 
-    /** Undo is strictly disallowed in player-to-player modes, tournament matches, and puzzles. */
+    /** Undo is strictly disallowed in player-to-player modes, Ascent runs, and puzzles. */
     val allowsUndo: Boolean
-        get() = mode.allowsUndo && !isTournamentMatch && !isPuzzleMode
+        get() = mode.allowsUndo && !isAscentGame && !isPuzzleMode
 
     val canUndo: Boolean
         get() = allowsUndo && uciHistory.isNotEmpty() && pendingPromotion == null && !isEngineThinking
 
     /** Strategic Coaching Hints are opt-in in Settings and strictly limited to casual vs-Computer play. */
     val allowsCoachingHint: Boolean
-        get() = settings.coachingHints && mode == GameMode.VS_COMPUTER && !isTournamentMatch && !isPuzzleMode
+        get() = settings.coachingHints && mode == GameMode.VS_COMPUTER && !isAscentGame && !isPuzzleMode
 
     val canRequestCoachingHint: Boolean
         get() = allowsCoachingHint && isHumanTurn && pendingPromotion == null && !isHintThinking
@@ -196,42 +195,37 @@ data class GameUiState(
         get() = if (mode == GameMode.VS_COMPUTER) humanSide else board.turn
 }
 
-/**
- * Determines whether a finished tournament earns a themed finale ceremony for a human participant:
- * - Any human finishing 1st, 2nd, or 3rd (out of 4+ players; 1st/2nd in a 3-player field) earns a podium ceremony.
- * - Finishing dead last earns the cheeky classic retro-console Last-Place ending.
- */
-fun resolveTournamentCeremony(
-    tournament: TournamentState,
+/** Resolves the themed 4.4-second finale ceremony when an Ascent run ends. */
+fun resolveAscentCeremony(
+    run: AscentRunState,
     setId: ChessSetId,
     nonce: Long,
-): TournamentCeremony? {
-    if (!tournament.isFinished) return null
-    val standings = TournamentEngine.computeStandings(tournament)
-    if (standings.isEmpty()) return null
-    val total = standings.size
-
-    // Focus on human participants (celebrate the highest-placing human, or trigger Last if finishing bottom!)
-    val humanRows = standings.withIndex().filter { it.value.player.isHuman }
-    val targetIndexed = humanRows.firstOrNull() ?: return null
-    val position = targetIndexed.index + 1 // 1-based unique slot in final standings
-    val row = targetIndexed.value
+): AscentCeremony? {
+    if (!run.isFinished) return null
+    val runElo = run.finalRunElo ?: return null
+    val playElo = run.finalPlayQualityElo ?: runElo
+    val acc = run.finalAccuracyPercent ?: run.aggregateAccuracyPercent
+    val rank = AscentRank.forElo(runElo)
 
     val tier = when {
-        position == 1 -> CeremonyTier.FIRST
-        position == total -> CeremonyTier.LAST
-        position == 2 -> CeremonyTier.SECOND
-        position == 3 -> CeremonyTier.THIRD
-        else -> return null
+        run.isNewRecord || run.highestBotBeaten >= AscentEngine.MAX_RUNG_ELO -> AscentCeremonyTier.NEW_RECORD
+        run.wins == 0 && run.draws == 0 -> AscentCeremonyTier.EARLY_FALL
+        else -> AscentCeremonyTier.MILESTONE
+    }
+    val summary = when {
+        run.wins == 0 && run.draws == 0 -> "Fell at ${run.startElo}"
+        run.draws > 0 -> "${run.wins}W · ${run.draws}D · Peak ${run.highestBotBeaten.coerceAtLeast(run.startElo)}"
+        else -> "${run.wins}W · Peak ${run.highestBotBeaten}"
     }
 
-    return TournamentCeremony(
+    return AscentCeremony(
         tier = tier,
-        playerName = row.player.name,
-        rank = position,
-        totalPlayers = total,
-        pointsLabel = "${row.formattedPoints()} pts",
-        recordLabel = "${row.wins}W · ${row.draws}D · ${row.losses}L",
+        runElo = runElo,
+        playQualityElo = playElo,
+        accuracyPercent = acc,
+        rank = rank,
+        summaryLabel = summary,
+        isNewRecord = run.isNewRecord,
         setId = setId,
         nonce = nonce,
     )

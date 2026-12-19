@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.reti.app.chess.AscentRecord
 import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
@@ -47,7 +48,7 @@ private enum class HubSection {
 
 /**
  * Unified `+` Play Hub opened from the bottom navbar.
- * Organizes all 5 play styles — Computer, Pass & play, Tabletop, Tournament, and Puzzles —
+ * Organizes all 5 play styles — Computer, Pass & play, Tabletop, Ascent, and Puzzles —
  * in an uncluttered, thumb-friendly 2-row Zen selector.
  */
 @Composable
@@ -57,13 +58,15 @@ fun PlayHubSheet(
     currentDifficulty: Difficulty,
     currentClock: ClockPreset,
     activeEngine: EngineKind,
-    hasActiveTournament: Boolean,
+    hasActiveAscent: Boolean,
+    activeAscentRungElo: Int?,
+    ascentRecord: AscentRecord,
     canResignCurrentGame: Boolean,
     solvedPuzzleIds: Set<String>,
     activePuzzleId: String?,
     onStartGame: (GameMode, SidePreference, Difficulty, ClockPreset) -> Unit,
     onRequestResign: () -> Unit,
-    onOpenTournament: () -> Unit,
+    onOpenAscent: () -> Unit,
     onStartPuzzle: (String) -> Unit,
     onStartNextPuzzle: (PuzzleTier?) -> Unit,
     onDismiss: () -> Unit,
@@ -121,17 +124,22 @@ fun PlayHubSheet(
 
         Spacer(Modifier.height(8.dp))
 
-        // Row 2: Structured modes (Tournament · Puzzles)
+        // Row 2: Structured modes (Ascent · Puzzles)
+        val ascentTileLabel = when {
+            hasActiveAscent && activeAscentRungElo != null -> "Ascent · $activeAscentRungElo"
+            ascentRecord.hasRecord -> "Ascent · ${ascentRecord.bestRunElo}"
+            else -> "Ascent"
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             HubModeTile(
-                label = if (hasActiveTournament) "Tournament · Live" else "Tournament",
-                icon = RetiIcons.Trophy,
+                label = ascentTileLabel,
+                icon = RetiIcons.Ascent,
                 selected = false,
-                showAccentDot = hasActiveTournament,
-                onClick = onOpenTournament,
+                showAccentDot = hasActiveAscent,
+                onClick = onOpenAscent,
                 modifier = Modifier.weight(1f),
             )
             HubModeTile(

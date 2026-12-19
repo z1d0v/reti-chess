@@ -8,13 +8,13 @@
 
 **Reti does not collect, transmit, store externally, sell, or share any personal data.**
 
-The app requests **no `INTERNET` permission** at all. It has no user accounts, no cloud sync, no analytics, no advertising SDKs, no crash-reporting telemetry, and no backend servers. Every chess move, AI calculation, Maia-3 neural inference, puzzle, tournament, and commentary line executes 100% locally on your device.
+The app requests **no `INTERNET` permission** at all. It has no user accounts, no cloud sync, no analytics, no advertising SDKs, no crash-reporting telemetry, and no backend servers. Every chess move, AI calculation, Maia-3 neural inference, puzzle, Ascent ladder run, and commentary line executes 100% locally on your device.
 
 ## Data Stored on Your Device
 
-All app data stays strictly inside your Android device's private sandboxed storage:
+All app data stays strictly inside your device's private sandboxed storage (`SharedPreferences` on Android / `NSUserDefaults` on iOS):
 
-- Active game state, tournament standings, solved puzzle IDs, and app preferences (`SharedPreferences`).
+- Active game state, Ascent ladder progress & personal best record, solved puzzle IDs, and app preferences.
 - Procedurally synthesized short `.wav` sound effects generated locally into your app cache directory.
 
 You can delete all local data anytime by clearing app storage in Android settings or uninstalling Reti.

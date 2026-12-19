@@ -1,31 +1,31 @@
 package com.reti.app.data
 
+import com.reti.app.chess.AscentGameResult
+import com.reti.app.chess.AscentRecord
+import com.reti.app.chess.AscentRunState
+import com.reti.app.chess.AscentRungEntry
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ClockPreset
 import com.reti.app.chess.Difficulty
 import com.reti.app.chess.EngineKind
 import com.reti.app.chess.GameMode
-import com.reti.app.chess.MatchResult
-import com.reti.app.chess.MatchStatus
 import com.reti.app.chess.Side
-import com.reti.app.chess.TournamentFormat
-import com.reti.app.chess.TournamentMatch
-import com.reti.app.chess.TournamentPlayer
-import com.reti.app.chess.TournamentState
 import com.reti.app.theme.ChessSetId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Local offline persistence boundary for user settings, saved games, tournaments, and solved puzzles. */
+/** Local offline persistence boundary for settings, saved games, Ascent runs/records, and solved puzzles. */
 interface GameStore {
     fun loadSettings(): RetiSettings
     fun saveSettings(settings: RetiSettings)
     fun saveGame(snapshot: SavedGameSnapshot)
     fun loadGame(): SavedGameSnapshot?
-    fun saveTournament(state: TournamentState?)
-    fun loadTournament(): TournamentState?
+    fun saveAscentRun(state: AscentRunState?)
+    fun loadAscentRun(): AscentRunState?
+    fun saveAscentRecord(record: AscentRecord)
+    fun loadAscentRecord(): AscentRecord
     fun loadSolvedPuzzles(): Set<String>
     fun saveSolvedPuzzles(ids: Set<String>)
 }
@@ -33,8 +33,8 @@ interface GameStore {
 /**
  * Shared pure-Kotlin [GameStore] implementation backed by [KeyValueStorage] and `kotlinx.serialization`.
  *
- * Uses explicit storage DTOs matching Reti's original `reti_store_v1` JSON schema (preserving `.id` vs `.name`
- * field encodings) so existing Android installs migrate transparently with zero data loss.
+ * Uses explicit storage DTOs matching Reti's `reti_store_v1` JSON schema so existing installs
+ * migrate seamlessly with zero data loss.
  */
 class RetiGameStore(
     private val storage: KeyValueStorage,
@@ -52,7 +52,8 @@ class RetiGameStore(
         const val KEY_ZEN = "zen_mode"
         const val KEY_MATCH_ICON = "match_app_icon"
         const val KEY_GAME_JSON = "saved_game_json"
-        const val KEY_TOURNAMENT_JSON = "saved_tournament_json"
+        const val KEY_ASCENT_RUN_JSON = "saved_ascent_run_json"
+        const val KEY_ASCENT_RECORD_JSON = "saved_ascent_record_json"
         const val KEY_SOLVED_PUZZLES = "solved_puzzle_ids"
 
         @OptIn(ExperimentalSerializationApi::class)
@@ -75,7 +76,7 @@ class RetiGameStore(
                 studyLabel = s.studyLabel,
                 timedOutWinner = s.timedOutWinner?.name,
                 resignedWinner = s.resignedWinner?.name,
-                tournamentMatchId = s.tournamentMatchId,
+                ascentRungElo = s.ascentRungElo,
             ),
         )
 
@@ -100,89 +101,87 @@ class RetiGameStore(
                 studyLabel = dto.studyLabel?.takeIf { it.isNotEmpty() },
                 timedOutWinner = timedWinner,
                 resignedWinner = resignedWinner,
-                tournamentMatchId = dto.tournamentMatchId?.takeIf { it.isNotEmpty() },
+                ascentRungElo = dto.ascentRungElo,
             )
         }
 
-        fun encodeTournament(t: TournamentState): String = json.encodeToString(
-            TournamentStateDto(
-                id = t.id,
-                format = t.format.id,
-                clockPreset = t.clockPreset.id,
-                twoPlayerMode = t.twoPlayerMode.id,
-                players = t.players.map { p ->
-                    TournamentPlayerDto(
-                        id = p.id,
-                        name = p.name,
-                        isHuman = p.isHuman,
-                        difficulty = p.difficulty?.id,
+        fun encodeAscentRun(run: AscentRunState): String = json.encodeToString(
+            AscentRunDto(
+                id = run.id,
+                startElo = run.startElo,
+                currentRungElo = run.currentRungElo,
+                nextHumanSide = run.nextHumanSide.name,
+                clockPreset = run.clockPreset.id,
+                entries = run.entries.map { e ->
+                    AscentRungEntryDto(
+                        rungNumber = e.rungNumber,
+                        opponentElo = e.opponentElo,
+                        humanSide = e.humanSide.name,
+                        result = e.result.name,
+                        moveCount = e.moveCount,
+                        accuracyPercent = e.accuracyPercent,
+                        avgCpLoss = e.avgCpLoss,
+                        measuredMoves = e.measuredMoves,
+                        summary = e.summary,
                     )
                 },
-                matches = t.matches.map { m ->
-                    TournamentMatchDto(
-                        id = m.id,
-                        round = m.round,
-                        bracketSlot = m.bracketSlot,
-                        whiteId = m.whiteId,
-                        blackId = m.blackId,
-                        status = m.status.name,
-                        result = m.result?.name,
-                        moveCount = m.moveCount,
-                        summary = m.summary,
-                        isTiebreak = m.isTiebreak,
-                    )
-                },
-                activeMatchId = t.activeMatchId,
-                championId = t.championId,
-                isFinished = t.isFinished,
+                isFinished = run.isFinished,
+                finalRunElo = run.finalRunElo,
+                finalPlayQualityElo = run.finalPlayQualityElo,
+                finalAccuracyPercent = run.finalAccuracyPercent,
+                isNewRecord = run.isNewRecord,
             ),
         )
 
-        fun decodeTournament(raw: String): TournamentState {
-            val dto = json.decodeFromString<TournamentStateDto>(raw)
-            val activeId = dto.activeMatchId?.takeIf { it.isNotEmpty() }
-            val players = dto.players.map { p ->
-                TournamentPlayer(
-                    id = p.id,
-                    name = p.name,
-                    isHuman = p.isHuman,
-                    difficulty = p.difficulty?.takeIf { it.isNotEmpty() }?.let { Difficulty.fromId(it) },
-                )
-            }
-            val matches = dto.matches.map { m ->
-                val status = runCatching { MatchStatus.valueOf(m.status) }.getOrDefault(MatchStatus.PENDING)
-                // Any bot match interrupted mid-PLAYING across process death cleanly resets to PENDING
-                val safeStatus = if (status == MatchStatus.PLAYING && activeId != m.id) {
-                    MatchStatus.PENDING
-                } else {
-                    status
-                }
-                val result = m.result?.takeIf { it.isNotEmpty() }?.let {
-                    runCatching { MatchResult.valueOf(it) }.getOrNull()
-                }
-                TournamentMatch(
-                    id = m.id,
-                    round = m.round,
-                    bracketSlot = m.bracketSlot,
-                    whiteId = m.whiteId,
-                    blackId = m.blackId,
-                    status = safeStatus,
-                    result = result,
-                    moveCount = m.moveCount,
-                    summary = m.summary?.takeIf { it.isNotEmpty() },
-                    isTiebreak = m.isTiebreak,
-                )
-            }
-            return TournamentState(
+        fun decodeAscentRun(raw: String): AscentRunState {
+            val dto = json.decodeFromString<AscentRunDto>(raw)
+            return AscentRunState(
                 id = dto.id,
-                format = TournamentFormat.fromId(dto.format),
+                startElo = dto.startElo,
+                currentRungElo = dto.currentRungElo,
+                nextHumanSide = runCatching { Side.valueOf(dto.nextHumanSide) }.getOrDefault(Side.WHITE),
                 clockPreset = ClockPreset.fromId(dto.clockPreset),
-                twoPlayerMode = GameMode.fromId(dto.twoPlayerMode),
-                players = players,
-                matches = matches,
-                activeMatchId = activeId,
-                championId = dto.championId?.takeIf { it.isNotEmpty() },
+                entries = dto.entries.map { e ->
+                    AscentRungEntry(
+                        rungNumber = e.rungNumber,
+                        opponentElo = e.opponentElo,
+                        humanSide = runCatching { Side.valueOf(e.humanSide) }.getOrDefault(Side.WHITE),
+                        result = runCatching { AscentGameResult.valueOf(e.result) }.getOrDefault(AscentGameResult.LOSS),
+                        moveCount = e.moveCount,
+                        accuracyPercent = e.accuracyPercent,
+                        avgCpLoss = e.avgCpLoss,
+                        measuredMoves = e.measuredMoves,
+                        summary = e.summary,
+                    )
+                },
                 isFinished = dto.isFinished,
+                finalRunElo = dto.finalRunElo,
+                finalPlayQualityElo = dto.finalPlayQualityElo,
+                finalAccuracyPercent = dto.finalAccuracyPercent,
+                isNewRecord = dto.isNewRecord,
+            )
+        }
+
+        fun encodeAscentRecord(record: AscentRecord): String = json.encodeToString(
+            AscentRecordDto(
+                bestRunElo = record.bestRunElo,
+                bestPlayElo = record.bestPlayElo,
+                bestStreak = record.bestStreak,
+                bestAccuracy = record.bestAccuracy,
+                highestBotBeaten = record.highestBotBeaten,
+                totalRuns = record.totalRuns,
+            ),
+        )
+
+        fun decodeAscentRecord(raw: String): AscentRecord {
+            val dto = json.decodeFromString<AscentRecordDto>(raw)
+            return AscentRecord(
+                bestRunElo = dto.bestRunElo,
+                bestPlayElo = dto.bestPlayElo,
+                bestStreak = dto.bestStreak,
+                bestAccuracy = dto.bestAccuracy,
+                highestBotBeaten = dto.highestBotBeaten,
+                totalRuns = dto.totalRuns,
             )
         }
     }
@@ -224,17 +223,26 @@ class RetiGameStore(
         return runCatching { decodeSnapshot(raw) }.getOrNull()
     }
 
-    override fun saveTournament(state: TournamentState?) {
+    override fun saveAscentRun(state: AscentRunState?) {
         if (state == null) {
-            storage.remove(KEY_TOURNAMENT_JSON)
+            storage.remove(KEY_ASCENT_RUN_JSON)
             return
         }
-        storage.putString(KEY_TOURNAMENT_JSON, encodeTournament(state))
+        storage.putString(KEY_ASCENT_RUN_JSON, encodeAscentRun(state))
     }
 
-    override fun loadTournament(): TournamentState? {
-        val raw = storage.getString(KEY_TOURNAMENT_JSON) ?: return null
-        return runCatching { decodeTournament(raw) }.getOrNull()
+    override fun loadAscentRun(): AscentRunState? {
+        val raw = storage.getString(KEY_ASCENT_RUN_JSON) ?: return null
+        return runCatching { decodeAscentRun(raw) }.getOrNull()
+    }
+
+    override fun saveAscentRecord(record: AscentRecord) {
+        storage.putString(KEY_ASCENT_RECORD_JSON, encodeAscentRecord(record))
+    }
+
+    override fun loadAscentRecord(): AscentRecord {
+        val raw = storage.getString(KEY_ASCENT_RECORD_JSON) ?: return AscentRecord()
+        return runCatching { decodeAscentRecord(raw) }.getOrDefault(AscentRecord())
     }
 
     override fun loadSolvedPuzzles(): Set<String> = storage.getStringSet(KEY_SOLVED_PUZZLES)
@@ -257,40 +265,43 @@ private data class SavedGameDto(
     val studyLabel: String? = null,
     val timedOutWinner: String? = null,
     val resignedWinner: String? = null,
-    val tournamentMatchId: String? = null,
+    val ascentRungElo: Int? = null,
 )
 
 @Serializable
-private data class TournamentPlayerDto(
-    val id: String,
-    val name: String,
-    val isHuman: Boolean,
-    val difficulty: String? = null,
-)
-
-@Serializable
-private data class TournamentMatchDto(
-    val id: String,
-    val round: Int,
-    val bracketSlot: Int = 0,
-    val whiteId: String,
-    val blackId: String,
-    val status: String = MatchStatus.PENDING.name,
-    val result: String? = null,
+private data class AscentRungEntryDto(
+    val rungNumber: Int,
+    val opponentElo: Int,
+    val humanSide: String = Side.WHITE.name,
+    val result: String = AscentGameResult.LOSS.name,
     val moveCount: Int = 0,
-    val summary: String? = null,
-    val isTiebreak: Boolean = false,
+    val accuracyPercent: Int = 0,
+    val avgCpLoss: Int = 0,
+    val measuredMoves: Int = 0,
+    val summary: String = "",
 )
 
 @Serializable
-private data class TournamentStateDto(
+private data class AscentRunDto(
     val id: String,
-    val format: String,
+    val startElo: Int = 600,
+    val currentRungElo: Int = 600,
+    val nextHumanSide: String = Side.WHITE.name,
     val clockPreset: String = ClockPreset.UNTIMED.id,
-    val twoPlayerMode: String = GameMode.PASS_AND_PLAY.id,
-    val players: List<TournamentPlayerDto> = emptyList(),
-    val matches: List<TournamentMatchDto> = emptyList(),
-    val activeMatchId: String? = null,
-    val championId: String? = null,
+    val entries: List<AscentRungEntryDto> = emptyList(),
     val isFinished: Boolean = false,
+    val finalRunElo: Int? = null,
+    val finalPlayQualityElo: Int? = null,
+    val finalAccuracyPercent: Int? = null,
+    val isNewRecord: Boolean = false,
+)
+
+@Serializable
+private data class AscentRecordDto(
+    val bestRunElo: Int = 0,
+    val bestPlayElo: Int = 0,
+    val bestStreak: Int = 0,
+    val bestAccuracy: Int = 0,
+    val highestBotBeaten: Int = 0,
+    val totalRuns: Int = 0,
 )

@@ -2,6 +2,9 @@ package com.reti.app.ui
 
 import com.reti.app.audio.HapticsController
 import com.reti.app.audio.SoundPlayer
+import com.reti.app.chess.AscentEngine
+import com.reti.app.chess.AscentRecord
+import com.reti.app.chess.AscentRunState
 import com.reti.app.chess.BoardState
 import com.reti.app.chess.ChessMove
 import com.reti.app.chess.ClockPreset
@@ -21,8 +24,6 @@ import com.reti.app.chess.PieceType
 import com.reti.app.chess.PuzzleTier
 import com.reti.app.chess.Side
 import com.reti.app.chess.Squares
-import com.reti.app.chess.TournamentFormat
-import com.reti.app.chess.TournamentState
 import com.reti.app.data.GameStore
 import com.reti.app.data.RetiSettings
 import com.reti.app.data.SavedGameSnapshot
@@ -55,7 +56,7 @@ private data class HistoryNode(
 
 /**
  * Pure-Kotlin, platform-agnostic state holder coordinating chess sessions, AI moves, OTB clocks,
- * commentary, strategic coaching hints, and delegated tournament & puzzle controllers.
+ * commentary, strategic coaching hints, and delegated Ascent & puzzle controllers.
  *
  * All platform capabilities ([store], [soundEngine], [haptics], [maiaModelRunner]) are injected via
  * interfaces so Android (`RetiViewModel`) and future iOS hosts share 100% of game orchestration.
@@ -67,7 +68,6 @@ class RetiGameController(
     private val haptics: HapticsController,
     maiaModelRunner: MaiaModelRunner,
     private val kotlinEngine: KotlinChessEngine = KotlinChessEngine(),
-    private val fastBotMatchEngine: KotlinChessEngine = KotlinChessEngine(fastBackgroundMode = true),
 ) {
     private val maia3Engine = Maia3Engine(maiaModelRunner, fallback = kotlinEngine)
 
@@ -86,24 +86,22 @@ class RetiGameController(
     private val _ui = MutableStateFlow(GameUiState())
     val ui: StateFlow<GameUiState> = _ui.asStateFlow()
 
-    private val tournamentCoordinator = TournamentCoordinator(
+    private val ascentCoordinator = AscentCoordinator(
         scope = scope,
         ui = _ui,
         store = store,
         soundEngine = soundEngine,
         haptics = haptics,
-        fastBotMatchEngine = fastBotMatchEngine,
-        maia3Engine = maia3Engine,
-        onStartMatchGame = { mode, sidePref, diff, clock, matchId ->
+        onStartAscentGame = { rungElo, humanSide, clock ->
             startNewGame(
-                mode = mode,
-                sidePreference = sidePref,
-                difficulty = diff,
+                mode = GameMode.VS_COMPUTER,
+                sidePreference = if (humanSide == Side.WHITE) SidePreference.WHITE else SidePreference.BLACK,
+                difficulty = AscentEngine.closestDifficulty(rungElo),
                 clockPreset = clock,
                 initialFen = BoardState.INITIAL_FEN,
                 studyLabel = null,
                 persist = true,
-                tournamentMatchId = matchId,
+                ascentRungElo = rungElo,
             )
         },
         onPersistCurrentGame = ::persistCurrentGame,
@@ -121,19 +119,28 @@ class RetiGameController(
             commentaryJob?.cancel()
             hintJob?.cancel()
             gameEndJob?.cancel()
+            ascentCoordinator.clearCurrentGameSamples()
             history.clear()
         },
     )
 
     init {
         val settings = store.loadSettings()
-        val savedTournament = store.loadTournament()
+        val savedAscentRun = store.loadAscentRun()
+        val savedAscentRecord = store.loadAscentRecord()
         val solvedPuzzles = store.loadSolvedPuzzles()
         val saved = store.loadGame()
         if (saved != null) {
-            restoreSavedGame(saved, settings, savedTournament, solvedPuzzles)
+            restoreSavedGame(saved, settings, savedAscentRun, savedAscentRecord, solvedPuzzles)
         } else {
-            _ui.update { it.copy(settings = settings, tournament = savedTournament, solvedPuzzleIds = solvedPuzzles) }
+            _ui.update {
+                it.copy(
+                    settings = settings,
+                    ascentRun = savedAscentRun,
+                    ascentRecord = savedAscentRecord,
+                    solvedPuzzleIds = solvedPuzzles,
+                )
+            }
             startNewGame(
                 mode = GameMode.VS_COMPUTER,
                 sidePreference = SidePreference.WHITE,
@@ -142,7 +149,6 @@ class RetiGameController(
                 persist = true,
             )
         }
-        tournamentCoordinator.resumeBackgroundMatchesIfNeeded()
         startClockLoop()
     }
 
@@ -152,7 +158,7 @@ class RetiGameController(
         hintJob?.cancel()
         gameEndJob?.cancel()
         clockJob?.cancel()
-        tournamentCoordinator.cancel()
+        ascentCoordinator.cancel()
         puzzleController.cancel()
         soundEngine.release()
         maia3Engine.close()
@@ -215,23 +221,17 @@ class RetiGameController(
     }
 
     // -------------------------------------------------------------------------
-    // Delegated Tournament & Puzzle Controls
+    // Delegated Ascent & Puzzle Controls
     // -------------------------------------------------------------------------
 
-    fun startTournament(
-        format: TournamentFormat,
-        clockPreset: ClockPreset,
-        twoPlayerMode: GameMode,
-        humanNames: List<String>,
-        botCounts: Map<Difficulty, Int>,
-    ) = tournamentCoordinator.startTournament(format, clockPreset, twoPlayerMode, humanNames, botCounts)
+    fun startAscent(startElo: Int, clockPreset: ClockPreset) =
+        ascentCoordinator.startAscent(startElo, clockPreset)
 
-    fun replayTournamentSameRoster() = tournamentCoordinator.replaySameRoster()
-    fun endTournament() = tournamentCoordinator.endTournament()
-    fun launchTournamentMatch(matchId: String) = tournamentCoordinator.launchMatch(matchId)
-    fun launchNextTournamentMatchOrOpenSheet() = tournamentCoordinator.launchNextHumanMatchOrOpenSheet()
-    fun replayTournamentCeremony() = tournamentCoordinator.replayCeremony()
-    fun dismissTournamentCeremony() = tournamentCoordinator.dismissCeremony()
+    fun replayAscentSameSetup() = ascentCoordinator.replaySameSetup()
+    fun endAscentRun() = ascentCoordinator.endRun()
+    fun launchNextAscentRungOrOpenSheet() = ascentCoordinator.launchNextRungOrOpenSheet()
+    fun replayAscentCeremony() = ascentCoordinator.replayCeremony()
+    fun dismissAscentCeremony() = ascentCoordinator.dismissCeremony()
 
     fun dismissGameEndAnimation() {
         gameEndJob?.cancel()
@@ -305,19 +305,20 @@ class RetiGameController(
         initialFen: String = BoardState.INITIAL_FEN,
         studyLabel: String? = null,
         persist: Boolean = true,
-        tournamentMatchId: String? = null,
+        ascentRungElo: Int? = null,
     ) {
         engineJob?.cancel()
         hintJob?.cancel()
         gameEndJob?.cancel()
         puzzleController.cancel()
+        ascentCoordinator.clearCurrentGameSamples()
 
         val resolvedSide = if (mode == GameMode.VS_COMPUTER) {
             sidePreference.resolve(Random.nextBoolean())
         } else {
             Side.WHITE
         }
-        if (tournamentMatchId == null && studyLabel == null) {
+        if (ascentRungElo == null && studyLabel == null) {
             lastSidePreference = sidePreference
         }
         val startBoard = runCatching { BoardState.fromFen(initialFen) }.getOrDefault(BoardState.INITIAL)
@@ -365,7 +366,7 @@ class RetiGameController(
                 studyLabel = studyLabel,
                 material = GameRules.materialBalance(startBoard, startBoard),
                 activeSheet = ActiveSheet.NONE,
-                activeTournamentMatchId = tournamentMatchId,
+                activeAscentRungElo = ascentRungElo,
                 gameEndAnimation = null,
                 activePuzzle = null,
                 puzzleStepIndex = 0,
@@ -421,12 +422,12 @@ class RetiGameController(
                 }
             }
             cur.studyLabel != null -> startReti1921Study()
-            cur.isTournamentMatch -> {
-                val t = cur.tournament
+            cur.isAscentGame -> {
+                val run = cur.ascentRun
                 when {
-                    t?.isFinished == true -> tournamentCoordinator.replaySameRoster()
-                    cur.outcome.isOver -> tournamentCoordinator.launchNextHumanMatchOrOpenSheet()
-                    else -> openSheet(ActiveSheet.TOURNAMENT)
+                    run?.isFinished == true -> ascentCoordinator.replaySameSetup()
+                    cur.outcome.isOver -> ascentCoordinator.launchNextRungOrOpenSheet()
+                    else -> openSheet(ActiveSheet.ASCENT)
                 }
             }
             else -> startNewGame(
@@ -553,10 +554,15 @@ class RetiGameController(
         }
 
         persistCurrentGame()
-        tournamentCoordinator.recordActiveMatchOutcome(resignOutcome, (cur.uciHistory.size + 1) / 2)
-        if (_ui.value.tournamentCeremony == null) {
-            scheduleGameEndAnimation(resignOutcome, cur.mode, cur.humanSide, delayMs = 0L)
-        }
+        ascentCoordinator.recordActiveGameOutcome(
+            outcome = resignOutcome,
+            humanSide = cur.humanSide,
+            moveCount = (cur.uciHistory.size + 1) / 2,
+            ceremonyDelayMs = 0L,
+            onRunContinues = {
+                scheduleGameEndAnimation(resignOutcome, cur.mode, cur.humanSide, delayMs = 0L)
+            },
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -661,6 +667,9 @@ class RetiGameController(
         hintJob?.cancel()
 
         val before = cur.board
+        if (cur.isAscentGame && before.turn == cur.humanSide) {
+            ascentCoordinator.recordHumanMoveForQuality(before, move)
+        }
         val movedPiece = before.pieceAt(move.from) ?: return
         val capturedPiece: Piece? = when {
             move.isEnPassant -> Piece(before.turn.opposite(), PieceType.PAWN)
@@ -753,15 +762,20 @@ class RetiGameController(
             studyLabel = cur.studyLabel,
         )
         if (outcome.isOver) {
-            tournamentCoordinator.recordActiveMatchOutcome(outcome, (ucis.size + 1) / 2)
-            if (_ui.value.tournamentCeremony == null) {
-                val endDelayMs = when (captureStyle) {
-                    CaptureAnimationStyle.RONIN_DUEL -> 1_880L
-                    CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
-                    CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
-                }
-                scheduleGameEndAnimation(outcome, cur.mode, cur.humanSide, delayMs = endDelayMs)
+            val endDelayMs = when (captureStyle) {
+                CaptureAnimationStyle.RONIN_DUEL -> 1_880L
+                CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
+                CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
             }
+            ascentCoordinator.recordActiveGameOutcome(
+                outcome = outcome,
+                humanSide = cur.humanSide,
+                moveCount = (ucis.size + 1) / 2,
+                ceremonyDelayMs = endDelayMs,
+                onRunContinues = {
+                    scheduleGameEndAnimation(outcome, cur.mode, cur.humanSide, delayMs = endDelayMs)
+                },
+            )
         } else {
             maybeTriggerEngineMove(afterCaptureStyle = captureStyle)
         }
@@ -778,7 +792,7 @@ class RetiGameController(
             if (delayMs > 0L) delay(delayMs)
             if (!isActive) return@launch
             val snap = _ui.value
-            if (!snap.outcome.isOver || snap.tournamentCeremony != null || snap.isPuzzleMode) return@launch
+            if (!snap.outcome.isOver || snap.ascentCeremony != null || snap.isPuzzleMode) return@launch
             val anim = resolveGameEndAnimation(
                 outcome = outcome,
                 mode = mode,
@@ -796,7 +810,7 @@ class RetiGameController(
             )
             haptics.onCheck(snap.settings.hapticsEnabled)
             _ui.update { st ->
-                if (st.outcome.isOver && st.tournamentCeremony == null && !st.isPuzzleMode) {
+                if (st.outcome.isOver && st.ascentCeremony == null && !st.isPuzzleMode) {
                     st.copy(gameEndAnimation = anim)
                 } else {
                     st
@@ -848,20 +862,14 @@ class RetiGameController(
     // -------------------------------------------------------------------------
 
     private fun buildCommentTag(state: GameUiState, mover: Side, san: String): String {
-        val tm = state.activeTournamentMatch
-        val t = state.tournament
-        val actor = if (tm != null && t != null) {
-            val id = if (mover == Side.WHITE) tm.whiteId else tm.blackId
-            t.playerById(id)?.name ?: if (mover == Side.WHITE) "White" else "Black"
-        } else {
-            when (state.mode) {
-                GameMode.VS_COMPUTER -> when {
-                    mover == state.humanSide -> "Your move"
-                    state.studyLabel != null || state.settings.engineKind == EngineKind.KOTLIN -> "Reti"
-                    else -> "Maia-3"
-                }
-                GameMode.PASS_AND_PLAY, GameMode.TABLETOP -> if (mover == Side.WHITE) "White" else "Black"
+        val actor = when (state.mode) {
+            GameMode.VS_COMPUTER -> when {
+                mover == state.humanSide -> "Your move"
+                state.activeAscentRungElo != null -> "Bot ${state.activeAscentRungElo}"
+                state.studyLabel != null || state.settings.engineKind == EngineKind.KOTLIN -> "Reti"
+                else -> "Maia-3"
             }
+            GameMode.PASS_AND_PLAY, GameMode.TABLETOP -> if (mover == Side.WHITE) "White" else "Black"
         }
         return "$actor · $san"
     }
@@ -1022,6 +1030,7 @@ class RetiGameController(
                     initialFen = snap.initialFen,
                     difficulty = snap.difficulty,
                     positionHistoryHashes = hashes,
+                    targetEloOverride = snap.activeAscentRungElo,
                 )
             }
 
@@ -1052,7 +1061,7 @@ class RetiGameController(
                     cur.uciHistory.isNotEmpty() &&
                     cur.pendingPromotion == null &&
                     cur.activeSheet == ActiveSheet.NONE &&
-                    cur.tournamentCeremony == null
+                    cur.ascentCeremony == null
 
                 if (!shouldTick) continue
 
@@ -1085,10 +1094,15 @@ class RetiGameController(
                         )
                     }
                     persistCurrentGame()
-                    tournamentCoordinator.recordActiveMatchOutcome(timeoutOutcome, (cur.uciHistory.size + 1) / 2)
-                    if (_ui.value.tournamentCeremony == null) {
-                        scheduleGameEndAnimation(timeoutOutcome, cur.mode, cur.humanSide, delayMs = 0L)
-                    }
+                    ascentCoordinator.recordActiveGameOutcome(
+                        outcome = timeoutOutcome,
+                        humanSide = cur.humanSide,
+                        moveCount = (cur.uciHistory.size + 1) / 2,
+                        ceremonyDelayMs = 0L,
+                        onRunContinues = {
+                            scheduleGameEndAnimation(timeoutOutcome, cur.mode, cur.humanSide, delayMs = 0L)
+                        },
+                    )
                 } else {
                     _ui.update { it.copy(whiteTimeMs = nextW, blackTimeMs = nextB) }
                 }
@@ -1125,7 +1139,7 @@ class RetiGameController(
                 studyLabel = cur.studyLabel,
                 timedOutWinner = timedOutWinner,
                 resignedWinner = resignedWinner,
-                tournamentMatchId = cur.activeTournamentMatchId,
+                ascentRungElo = cur.activeAscentRungElo,
             ),
         )
     }
@@ -1133,7 +1147,8 @@ class RetiGameController(
     private fun restoreSavedGame(
         saved: SavedGameSnapshot,
         settings: RetiSettings,
-        savedTournament: TournamentState?,
+        savedAscentRun: AscentRunState?,
+        savedAscentRecord: AscentRecord,
         solvedPuzzles: Set<String>,
     ) {
         val startBoard = runCatching { BoardState.fromFen(saved.initialFen) }.getOrDefault(BoardState.INITIAL)
@@ -1202,14 +1217,22 @@ class RetiGameController(
             openingWhisper = opening,
             studyLabel = saved.studyLabel,
             material = GameRules.materialBalance(current, initialState),
-            tournament = savedTournament,
-            activeTournamentMatchId = saved.tournamentMatchId?.takeIf { id ->
-                savedTournament?.matches?.any { it.id == id } == true
-            },
+            ascentRun = savedAscentRun,
+            ascentRecord = savedAscentRecord,
+            activeAscentRungElo = saved.ascentRungElo?.takeIf { savedAscentRun != null },
             solvedPuzzleIds = solvedPuzzles,
         )
 
         recomputeCurrentCommentary()
+        if (_ui.value.isAscentGame && !outcome.isOver) {
+            for (i in 1 until history.size) {
+                val beforeBoard = history[i - 1].board
+                val move = history[i].move ?: continue
+                if (beforeBoard.turn == saved.humanSide) {
+                    ascentCoordinator.recordHumanMoveForQuality(beforeBoard, move)
+                }
+            }
+        }
         if (!outcome.isOver) {
             maybeTriggerEngineMove()
         }

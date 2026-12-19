@@ -6,6 +6,8 @@ package com.reti.app.theme
  */
 object AppIconAliases {
 
+    val defaultSet: ChessSetId = ChessSetId.RONIN
+
     val aliasForSet: Map<ChessSetId, String> = mapOf(
         ChessSetId.MODERN to "com.reti.app.LauncherModern",
         ChessSetId.WASHI to "com.reti.app.LauncherWashi",
@@ -14,8 +16,11 @@ object AppIconAliases {
         ChessSetId.FABLE to "com.reti.app.LauncherFable",
     )
 
+    val defaultAlias: String
+        get() = aliasForSet.getValue(defaultSet)
+
     fun aliasName(setId: ChessSetId, matchTableIcon: Boolean): String =
-        if (matchTableIcon) aliasForSet.getValue(setId) else aliasForSet.getValue(ChessSetId.MODERN)
+        if (matchTableIcon) aliasForSet.getValue(setId) else defaultAlias
 }
 
 /** Platform launcher-icon switcher matching the active chess table. */

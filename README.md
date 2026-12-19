@@ -8,10 +8,10 @@
 [![iOS 16+](https://img.shields.io/badge/iOS-16.0%2B-000000.svg)](iosApp/README.md)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin%20Multiplatform-2.0-7F52FF.svg)](shared/build.gradle.kts)
 
-**Chess, distilled.** A handcrafted, 100% offline **Android & iOS** chess app (*Reti* on your phone) blending quiet tabletop craft with lively character — five bespoke tables, animated piece duels and victory finales, local tournaments, natural move commentary, and human-like AI, with **no accounts, no `INTERNET` permission, no ads, and zero clutter**. In the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
+**Chess, distilled.** A handcrafted, 100% offline **Android & iOS** chess app (*Reti* on your phone) blending quiet tabletop craft with lively character — five bespoke tables, animated piece duels and victory finales, **Ascent** Elo-ladder runs with persistent rank badges, natural move commentary, and human-like AI, with **no accounts, no `INTERNET` permission, no ads, and zero clutter**. In the quiet studio lineage of [Koanoto](https://github.com/z1d0v/koanoto) and [Capstan](https://github.com/z1d0v/capstan).
 
 <p align="center">
-  <img src="assets/screenshots/reti-overview.jpg" alt="Reti Chess — Coaching Hint, Play Hub, Local Tournament, and Settings with Dual AI" width="100%" />
+  <img src="assets/screenshots/reti-overview.jpg" alt="Reti Chess — Coaching Hint, Play Hub, Ascent, and Settings with Dual AI" width="100%" />
 </p>
 
 ---
@@ -21,14 +21,14 @@
 Reti is built to feel like a fine chessboard set on a quiet table rather than an online lobby competing for your attention:
 
 - **Board first, always.** Launch straight onto an edge-to-edge 8×8 board with corner-tucked coordinates, crisp drag-and-tap controls, and zero clutter.
-- **Honest rules where they count.** Undo and Coaching Hints exist only in casual play against the computer — strictly disabled in **Pass & Play**, **Tabletop**, **Tournaments**, and **Puzzles**.
+- **Honest rules where they count.** Undo and Coaching Hints exist only in casual play against the computer — strictly disabled in **Pass & Play**, **Tabletop**, **Ascent**, and **Puzzles**.
 - **100% offline, zero network footprint.** Both chess engines (a native Kotlin search engine and a bundled FP16 **Maia-3** Chessformer), move commentary, 20 tactical puzzles, and procedural acoustics run entirely on-device.
 
 ---
 
 ## Five Tables, One Quiet Board
 
-Switch live mid-game from the top of **Settings** — each table styles the app chrome, board, custom vector chessmen, slide cadence, synthesized acoustics, end-of-game & tournament animations, and Android home-screen Knight icon:
+Switch live mid-game from the top of **Settings** — each table styles the app chrome, board, custom vector chessmen, slide cadence, synthesized acoustics, end-of-game & Ascent finale animations, and Android home-screen Knight icon:
 
 <p align="center">
   <img src="assets/screenshots/reti-tables.jpg" alt="Reti Chess — Modern, Washi, Walnut, Ronin, and Fable tables" width="100%" />
@@ -46,16 +46,16 @@ Switch live mid-game from the top of **Settings** — each table styles the app 
 
 ## Modes & Features
 
-- **Unified `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens **Computer**, **Pass & Play**, **Tabletop**, **Tournament**, and **Puzzles**. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. **Standings** appears only while a tournament exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
+- **Unified `+ Play` Hub & Contextual Navbar:** One focal **`+ Play`** pill opens **Computer**, **Pass & Play**, **Tabletop**, **Ascent**, and **Puzzles**. **Long-press `+ Play`** to immediately restart your current mode without opening the menu. The **`Ascent`** rung badge appears in the bar only while a run exists (long-press to end); **Undo** and opt-in **Hint** appear only when legal.
 - **Dual Offline AI Engines:**
   - **Built-in Kotlin Engine (default):** Iterative-deepening Negamax with Alpha-Beta, Quiescence, Transposition Table, MVV-LVA/Killer ordering, tapered PeSTO evaluation, and an ~82-line opening book across 5 tiers (*Sprout ~600 · Casual ~1000 · Club ~1400 · Strong ~1800 · Master ~2200*).
   - **Maia-3 (`5M` FP16, optional in Settings):** Bundled offline human-like Chessformer (`~10.5 MB`) — running via **ONNX Runtime** on Android (`maia3-5m.fp16.onnx`) and native **Apple CoreML** on iOS (`maia3-5m.mlpackage` on the Apple Neural Engine), matching human play cleanly to your chosen Elo tier.
 - **Local 2-Player (`Pass & Play` & `Tabletop`):** Auto-flipping turns in **Pass & Play**, or lay the phone flat in **Tabletop** where Black's pieces, top clock, material strip, and promotion picker rotate 180° — strict **no undo**.
 - **Cinematic Feudal-Japan Manga Duels & Spectator Pieces (`Ronin` & `Fable`):** On every capture in **Ronin**, nearby chessboard pieces physically step back, lean inward to watch, and flinch on impact while a slanted ~1.85 s **widescreen *sumi-e* manga cut-in panel** unfolds across the board — with **six unmistakable Feudal Japanese samurai archetypes** and **six completely different animation styles** depending on who wins: bare-handed **Aikidō** off-line *tenkan* pivot, circular *Ki* redirection & effortless *ukemi* breakfall roll (*Pawn*), **mounted armored warhorse & cavalry *yari* spear** full-gallop impale (*Knight*), **levitating *Onmyōji* shrine sorcerer** locking 6 *ofuda* talismans into a sky-to-earth spirit lightning pillar (*Bishop*), **colossal *Ō-yoroi* Siege Titan** dropping a spiked *kanabō* into an earthquake crater (*Rook*), ***Onna-Bugeisha* Empress** soaring across a moonlit twilight sky in an acrobatic crimson-and-gold silk ribbon dance that blooms into an 8-petal Crimson Lotus supernova (*Queen*), and **Supreme Shogun** unleashing a coiling Golden Sky Dragon in a single horizon-splitting panel cut (*King*). **Fable** brings playful 6 × 6 storybook wards, bubble pops, flying bricks, and bouncing crowns.
-- **Local Tournaments, Dramatic Checkmates & Themed Ceremonies:** Mix 1–6 humans and any number of computer tiers (3–8 players) across **Round Robin**, **Double Round Robin**, and **Knockout** (4 or 8 players, with automatic color-swapped draw tiebreaks), optional clocks, FIDE + Sonneborn-Berger standings, and real background bot-vs-bot games. Every **Checkmate** triggers an extended **4.2 s dramatic widescreen climax** unique to your active table (including Ronin's full *Shōbu Ari / 勝負あり* Shogun Golden-Dragon impact-frame finale, Walnut's tipping Staunton King, and Modern's architectural eclipse), timeouts & draws resolve in **2.8 s**, and finishing **1st**, **2nd**, **3rd**, or **Last** in a tournament unlocks a **4.4 s finale ceremony**.
+- **Ascent Elo Ladder, Persistent Rank Badges & Dramatic Finales:** Chase your rating in **Ascent** — climb from **600 Elo** (or unlock a warm-start floor once you reach 1100+) against continuously scaled bots (`+100` per win, `+200` on dominant wins below 1800, `+50` on draws, alternating White & Black) until **one loss ends the run**. At the end of every climb, Reti reveals **two transparent ratings** — your **Run Elo** (honest win/draw/loss ladder performance) and **Play Quality Elo + Accuracy %** (computed offline from centipawn loss across every human move) — and persists your all-time **Personal Best** & classical chess **Rank Badge** (*Novice* Pawn → *Apprentice* Knight → *Club* Bishop → *Candidate* Rook → *Master* Queen → *Grandmaster* King) rendered in your active table's piece style. Every **Checkmate** triggers a **4.2 s dramatic widescreen climax** unique to your active table (including Ronin's full *Shōbu Ari / 勝負あり* Shogun Golden-Dragon impact-frame finale, Walnut's tipping Staunton King, and Modern's architectural eclipse), timeouts & draws resolve in **2.8 s**, and finishing an Ascent run unlocks a **4.4 s themed finale ceremony** (*New Record*, *Milestone*, or *Early Fall*).
 - **20 Offline Puzzles & Studies:** Curated *Beginner · Intermediate · Advanced · Studies* sets (Morphy's Opera Game, Philidor's Legacy, Saavedra's 1895 underpromotion, Réti's 1921 study, and more) with animated square hints, auto-replies, and persistent solved progress.
 - **Balanced Move Commentary & Opt-In Coaching Hints:** Natural 1–2 sentence chess insights centered below the board (including in Zen mode) with balanced line wrapping and **swipe-right recall** for the previous move. Enable **Settings → Coaching hints** (casual vs Computer only) for an animated corner-bracket focus reticle, curved Knight / light-comet trajectory, and strategic explanation.
-- **Quiet Craft:** **Long-press your King** (with a subtle hold ring and confirmation prompt, plus a backup inside `+ Play`) to tip the King and resign any live game or tournament match; optional OTB clocks (`Untimed`, `3+2`, `5+0`, `10+0`, `15+10`), Zen mode, instant per-ply auto-save, procedural audio & haptics, dynamic per-table home-screen icons, and the interactive **1921 Réti Study** inside *Settings → About*.
+- **Quiet Craft:** **Long-press your King** (with a subtle hold ring and confirmation prompt, plus a backup inside `+ Play`) to tip the King and resign any live game or Ascent rung; optional OTB clocks (`Untimed`, `3+2`, `5+0`, `10+0`, `15+10`), Zen mode, instant per-ply auto-save, procedural audio & haptics, dynamic per-table home-screen icons, and the interactive **1921 Réti Study** inside *Settings → About*.
 
 ---
 

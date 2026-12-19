@@ -15,10 +15,10 @@ import platform.UIKit.supportsAlternateIcons
 class IosAppIconController : AppIconController {
 
     private val iconNameForSet: Map<ChessSetId, String?> = mapOf(
-        ChessSetId.MODERN to null,
+        ChessSetId.MODERN to "AppIconModern",
         ChessSetId.WASHI to "AppIconWashi",
         ChessSetId.WALNUT to "AppIconWalnut",
-        ChessSetId.RONIN to "AppIconRonin",
+        ChessSetId.RONIN to null,
         ChessSetId.FABLE to "AppIconFable",
     )
 

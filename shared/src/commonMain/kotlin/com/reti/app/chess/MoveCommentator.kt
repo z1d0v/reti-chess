@@ -18,7 +18,7 @@ import kotlin.math.abs
  */
 object MoveCommentator {
 
-    private val evaluator = KotlinChessEngine(fastBackgroundMode = true)
+    private val evaluator = KotlinChessEngine()
 
     private val BISHOP_DIRS = arrayOf(
         intArrayOf(-1, -1), intArrayOf(1, -1),

@@ -51,25 +51,24 @@ import com.reti.app.theme.ChessSets
 import com.reti.app.theme.FableExpression
 import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.theme.RetiType
-import com.reti.app.ui.CeremonyTier
-import com.reti.app.ui.TournamentCeremony
+import com.reti.app.ui.AscentCeremony
+import com.reti.app.ui.AscentCeremonyTier
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Full-screen 4.4-second retro-console-inspired Tournament Finale ceremony.
+ * Full-screen 4.4-second retro-console-inspired **Ascent** Finale ceremony.
  *
- * Plays bespoke theme-specific kinetic visuals for all five tables across four placements:
- * - [CeremonyTier.FIRST] (Champion — Gold)
- * - [CeremonyTier.SECOND] (Runner-Up — Silver)
- * - [CeremonyTier.THIRD] (Podium — Bronze)
- * - [CeremonyTier.LAST] (Wooden Spoon — playful comedic theme-matched consolation)
+ * Plays bespoke theme-specific kinetic visuals for all five tables across three endings:
+ * - [AscentCeremonyTier.NEW_RECORD] (New Personal Best — Champagne Gold)
+ * - [AscentCeremonyTier.MILESTONE] (Strong Climb — Silver / Bronze)
+ * - [AscentCeremonyTier.EARLY_FALL] (Rung 1 Fall — playful comedic theme-matched consolation)
  */
 @Composable
-fun TournamentCeremonyOverlay(
-    ceremony: TournamentCeremony,
+fun AscentCeremonyOverlay(
+    ceremony: AscentCeremony,
     onDismiss: () -> Unit,
 ) {
     val set = remember(ceremony.setId) { ChessSets.of(ceremony.setId) }
@@ -86,7 +85,6 @@ fun TournamentCeremonyOverlay(
     }
 
     val p = progress.value
-    // Graceful entrance (0..0.10) & gentle dissolve (0.89..1.00)
     val envelope = when {
         p < 0.09f -> (p / 0.09f).coerceIn(0f, 1f)
         p > 0.89f -> ((1f - p) / 0.11f).coerceIn(0f, 1f)
@@ -96,16 +94,14 @@ fun TournamentCeremonyOverlay(
     val cardSlideY = (1f - ((p - 0.34f) / 0.22f).coerceIn(0f, 1f)) * 42f
 
     val medalColor = when (ceremony.tier) {
-        CeremonyTier.FIRST -> Color(0xFFD9AE54)
-        CeremonyTier.SECOND -> Color(0xFFBFC8D4)
-        CeremonyTier.THIRD -> Color(0xFFCD8B57)
-        CeremonyTier.LAST -> set.muted
+        AscentCeremonyTier.NEW_RECORD -> Color(0xFFD9AE54)
+        AscentCeremonyTier.MILESTONE -> Color(0xFFBFC8D4)
+        AscentCeremonyTier.EARLY_FALL -> set.muted
     }
     val headline = when (ceremony.tier) {
-        CeremonyTier.FIRST -> "Champion"
-        CeremonyTier.SECOND -> "2nd Place"
-        CeremonyTier.THIRD -> "3rd Place"
-        CeremonyTier.LAST -> lastPlaceTitle(set.id)
+        AscentCeremonyTier.NEW_RECORD -> "New Record · ${ceremony.runElo}"
+        AscentCeremonyTier.MILESTONE -> "Ascent · ${ceremony.runElo}"
+        AscentCeremonyTier.EARLY_FALL -> earlyFallTitle(set.id)
     }
     val flavorLine = ceremonyFlavorLine(set.id, ceremony.tier)
 
@@ -139,7 +135,7 @@ fun TournamentCeremonyOverlay(
             }
         }
 
-        // CRISP PLACEMENT REVEAL CARD (lower third, leaving centerpiece unobstructed)
+        // CRISP ELO REVEAL CARD (lower third, leaving centerpiece unobstructed)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -157,26 +153,26 @@ fun TournamentCeremonyOverlay(
                     .clip(RoundedCornerShape(16.dp))
                     .background(set.surfaceElev.copy(alpha = 0.94f))
                     .border(
-                        width = if (ceremony.tier == CeremonyTier.FIRST) 1.5.dp else 1.dp,
-                        color = if (ceremony.tier == CeremonyTier.LAST) set.hairline else medalColor.copy(alpha = 0.75f),
+                        width = if (ceremony.tier == AscentCeremonyTier.NEW_RECORD) 1.5.dp else 1.dp,
+                        color = if (ceremony.tier == AscentCeremonyTier.EARLY_FALL) set.hairline else medalColor.copy(alpha = 0.75f),
                         shape = RoundedCornerShape(16.dp),
                     )
                     .padding(horizontal = 20.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "${set.id.displayName.uppercase()} · RANK ${ceremony.rank} OF ${ceremony.totalPlayers}",
-                    style = type.monoAccent.copy(color = if (ceremony.tier == CeremonyTier.LAST) set.muted else medalColor),
+                    text = "${set.id.displayName.uppercase()} · ${ceremony.rank.label.uppercase()}",
+                    style = type.monoAccent.copy(color = if (ceremony.tier == AscentCeremonyTier.EARLY_FALL) set.muted else medalColor),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = headline,
-                    style = type.sheetTitle.copy(color = if (ceremony.tier == CeremonyTier.LAST) set.ink else medalColor),
+                    style = type.sheetTitle.copy(color = if (ceremony.tier == AscentCeremonyTier.EARLY_FALL) set.ink else medalColor),
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = ceremony.playerName,
+                    text = if (ceremony.accuracyPercent > 0) "Played like ~${ceremony.playQualityElo} · ${ceremony.accuracyPercent}% accuracy" else "Run rating · ${ceremony.runElo} Elo",
                     style = type.rowTitle,
                     textAlign = TextAlign.Center,
                 )
@@ -187,14 +183,7 @@ fun TournamentCeremonyOverlay(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(10.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(text = ceremony.pointsLabel, style = type.monoAccent)
-                    Text(text = "·", style = type.mono)
-                    Text(text = ceremony.recordLabel, style = type.mono)
-                }
+                Text(text = ceremony.summaryLabel, style = type.monoAccent)
             }
             Spacer(Modifier.height(14.dp))
             Text(
@@ -206,30 +195,29 @@ fun TournamentCeremonyOverlay(
     }
 }
 
-private fun lastPlaceTitle(setId: ChessSetId): String = when (setId) {
+private fun earlyFallTitle(setId: ChessSetId): String = when (setId) {
     ChessSetId.RONIN -> "Back to the Dojo"
     ChessSetId.WASHI -> "Humble Apprentice"
-    ChessSetId.FABLE -> "Dizzy Defeat!"
+    ChessSetId.FABLE -> "Dizzy Tumble!"
     ChessSetId.WALNUT -> "Toppled Pawn"
-    ChessSetId.MODERN -> "Zero Points, Pure Zen"
+    ChessSetId.MODERN -> "First Step, Pure Zen"
 }
 
-private fun ceremonyFlavorLine(setId: ChessSetId, tier: CeremonyTier): String = when (tier) {
-    CeremonyTier.FIRST -> when (setId) {
-        ChessSetId.RONIN -> "The blade is sheathed under falling blossoms — undisputed master of the emerald courtyard."
-        ChessSetId.WASHI -> "A single unbroken sumi stroke seals your tournament crown."
-        ChessSetId.FABLE -> "The whole wooden kingdom is throwing stars in the air for you!"
-        ChessSetId.WALNUT -> "Timeless precision across satin maple and roasted walnut."
-        ChessSetId.MODERN -> "Clarity, calculation, and quiet geometry — first overall."
+private fun ceremonyFlavorLine(setId: ChessSetId, tier: AscentCeremonyTier): String = when (tier) {
+    AscentCeremonyTier.NEW_RECORD -> when (setId) {
+        ChessSetId.RONIN -> "The blade is sheathed under falling blossoms — a new personal peak across the courtyard."
+        ChessSetId.WASHI -> "A single unbroken sumi stroke marks a new summit."
+        ChessSetId.FABLE -> "The whole wooden kingdom is cheering your brand-new record!"
+        ChessSetId.WALNUT -> "Timeless precision — a new high mark across satin maple and roasted walnut."
+        ChessSetId.MODERN -> "Clarity, calculation, and quiet geometry — a new personal best."
     }
-    CeremonyTier.SECOND -> "A poised, sharp run straight to the silver step of the podium."
-    CeremonyTier.THIRD -> "Hard-fought bronze — staying composed when every point mattered."
-    CeremonyTier.LAST -> when (setId) {
+    AscentCeremonyTier.MILESTONE -> "A sharp, composed climb — ready to push one rung higher next time."
+    AscentCeremonyTier.EARLY_FALL -> when (setId) {
         ChessSetId.RONIN -> "Your katana slipped right out of the scabbard — every master starts with a tumble."
         ChessSetId.WASHI -> "One autumn leaf falls quietly. Tomorrow's board begins fresh."
         ChessSetId.FABLE -> "A few dizzy stars and a wobbly crown — ready for an instant rematch!"
         ChessSetId.WALNUT -> "Even a grandmaster knocks over a pawn once in a while."
-        ChessSetId.MODERN -> "Minimal points, maximum humility. Try another round."
+        ChessSetId.MODERN -> "Minimal steps, maximum humility. Try another climb."
     }
 }
 
@@ -239,7 +227,7 @@ private fun ceremonyFlavorLine(setId: ChessSetId, tier: CeremonyTier): String = 
 
 private fun DrawScope.drawModernCeremony(
     p: Float,
-    tier: CeremonyTier,
+    tier: AscentCeremonyTier,
     set: ChessSetSpec,
     medal: Color,
 ) {
@@ -247,7 +235,7 @@ private fun DrawScope.drawModernCeremony(
     val cy = size.height * 0.36f
     val unit = minOf(size.width, size.height) * 0.32f
 
-    if (tier == CeremonyTier.LAST) {
+    if (tier == AscentCeremonyTier.EARLY_FALL) {
         // Minimalist wireframe halo gently cracks & lone pawn tips 90° onto its side
         val tilt = (p / 0.45f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } * 86f
         val ringR = unit * 0.72f
@@ -284,7 +272,7 @@ private fun DrawScope.drawModernCeremony(
     }
 
     // Podium: expanding champagne-gold constellation & radiant radial rays
-    val rayCount = if (tier == CeremonyTier.FIRST) 24 else 14
+    val rayCount = if (tier == AscentCeremonyTier.NEW_RECORD) 24 else 14
     val expand = (p / 0.38f).coerceIn(0f, 1f)
     for (i in 0 until rayCount) {
         val a = (i.toFloat() / rayCount) * 2f * PI.toFloat() + p * 0.35f
@@ -311,9 +299,9 @@ private fun DrawScope.drawModernCeremony(
     }
 
     val heroType = when (tier) {
-        CeremonyTier.FIRST -> PieceType.KING
-        CeremonyTier.SECOND -> PieceType.QUEEN
-        else -> PieceType.KNIGHT
+        AscentCeremonyTier.NEW_RECORD -> PieceType.KING
+        AscentCeremonyTier.MILESTONE -> PieceType.QUEEN
+        AscentCeremonyTier.EARLY_FALL -> PieceType.PAWN
     }
     val pieceSz = unit * 1.05f * (0.85f + 0.15f * expand)
     drawPiece(
@@ -330,7 +318,7 @@ private fun DrawScope.drawModernCeremony(
 
 private fun DrawScope.drawWashiCeremony(
     p: Float,
-    tier: CeremonyTier,
+    tier: AscentCeremonyTier,
     set: ChessSetSpec,
     medal: Color,
 ) {
@@ -338,7 +326,7 @@ private fun DrawScope.drawWashiCeremony(
     val cy = size.height * 0.36f
     val unit = minOf(size.width, size.height) * 0.32f
 
-    if (tier == CeremonyTier.LAST) {
+    if (tier == AscentCeremonyTier.EARLY_FALL) {
         // Lone crimson autumn leaf gently fluttering down past a humbly bowing sumi Pawn
         val bow = sin((p * 2.5f).coerceAtMost(1f) * PI * 0.5).toFloat() * 24f
         val pieceSz = unit * 0.92f
@@ -394,7 +382,7 @@ private fun DrawScope.drawWashiCeremony(
     )
 
     // Drifting gold leaf flecks
-    val flecks = if (tier == CeremonyTier.FIRST) 26 else 14
+    val flecks = if (tier == AscentCeremonyTier.NEW_RECORD) 26 else 14
     for (i in 0 until flecks) {
         val fx = cx + cos(i * 1.9f + p * 1.4f) * unit * (0.45f + (i % 5) * 0.20f)
         val fy = cy + sin(i * 2.3f - p * 1.2f) * unit * (0.35f + (i % 4) * 0.22f)
@@ -404,7 +392,7 @@ private fun DrawScope.drawWashiCeremony(
     }
 
     // Hero woodblock piece + vermilion hanko seal slam!
-    val heroType = if (tier == CeremonyTier.FIRST) PieceType.KING else PieceType.KNIGHT
+    val heroType = if (tier == AscentCeremonyTier.NEW_RECORD) PieceType.KING else PieceType.KNIGHT
     val pieceSz = unit * 1.02f
     drawPiece(
         piece = Piece(Side.BLACK, heroType),
@@ -441,7 +429,7 @@ private fun DrawScope.drawWashiCeremony(
 
 private fun DrawScope.drawWalnutCeremony(
     p: Float,
-    tier: CeremonyTier,
+    tier: AscentCeremonyTier,
     set: ChessSetSpec,
     medal: Color,
 ) {
@@ -449,7 +437,7 @@ private fun DrawScope.drawWalnutCeremony(
     val cy = size.height * 0.36f
     val unit = minOf(size.width, size.height) * 0.32f
 
-    if (tier == CeremonyTier.LAST) {
+    if (tier == AscentCeremonyTier.EARLY_FALL) {
         // Warm tabletop line + Staunton wooden pawn wobbles, tips over, and rolls slowly right!
         val tableY = cy + unit * 0.42f
         drawLine(set.accentHairline, Offset(cx - unit * 1.15f, tableY), Offset(cx + unit * 1.15f, tableY), 3f)
@@ -491,7 +479,7 @@ private fun DrawScope.drawWalnutCeremony(
     drawCircle(medal.copy(alpha = 0.75f * grow), radius = r * grow, center = Offset(cx, cy), style = Stroke(3.6f))
     drawCircle(medal.copy(alpha = 0.35f * grow), radius = r * 1.10f * grow, center = Offset(cx, cy), style = Stroke(1.5f))
 
-    val hero = if (tier == CeremonyTier.FIRST) PieceType.KING else PieceType.KNIGHT
+    val hero = if (tier == AscentCeremonyTier.NEW_RECORD) PieceType.KING else PieceType.KNIGHT
     val pieceSz = unit * 1.08f
     drawPiece(
         piece = Piece(Side.WHITE, hero),
@@ -507,7 +495,7 @@ private fun DrawScope.drawWalnutCeremony(
 
 private fun DrawScope.drawFableCeremony(
     p: Float,
-    tier: CeremonyTier,
+    tier: AscentCeremonyTier,
     set: ChessSetSpec,
     medal: Color,
 ) {
@@ -515,7 +503,7 @@ private fun DrawScope.drawFableCeremony(
     val cy = size.height * 0.36f
     val unit = minOf(size.width, size.height) * 0.32f
 
-    if (tier == CeremonyTier.LAST) {
+    if (tier == AscentCeremonyTier.EARLY_FALL) {
         // Adorable dizzy storybook Pawn wobbling with orbiting comic yellow stars!
         val wobble = sin(p * PI * 7.0).toFloat() * 18f
         val pieceSz = unit * 1.05f
@@ -538,7 +526,7 @@ private fun DrawScope.drawFableCeremony(
 
     // Joyous storybook confetti stars + hopping happy wooden characters!
     val confettiColors = listOf(Color(0xFFE59B38), Color(0xFF83B27A), Color(0xFFE05A52), Color(0xFFF3C969), Color(0xFF5D8BD4))
-    val count = if (tier == CeremonyTier.FIRST) 34 else 20
+    val count = if (tier == AscentCeremonyTier.NEW_RECORD) 34 else 20
     for (i in 0 until count) {
         val angle = (i * 2.39996f)
         val dist = unit * (0.35f + (i % 6) * 0.22f) * (p * 1.5f).coerceAtMost(1.1f)
@@ -550,7 +538,7 @@ private fun DrawScope.drawFableCeremony(
     // Bouncing cheerful hero piece!
     val hop = abs(sin(p * PI * 5.0)).toFloat() * unit * 0.30f
     val pieceSz = unit * 1.08f
-    val hero = if (tier == CeremonyTier.FIRST) PieceType.KING else PieceType.KNIGHT
+    val hero = if (tier == AscentCeremonyTier.NEW_RECORD) PieceType.KING else PieceType.KNIGHT
     drawPiece(
         piece = Piece(Side.WHITE, hero),
         set = set,
@@ -560,7 +548,7 @@ private fun DrawScope.drawFableCeremony(
         fableExpression = FableExpression.NORMAL,
     )
     // Flanking happy companion pawns cheering!
-    if (tier == CeremonyTier.FIRST) {
+    if (tier == AscentCeremonyTier.NEW_RECORD) {
         val sideSz = unit * 0.65f
         val sideHop = abs(sin(p * PI * 5.0 + 1.2)).toFloat() * unit * 0.22f
         drawPiece(Piece(Side.WHITE, PieceType.PAWN), set, Offset(cx - unit * 0.92f, cy - sideHop), sideSz, fableExpression = FableExpression.NORMAL)
@@ -574,7 +562,7 @@ private fun DrawScope.drawFableCeremony(
 
 private fun DrawScope.drawRoninCeremony(
     p: Float,
-    tier: CeremonyTier,
+    tier: AscentCeremonyTier,
     set: ChessSetSpec,
     medal: Color,
 ) {
@@ -582,7 +570,7 @@ private fun DrawScope.drawRoninCeremony(
     val cy = size.height * 0.36f
     val unit = minOf(size.width, size.height) * 0.32f
 
-    if (tier == CeremonyTier.LAST) {
+    if (tier == AscentCeremonyTier.EARLY_FALL) {
         // Dramatic wind-blown lone petal, comical clattering katana & startled dojo smoke puff!
         val smokeT = ((p - 0.20f) / 0.50f).coerceIn(0f, 1f)
         for (i in 0 until 5) {
@@ -639,7 +627,7 @@ private fun DrawScope.drawRoninCeremony(
         drawLine(Color.White.copy(alpha = 0.92f * slashFade1), Offset(sx0, sy0), Offset(sx1, sy1), strokeWidth = 10f * slashFade1, cap = StrokeCap.Round)
         drawLine(medal.copy(alpha = 0.72f * slashFade1), Offset(sx0, sy0), Offset(sx1, sy1), strokeWidth = 18f * slashFade1, cap = StrokeCap.Round)
     }
-    if (tier == CeremonyTier.FIRST) {
+    if (tier == AscentCeremonyTier.NEW_RECORD) {
         val slash2 = ((p - 0.16f) / 0.16f).coerceIn(0f, 1f)
         val slashFade2 = (1f - ((p - 0.34f) / 0.22f).coerceIn(0f, 1f))
         if (slash2 > 0f && slashFade2 > 0f) {
@@ -657,7 +645,7 @@ private fun DrawScope.drawRoninCeremony(
     drawCircle(Color(0xFF2E6B4E).copy(alpha = 0.45f * haloGrow), radius = unit * 0.98f * haloGrow, center = Offset(cx, cy), style = Stroke(1.8f))
 
     // Swirling sunlit sakura petals parting in the courtyard wind
-    val petalCount = if (tier == CeremonyTier.FIRST) 38 else 22
+    val petalCount = if (tier == AscentCeremonyTier.NEW_RECORD) 38 else 22
     for (i in 0 until petalCount) {
         val phase = i * 1.618f
         val x = ((phase * 0.37f + p * (0.55f + (i % 4) * 0.14f)) % 1.2f - 0.1f) * size.width
@@ -670,9 +658,9 @@ private fun DrawScope.drawRoninCeremony(
 
     // Rising Imperial Collector centerpiece
     val hero = when (tier) {
-        CeremonyTier.FIRST -> PieceType.KNIGHT
-        CeremonyTier.SECOND -> PieceType.QUEEN
-        else -> PieceType.ROOK
+        AscentCeremonyTier.NEW_RECORD -> PieceType.KNIGHT
+        AscentCeremonyTier.MILESTONE -> PieceType.QUEEN
+        AscentCeremonyTier.EARLY_FALL -> PieceType.PAWN
     }
     val pieceSz = unit * 1.12f * (0.86f + 0.14f * haloGrow)
     drawPiece(
