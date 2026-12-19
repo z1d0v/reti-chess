@@ -7,6 +7,8 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Lightweight, zero-dependency pure-Kotlin chess engine.
@@ -191,8 +193,8 @@ class KotlinChessEngine(
     private val killer2 = IntArray(64)
 
     private var nodes = 0
-    private var deadlineMs = Long.MAX_VALUE
-    @Volatile
+    private var searchStart: TimeMark? = null
+    private var searchBudgetMs = Long.MAX_VALUE
     private var aborted = false
 
     private data class TierConfig(
@@ -283,7 +285,8 @@ class KotlinChessEngine(
         val coroutineCtx = currentCoroutineContext()
         nodes = 0
         aborted = false
-        deadlineMs = System.currentTimeMillis() + cfg.timeBudgetMs
+        searchStart = TimeSource.Monotonic.markNow()
+        searchBudgetMs = cfg.timeBudgetMs
         killer1.fill(0)
         killer2.fill(0)
 
@@ -377,8 +380,11 @@ class KotlinChessEngine(
 
     private fun shouldStop(): Boolean {
         nodes++
-        if ((nodes and 2047) == 0 && System.currentTimeMillis() >= deadlineMs) {
-            aborted = true
+        if ((nodes and 2047) == 0) {
+            val elapsed = searchStart?.elapsedNow()?.inWholeMilliseconds ?: 0L
+            if (elapsed >= searchBudgetMs) {
+                aborted = true
+            }
         }
         return aborted
     }

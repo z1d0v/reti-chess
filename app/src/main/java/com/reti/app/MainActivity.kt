@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
             RetiTheme(chessSet = activeSet) {
                 RetiScreen(
                     ui = ui,
+                    appVersion = BuildConfig.VERSION_NAME,
                     onSquareTap = viewModel::onSquareTap,
                     onPiecePickup = viewModel::onPiecePickup,
                     onDragMove = viewModel::onDragMoveAttempt,

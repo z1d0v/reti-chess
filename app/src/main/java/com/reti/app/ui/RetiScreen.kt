@@ -68,6 +68,7 @@ import com.reti.app.ui.sheets.TournamentSheet
 @Composable
 fun RetiScreen(
     ui: GameUiState,
+    appVersion: String,
     onSquareTap: (Int) -> Unit,
     onPiecePickup: (Int) -> Unit,
     onDragMove: (Int, Int) -> Unit,
@@ -374,6 +375,7 @@ fun RetiScreen(
         )
         ActiveSheet.SETTINGS -> SettingsSheet(
             settings = ui.settings,
+            appVersion = appVersion,
             onSelectSet = onSelectSet,
             onSelectEngine = onSelectEngine,
             onSoundChange = onSoundChange,

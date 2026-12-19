@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -58,14 +59,15 @@ import com.reti.app.chess.Squares
 import com.reti.app.theme.CaptureAnimationStyle
 import com.reti.app.theme.ChessSetId
 import com.reti.app.theme.ChessSetSpec
-import com.reti.app.theme.JetBrainsMonoFamily
 import com.reti.app.theme.PieceRenderer.drawPiece
+import com.reti.app.theme.RetiType
 import com.reti.app.ui.board.FableFightOverlay.drawFableFight
 import com.reti.app.ui.board.RoninDuelOverlay.drawRoninDuel
 import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.time.TimeSource
 
 /** Metadata describing the most recent move for glide, castling, capture fade, or Fable fight animation. */
 @Immutable
@@ -128,6 +130,7 @@ fun ChessBoard(
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
+    val coordFontFamily = RetiType.current.mono.fontFamily ?: FontFamily.Monospace
 
     // Keep fresh references for pointerInput without restarting gesture detector on every board update
     val currentState by rememberUpdatedState(state)
@@ -244,7 +247,7 @@ fun ChessBoard(
 
                         var dragging = false
                         var lastPointer = downPos
-                        val pressStartMs = System.currentTimeMillis()
+                        val pressStartMark = TimeSource.Monotonic.markNow()
                         if (canLongPressKing) {
                             kingHoldSquare = downSq
                         }
@@ -252,7 +255,7 @@ fun ChessBoard(
                         try {
                             while (true) {
                                 val event = if (canLongPressKing && !dragging) {
-                                    val remaining = 550L - (System.currentTimeMillis() - pressStartMs)
+                                    val remaining = 550L - pressStartMark.elapsedNow().inWholeMilliseconds
                                     if (remaining <= 0L) null else withTimeoutOrNull(remaining) { awaitPointerEvent() }
                                 } else {
                                     awaitPointerEvent()
@@ -324,6 +327,7 @@ fun ChessBoard(
                     squarePx = squarePx,
                     showCoordinates = showCoordinates,
                     textMeasurer = textMeasurer,
+                    coordFontFamily = coordFontFamily,
                 )
 
                 // Last-move highlight
@@ -735,6 +739,7 @@ private fun DrawScope.drawBoardGridAndCoordinates(
     squarePx: Float,
     showCoordinates: Boolean,
     textMeasurer: TextMeasurer,
+    coordFontFamily: FontFamily,
 ) {
     for (row in 0..7) {
         for (col in 0..7) {
@@ -767,7 +772,7 @@ private fun DrawScope.drawBoardGridAndCoordinates(
             if (showCoordinates) {
                 val coordColor = if (isLight) set.coordOnLight else set.coordOnDark
                 val style = TextStyle(
-                    fontFamily = JetBrainsMonoFamily,
+                    fontFamily = coordFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 9.5.sp,
                     color = coordColor,

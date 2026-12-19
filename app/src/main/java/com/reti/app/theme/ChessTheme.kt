@@ -17,18 +17,32 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
 import com.reti.app.R
 
-val InterFamily = FontFamily(
-    Font(R.font.inter_light, FontWeight.Light),
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
+@Immutable
+data class RetiFontFamilies(
+    val sans: FontFamily,
+    val mono: FontFamily,
 )
 
-val JetBrainsMonoFamily = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-    Font(R.font.jetbrains_mono_medium, FontWeight.SemiBold),
-)
+/**
+ * Loads Reti's bundled Inter & JetBrains Mono typefaces inside composition.
+ * Structured as a `@Composable` provider so swapping to Compose Multiplatform `Res.font.*` is a drop-in change.
+ */
+@Composable
+fun rememberRetiFontFamilies(): RetiFontFamilies = remember {
+    RetiFontFamilies(
+        sans = FontFamily(
+            Font(R.font.inter_light, FontWeight.Light),
+            Font(R.font.inter_regular, FontWeight.Normal),
+            Font(R.font.inter_medium, FontWeight.Medium),
+            Font(R.font.inter_semibold, FontWeight.SemiBold),
+        ),
+        mono = FontFamily(
+            Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+            Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+            Font(R.font.jetbrains_mono_medium, FontWeight.SemiBold),
+        ),
+    )
+}
 
 @Immutable
 data class RetiTypography(
@@ -44,9 +58,12 @@ data class RetiTypography(
     val pill: TextStyle,
 )
 
-private fun buildTypography(set: ChessSetSpec): RetiTypography {
+private fun buildTypography(
+    set: ChessSetSpec,
+    fonts: RetiFontFamilies = RetiFontFamilies(FontFamily.SansSerif, FontFamily.Monospace),
+): RetiTypography {
     val monoBase = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = fonts.mono,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -55,14 +72,14 @@ private fun buildTypography(set: ChessSetSpec): RetiTypography {
     )
     return RetiTypography(
         brandTitle = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
             letterSpacing = 2.6.sp,
             color = set.ink,
         ),
         sheetTitle = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 22.sp,
             lineHeight = 28.sp,
@@ -70,28 +87,28 @@ private fun buildTypography(set: ChessSetSpec): RetiTypography {
             color = set.ink,
         ),
         sectionLabel = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             letterSpacing = 0.6.sp,
             color = set.accent,
         ),
         rowTitle = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.Medium,
             fontSize = 15.sp,
             lineHeight = 20.sp,
             color = set.ink,
         ),
         rowSub = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.Normal,
             fontSize = 13.sp,
             lineHeight = 18.sp,
             color = set.muted,
         ),
         body = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.Light,
             fontSize = 14.sp,
             lineHeight = 21.sp,
@@ -103,7 +120,7 @@ private fun buildTypography(set: ChessSetSpec): RetiTypography {
             color = set.inkSoft,
         ),
         clock = TextStyle(
-            fontFamily = JetBrainsMonoFamily,
+            fontFamily = fonts.mono,
             fontWeight = FontWeight.Medium,
             fontSize = 20.sp,
             lineHeight = 24.sp,
@@ -113,7 +130,7 @@ private fun buildTypography(set: ChessSetSpec): RetiTypography {
         mono = monoBase,
         monoAccent = monoBase.copy(color = set.accent, fontWeight = FontWeight.Medium),
         pill = TextStyle(
-            fontFamily = InterFamily,
+            fontFamily = fonts.sans,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -138,7 +155,8 @@ fun RetiTheme(
     chessSet: ChessSetSpec,
     content: @Composable () -> Unit,
 ) {
-    val typography = remember(chessSet) { buildTypography(chessSet) }
+    val fonts = rememberRetiFontFamilies()
+    val typography = remember(chessSet, fonts) { buildTypography(chessSet, fonts) }
     val colorScheme = if (chessSet.isDark) {
         darkColorScheme(
             primary = chessSet.accent,

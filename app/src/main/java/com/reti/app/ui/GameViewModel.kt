@@ -45,6 +45,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
+import kotlin.time.TimeSource
 
 private data class HistoryNode(
     val board: BoardState,
@@ -993,7 +994,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         engineJob = viewModelScope.launch {
             _ui.update { it.copy(isEngineThinking = true) }
 
-            val startMs = System.currentTimeMillis()
+            val startMark = TimeSource.Monotonic.markNow()
             val minPaceMs = when (afterCaptureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_960L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
@@ -1018,7 +1019,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            val elapsed = System.currentTimeMillis() - startMs
+            val elapsed = startMark.elapsedNow().inWholeMilliseconds
             if (elapsed < minPaceMs) {
                 delay(minPaceMs - elapsed)
             }
@@ -1033,12 +1034,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun startClockLoop() {
         clockJob?.cancel()
         clockJob = viewModelScope.launch {
-            var lastTick = System.currentTimeMillis()
+            var lastTickMark = TimeSource.Monotonic.markNow()
             while (isActive) {
                 delay(100L)
-                val now = System.currentTimeMillis()
-                val dt = (now - lastTick).coerceIn(0L, 500L)
-                lastTick = now
+                val dt = lastTickMark.elapsedNow().inWholeMilliseconds.coerceIn(0L, 500L)
+                lastTickMark = TimeSource.Monotonic.markNow()
 
                 val cur = _ui.value
                 val shouldTick = cur.clockPreset.isTimed &&

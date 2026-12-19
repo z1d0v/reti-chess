@@ -33,7 +33,6 @@ import com.reti.app.theme.ChessSetSpec
 import com.reti.app.theme.PieceRenderer.drawPiece
 import com.reti.app.theme.RetiType
 import com.reti.app.ui.GameUiState
-import java.util.Locale
 
 /** Player nameplate, captured material silhouettes, lead score, and tabular OTB clock. */
 @Composable
@@ -179,15 +178,15 @@ fun resolvePlayerLabel(ui: GameUiState, side: Side): String {
     }
 }
 
-private fun formatClock(ms: Long): String {
+internal fun formatClock(ms: Long): String {
     val clamped = ms.coerceAtLeast(0L)
     if (clamped < 20_000L) {
-        val secs = clamped / 1000L
+        val secs = (clamped / 1000L).toString().padStart(2, '0')
         val tenths = (clamped % 1000L) / 100L
-        return String.format(Locale.US, "0:%02d.%d", secs, tenths)
+        return "0:$secs.$tenths"
     }
     val totalSecs = (clamped + 999L) / 1000L
     val mins = totalSecs / 60L
-    val secs = totalSecs % 60L
-    return String.format(Locale.US, "%d:%02d", mins, secs)
+    val secs = (totalSecs % 60L).toString().padStart(2, '0')
+    return "$mins:$secs"
 }

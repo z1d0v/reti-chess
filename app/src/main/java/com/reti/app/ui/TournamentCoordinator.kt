@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 /**
  * Coordinates local tournament scheduling, human match handoffs, real background
@@ -68,7 +69,7 @@ internal class TournamentCoordinator(
         if (TournamentEngine.validateSetup(roster, format) != null) return
         botMatchesJob?.cancel()
         val created = TournamentEngine.createTournament(
-            id = "t_${System.currentTimeMillis()}",
+            id = nextTournamentId(),
             format = format,
             clockPreset = clockPreset,
             twoPlayerMode = twoPlayerMode,
@@ -83,7 +84,7 @@ internal class TournamentCoordinator(
         val prev = ui.value.tournament ?: return
         botMatchesJob?.cancel()
         val restarted = TournamentEngine.createTournament(
-            id = "t_${System.currentTimeMillis()}",
+            id = nextTournamentId(),
             format = prev.format,
             clockPreset = prev.clockPreset,
             twoPlayerMode = prev.twoPlayerMode,
@@ -93,6 +94,9 @@ internal class TournamentCoordinator(
         ui.update { it.copy(tournament = restarted, activeTournamentMatchId = null, tournamentCeremony = null, gameEndAnimation = null) }
         scheduleBackgroundBotMatches()
     }
+
+    private fun nextTournamentId(): String =
+        "t_${Random.Default.nextLong().toULong().toString(36)}"
 
     fun endTournament() {
         botMatchesJob?.cancel()

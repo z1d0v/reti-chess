@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.reti.app.BuildConfig
 import com.reti.app.chess.EngineKind
 import com.reti.app.data.RetiSettings
 import com.reti.app.theme.ChessSetId
@@ -51,6 +50,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsSheet(
     settings: RetiSettings,
+    appVersion: String,
     onSelectSet: (ChessSetId) -> Unit,
     onSelectEngine: (EngineKind) -> Unit,
     onSoundChange: (Boolean) -> Unit,
@@ -394,7 +394,7 @@ fun SettingsSheet(
                                     .border(1.dp, set.accentHairline, RoundedCornerShape(6.dp))
                                     .padding(horizontal = 7.dp, vertical = 2.dp),
                             ) {
-                                Text(text = "v${BuildConfig.VERSION_NAME}", style = type.monoAccent)
+                                Text(text = "v$appVersion", style = type.monoAccent)
                             }
                         }
                         Spacer(Modifier.height(2.dp))
