@@ -31,8 +31,8 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
 
-      - name: Run unit tests (FIDE perft, engines, Maia-3 ONNX, puzzles & policies)
-        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Verify KMP commonMain metadata & run all unit tests
+        run: ./gradlew :shared:compileCommonMainKotlinMetadata :shared:jvmTest testDebugUnitTest --stacktrace
 
       - name: Decode persistent signing keystore (when configured)
         env:
