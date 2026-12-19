@@ -116,8 +116,10 @@ class RetiPolicyTest {
 
         val fightSets = ChessSets.ALL.filter { it.id.hasFightAnimation }.map { it.id }
         assertEquals(listOf(ChessSetId.RONIN, ChessSetId.FABLE), fightSets)
+        assertEquals(CaptureAnimationStyle.MODERN_ARCHITECTURAL, ChessSetId.MODERN.captureStyle)
         assertEquals(CaptureAnimationStyle.WASHI_ZEN, ChessSetId.WASHI.captureStyle)
-        assertTrue(ChessSetId.WASHI.hasCustomCaptureAnimation)
+        assertEquals(CaptureAnimationStyle.WALNUT_HEIRLOOM, ChessSetId.WALNUT.captureStyle)
+        assertTrue(ChessSets.ALL.all { it.id.hasCustomCaptureAnimation }, "Every table should have bespoke capture choreography")
         assertTrue(ChessSets.WASHI.slideDurationMs >= 400, "Washi should use an unhurried slow-motion glide")
 
         val aliases = ChessSetId.entries.map { AppIconAliases.aliasName(it, matchTableIcon = true) }.toSet()
@@ -347,6 +349,8 @@ class RetiPolicyTest {
 
         val washiCap = RetiSoundSynth.synthWashiZenCapture()
         assertTrue(washiCap.size > RetiSoundSynth.SAMPLE_RATE, "Washi Zen capture chime should last > 1s")
+        assertTrue(RetiSoundSynth.synthModernCapture().size > RetiSoundSynth.SAMPLE_RATE / 3)
+        assertTrue(RetiSoundSynth.synthWalnutCapture().size > RetiSoundSynth.SAMPLE_RATE / 2)
 
         assertEquals("0:00.0", formatClock(0L))
         assertEquals("0:09.4", formatClock(9_450L))

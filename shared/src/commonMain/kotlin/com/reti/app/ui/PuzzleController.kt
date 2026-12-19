@@ -231,7 +231,9 @@ internal class PuzzleController(
             val paceMs = when (captureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_950L
                 CaptureAnimationStyle.WASHI_ZEN -> 1_380L
+                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 820L
+                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
                 CaptureAnimationStyle.CALM_FADE -> maxOf(440L, setSlideMs + 140L)
             }
             delay(paceMs)

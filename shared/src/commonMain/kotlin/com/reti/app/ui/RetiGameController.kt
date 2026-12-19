@@ -765,7 +765,9 @@ class RetiGameController(
             val endDelayMs = when (captureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_880L
                 CaptureAnimationStyle.WASHI_ZEN -> 1_340L
+                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 880L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 700L
+                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 660L
                 CaptureAnimationStyle.CALM_FADE -> (setSpec.slideDurationMs + 90).toLong()
             }
             ascentCoordinator.recordActiveGameOutcome(
@@ -1018,7 +1020,9 @@ class RetiGameController(
             val minPaceMs = when (afterCaptureStyle) {
                 CaptureAnimationStyle.RONIN_DUEL -> 1_960L
                 CaptureAnimationStyle.WASHI_ZEN -> 1_380L
+                CaptureAnimationStyle.WALNUT_HEIRLOOM -> 920L
                 CaptureAnimationStyle.FABLE_SCUFFLE -> 840L
+                CaptureAnimationStyle.MODERN_ARCHITECTURAL -> 700L
                 CaptureAnimationStyle.CALM_FADE -> maxOf(420L, setSlideMs + 140L)
             }
 

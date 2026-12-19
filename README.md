@@ -36,9 +36,9 @@ Switch live mid-game from the top of **Settings** — each table styles the app 
 
 | Table | Palette | Piece Craft | Character |
 | --- | --- | --- | --- |
-| **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Flat Minimalist Architectural | Crisp slate tap |
+| **Modern** | Pure obsidian `#000000`, alabaster & champagne gold `#C5A164` | Flat Minimalist Architectural | 60–120 FPS horological blueprint glide, corner brackets & gold aperture captures |
 | **Washi** | Warm paper `#F4EFE6`, *urushi* lacquer & vermilion | Kyoto Zen Lacquer & *Hinoki* Woodblock | 60–120 FPS slow-motion glide, *sumi-e* *ensō* ink captures & temple bowl chime |
-| **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | Velvety hardwood knock |
+| **Walnut** | Satin maple & roasted walnut | Lathe-Turned 1849 Collector Staunton | 60–120 FPS weighted Staunton lift, OTB tip-and-sweep captures & warm hardwood knock |
 | **Ronin** *(Teens)* | Sunlit ivory & emerald courtyard | Imperial Filigree *(Imperial Collector–inspired)* | ~1.85 s widescreen manga clash duels (6×6) + spectator pieces |
 | **Fable** *(Kids)* | Sunlit cream & storybook meadow | Expressive Wooden Characters | ~0.68 s matchup-reactive storybook fights (6×6) + spectator reactions |
 

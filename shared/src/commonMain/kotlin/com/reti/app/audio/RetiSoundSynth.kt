@@ -17,7 +17,7 @@ import kotlin.random.Random
 object RetiSoundSynth {
 
     const val SAMPLE_RATE = 22_050
-    const val CACHE_VERSION = "reti_sfx_v11"
+    const val CACHE_VERSION = "reti_sfx_v12"
 
     fun synthMove(profile: SoundProfile): ShortArray = when (profile) {
         SoundProfile.SLATE -> synthTap(640.0, 1450.0, 0.048, noise = 0.25)
@@ -28,11 +28,74 @@ object RetiSoundSynth {
     }
 
     fun synthCapture(profile: SoundProfile): ShortArray = when (profile) {
-        SoundProfile.SLATE -> synthDoubleStrike(480.0, 1180.0, 0.085, gapSec = 0.022)
+        SoundProfile.SLATE -> synthModernCapture()
         SoundProfile.WOODBLOCK -> synthWashiZenCapture()
-        SoundProfile.HARDWOOD -> synthDoubleStrike(185.0, 560.0, 0.115, gapSec = 0.028)
+        SoundProfile.HARDWOOD -> synthWalnutCapture()
         SoundProfile.RONIN -> synthRoninDuel(PieceType.PAWN)
         SoundProfile.STORYBOOK -> synthFableFight(PieceType.PAWN)
+    }
+
+    /**
+     * ~0.48 s Swiss-horological slate capture for **Modern**:
+     * precision contact click at 0.22 s followed by a refined damped titanium harmonic glint.
+     */
+    fun synthModernCapture(): ShortArray {
+        val durSec = 0.48
+        val n = (SAMPLE_RATE * durSec).toInt()
+        val out = ShortArray(n)
+        val rng = Random(1929)
+        val hitSec = 0.22
+        for (i in 0 until n) {
+            val t = i.toDouble() / SAMPLE_RATE
+            var v = 0.0
+            if (t < hitSec) {
+                val u = t / hitSec
+                v += (rng.nextDouble() * 2.0 - 1.0) * 0.028 * sin(PI * u)
+            } else {
+                val th = t - hitSec
+                val click = (0.58 * sin(2.0 * PI * 760.0 * th) + 0.34 * sin(2.0 * PI * 1840.0 * th)) * exp(-th * 78.0)
+                val noise = (rng.nextDouble() * 2.0 - 1.0) * 0.22 * exp(-th * 190.0)
+                val glint = (0.20 * sin(2.0 * PI * 1174.66 * th) * exp(-th * 11.5) +
+                    0.09 * sin(2.0 * PI * 2349.32 * th) * exp(-th * 16.0)) * (1.0 - exp(-th * 90.0))
+                v += click + noise + glint
+            }
+            out[i] = (v.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.84).toInt().toShort()
+        }
+        return out
+    }
+
+    /**
+     * ~0.64 s heirloom weighted-Staunton capture for **Walnut**:
+     * subtle green-baize sweep -> resonant weighted hardwood knock at 0.31 s -> warm mahogany body resonance.
+     */
+    fun synthWalnutCapture(): ShortArray {
+        val durSec = 0.64
+        val n = (SAMPLE_RATE * durSec).toInt()
+        val out = ShortArray(n)
+        val rng = Random(1849)
+        val hitSec = 0.31
+        val tipSec = 0.39
+        for (i in 0 until n) {
+            val t = i.toDouble() / SAMPLE_RATE
+            var v = 0.0
+            if (t < hitSec) {
+                val u = t / hitSec
+                v += (rng.nextDouble() * 2.0 - 1.0) * 0.036 * sin(PI * u)
+            }
+            if (t >= hitSec) {
+                val th = t - hitSec
+                val body = (0.64 * sin(2.0 * PI * 196.0 * th) * exp(-th * 26.0) +
+                    0.34 * sin(2.0 * PI * 515.0 * th) * exp(-th * 54.0))
+                val knock = (rng.nextDouble() * 2.0 - 1.0) * 0.24 * exp(-th * 125.0)
+                v += body + knock
+            }
+            if (t >= tipSec) {
+                val tt = t - tipSec
+                v += (0.28 * sin(2.0 * PI * 245.0 * tt) + 0.16 * sin(2.0 * PI * 610.0 * tt) * exp(-tt * 65.0)) * exp(-tt * 34.0)
+            }
+            out[i] = (v.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.86).toInt().toShort()
+        }
+        return out
     }
 
     /**

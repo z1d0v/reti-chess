@@ -6,7 +6,9 @@ import androidx.compose.ui.graphics.Color
 /** Capture choreography tier for each table. */
 enum class CaptureAnimationStyle {
     CALM_FADE,
+    MODERN_ARCHITECTURAL,
     WASHI_ZEN,
+    WALNUT_HEIRLOOM,
     FABLE_SCUFFLE,
     RONIN_DUEL,
 }
@@ -25,6 +27,7 @@ enum class ChessSetId(
         displayName = "Modern",
         tagline = "Obsidian, alabaster & champagne gold",
         pieceStyleName = "Architectural",
+        captureStyle = CaptureAnimationStyle.MODERN_ARCHITECTURAL,
     ),
     WASHI(
         id = "washi",
@@ -38,6 +41,7 @@ enum class ChessSetId(
         displayName = "Walnut",
         tagline = "Satin maple & roasted walnut · 1849 Collector Staunton",
         pieceStyleName = "Collector Staunton",
+        captureStyle = CaptureAnimationStyle.WALNUT_HEIRLOOM,
     ),
     RONIN(
         id = "ronin",
@@ -167,7 +171,7 @@ object ChessSets {
         blackShade = Color(0xFF0B0B10),
         blackStroke = Color(0xFFC5A164),
         blackDetail = Color(0xFFDFC28C),
-        slideDurationMs = 140,
+        slideDurationMs = 220,
         soundProfile = SoundProfile.SLATE,
     )
 
@@ -254,7 +258,7 @@ object ChessSets {
         blackShade = Color(0xFF24130A),
         blackStroke = Color(0xFF1A0D06),
         blackDetail = Color(0xFFD8B07F),
-        slideDurationMs = 160,
+        slideDurationMs = 280,
         soundProfile = SoundProfile.HARDWOOD,
     )
 
