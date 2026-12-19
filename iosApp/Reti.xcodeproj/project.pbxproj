@@ -11,6 +11,7 @@
 		B10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* ContentView.swift */; };
 		B10000000000000000000003 /* IosMaiaModelRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* IosMaiaModelRunner.swift */; };
 		B10000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* Assets.xcassets */; };
+		B10000000000000000000005 /* maia3-5m.mlpackage in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* maia3-5m.mlpackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +22,7 @@
 		F10000000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F10000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000000000000000000006 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		F10000000000000000000007 /* maia3-5m.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = "maia3-5m.mlpackage"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -51,6 +53,7 @@
 				F10000000000000000000003 /* IosMaiaModelRunner.swift */,
 				F10000000000000000000004 /* Assets.xcassets */,
 				F10000000000000000000005 /* Info.plist */,
+				G10000000000000000000004 /* Resources */,
 			);
 			path = Reti;
 			sourceTree = "<group>";
@@ -61,6 +64,14 @@
 				F10000000000000000000006 /* Config.xcconfig */,
 			);
 			path = Configuration;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000004 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000007 /* maia3-5m.mlpackage */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		G10000000000000000000003 /* Products */ = {
@@ -131,6 +142,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B10000000000000000000004 /* Assets.xcassets in Resources */,
+				B10000000000000000000005 /* maia3-5m.mlpackage in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -20,11 +20,18 @@ final class IosCoreMLMaiaBridge: NSObject, IosMaiaBridge {
         loadAttempted = true
 
         guard let url = Bundle.main.url(forResource: "maia3-5m", withExtension: "mlmodelc") else {
+            NSLog("Reti Maia-3 CoreML model not in the app bundle; falling back to the Kotlin engine")
             return nil
         }
         let config = MLModelConfiguration()
         config.computeUnits = .all
-        model = try? MLModel(contentsOf: url, configuration: config)
+        do {
+            model = try MLModel(contentsOf: url, configuration: config)
+            NSLog("Reti Maia-3 CoreML loaded %@", url.lastPathComponent)
+        } catch {
+            NSLog("Reti Maia-3 CoreML failed to load: %@", String(describing: error))
+            model = nil
+        }
         return model
     }
 
@@ -59,6 +66,7 @@ final class IosCoreMLMaiaBridge: NSObject, IosMaiaBridge {
             }
 
             let count = policyMultiArray.count
+            NSLog("Reti Maia-3 CoreML inference logits=%d dtype=%@", count, String(describing: policyMultiArray.dataType.rawValue))
             let result = KotlinFloatArray(size: Int32(count))
             if policyMultiArray.dataType == .float32 {
                 let ptr = policyMultiArray.dataPointer.bindMemory(to: Float32.self, capacity: count)

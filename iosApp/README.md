@@ -11,6 +11,6 @@ Requirements on macOS: **Xcode 16+**, **JDK 17** (`brew install temurin@17`).
    - Xcode's `"Compile RetiShared Kotlin Framework"` build phase automatically runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` before compiling Swift.
 3. To run on a physical iPhone, select your Apple ID / Team under **Reti target → Signing & Capabilities** (or set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig`).
 
-## Optional Maia-3 CoreML Model
+## Maia-3 CoreML Model
 
-`IosCoreMLMaiaBridge` automatically looks for a compiled `maia3-5m.mlmodelc` in the app bundle (`tokens [1,64,12]`, `elo_self [1]`, `elo_oppo [1]` → `logits_move [4352]`). When omitted, Maia-3 transparently falls back to Reti's pure-Kotlin search engine.
+`iosApp/Reti/Resources/maia3-5m.mlpackage` is the FLOAT16 CoreML build of `maia3-5m.fp16.onnx`. Xcode compiles it to `maia3-5m.mlmodelc`. `IosCoreMLMaiaBridge` loads that resource (`tokens [1,64,12]`, `elo_self [1]`, `elo_oppo [1]` → `logits_move [1,4352]`). If the resource is missing, Maia-3 falls back to the pure-Kotlin engine. Regenerate it with `python scripts/convert_maia3_coreml.py --check`.
