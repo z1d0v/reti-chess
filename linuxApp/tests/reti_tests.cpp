@@ -16,6 +16,7 @@
 #include "ascent.h"
 #include "backend.h"
 #include "board_item.h"
+#include "ceremony_overlay.h"
 #include "chess.h"
 #include "commentator.h"
 #include "maia3.h"
@@ -26,6 +27,7 @@
 #include "tables.h"
 #include "theme.h"
 #include "translator.h"
+#include "ui_canvas_items.h"
 
 namespace {
 
@@ -171,6 +173,10 @@ private slots:
         QQuickStyle::setStyle("Material");
         qmlRegisterType<ChessBoardItem>("Reti", 1, 0, "ChessBoardItem");
         qmlRegisterType<PieceGlyphItem>("Reti", 1, 0, "PieceGlyphItem");
+        qmlRegisterType<RetiIconItem>("Reti", 1, 0, "RetiIconItem");
+        qmlRegisterType<RetiMarkItem>("Reti", 1, 0, "RetiMarkItem");
+        qmlRegisterType<MiniBoardPreviewItem>("Reti", 1, 0, "MiniBoardPreviewItem");
+        qmlRegisterType<CeremonyOverlayItem>("Reti", 1, 0, "CeremonyOverlayItem");
     }
 
     void chessRulesAndEngineWork() {
@@ -555,6 +561,14 @@ private slots:
         QTRY_VERIFY(playHub->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!playHub->property("visible").toBool());
+
+        // Ascent dialog via 'A'.
+        auto *ascentDlg = window->findChild<QObject *>("ascentDialog");
+        QVERIFY(ascentDlg != nullptr);
+        QTest::keyClick(window, Qt::Key_A);
+        QTRY_VERIFY(ascentDlg->property("opened").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!ascentDlg->property("visible").toBool());
 
         // Settings dialog via ','.
         auto *settings = window->findChild<QObject *>("settingsDialog");

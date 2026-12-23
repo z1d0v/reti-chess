@@ -42,8 +42,10 @@ struct TablePalette {
     QString displayName;
     QString tagline;
     QString pieceStyleName;
+    QString pickerSubtitle;
     QString badgeText;
     bool isDark = false;
+    bool hasFightAnimation = false;
     CaptureAnimStyle captureStyle = CaptureAnimStyle::RoninDuel;
     SoundProfile soundProfile = SoundProfile::Ronin;
     int slideDurationMs = 170;

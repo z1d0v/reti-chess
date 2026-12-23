@@ -20,10 +20,12 @@
 
 #include "backend.h"
 #include "board_item.h"
+#include "ceremony_overlay.h"
 #include "chess.h"
 #include "piece_painter.h"
 #include "theme.h"
 #include "translator.h"
+#include "ui_canvas_items.h"
 
 namespace {
 
@@ -162,6 +164,10 @@ int main(int argc, char *argv[]) {
 
     qmlRegisterType<ChessBoardItem>("Reti", 1, 0, "ChessBoardItem");
     qmlRegisterType<PieceGlyphItem>("Reti", 1, 0, "PieceGlyphItem");
+    qmlRegisterType<RetiIconItem>("Reti", 1, 0, "RetiIconItem");
+    qmlRegisterType<RetiMarkItem>("Reti", 1, 0, "RetiMarkItem");
+    qmlRegisterType<MiniBoardPreviewItem>("Reti", 1, 0, "MiniBoardPreviewItem");
+    qmlRegisterType<CeremonyOverlayItem>("Reti", 1, 0, "CeremonyOverlayItem");
 
     Translator translator;
     app.installTranslator(&translator);

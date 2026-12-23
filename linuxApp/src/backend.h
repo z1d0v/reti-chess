@@ -94,6 +94,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool allowsCoachingHint READ allowsCoachingHint NOTIFY stateChanged)
     Q_PROPERTY(bool canRequestCoachingHint READ canRequestCoachingHint NOTIFY stateChanged)
     Q_PROPERTY(bool canResign READ canResign NOTIFY stateChanged)
+    Q_PROPERTY(QString resignPromptText READ resignPromptText NOTIFY stateChanged)
 
     // Ascent Elo ladder
     Q_PROPERTY(bool hasAscentRun READ hasAscentRun NOTIFY ascentChanged)
@@ -115,6 +116,7 @@ class Backend : public QObject {
 
     // Settings
     Q_PROPERTY(QString engineKind READ engineKind NOTIFY settingsChanged)
+    Q_PROPERTY(QString activeEngineLabel READ activeEngineLabel NOTIFY settingsChanged)
     Q_PROPERTY(bool maia3Available READ maia3Available CONSTANT)
     Q_PROPERTY(QString maia3Status READ maia3Status CONSTANT)
     Q_PROPERTY(bool soundEnabled READ soundEnabled NOTIFY settingsChanged)
@@ -130,9 +132,6 @@ class Backend : public QObject {
     Q_PROPERTY(QVariantMap gameEndOverlayData READ gameEndOverlayData NOTIFY overlayChanged)
     Q_PROPERTY(bool ascentCeremonyVisible READ ascentCeremonyVisible NOTIFY overlayChanged)
     Q_PROPERTY(QVariantMap ascentCeremonyData READ ascentCeremonyData NOTIFY overlayChanged)
-
-    // Resign confirmation trigger (from King long-press or right-click)
-    Q_PROPERTY(bool showMoveHistory READ showMoveHistory NOTIFY settingsChanged)
 
 public:
     explicit Backend(Theme *omarchyTheme = nullptr, const QString &stateFilePath = {}, QObject *parent = nullptr);
@@ -204,6 +203,7 @@ public:
     bool allowsCoachingHint() const { return coachingHints_ && mode_ == reti::GameMode::VsComputer && !isAscentGame() && !isPuzzleMode(); }
     bool canRequestCoachingHint() const { return allowsCoachingHint() && isHumanTurn() && !hasPendingPromotion() && !isHintThinking_; }
     bool canResign() const { return !isGameOver() && !isPuzzleMode() && !hasPendingPromotion(); }
+    QString resignPromptText() const;
 
     bool hasAscentRun() const { return ascentRun_.has_value(); }
     bool isAscentGame() const { return activeAscentRungElo_ > 0; }
@@ -222,6 +222,7 @@ public:
     QVariantList puzzleList() const;
 
     QString engineKind() const { return useMaia3_ ? "maia3" : "native"; }
+    QString activeEngineLabel() const { return (useMaia3_ && maia3Available()) ? "Maia-3" : "Built-in C++"; }
     bool maia3Available() const { return maia3_ && maia3_->isAvailable(); }
     QString maia3Status() const { return maia3_ ? QString::fromStdString(maia3_->statusNote()) : QString(); }
     bool soundEnabled() const { return soundEnabled_; }
@@ -231,7 +232,6 @@ public:
     bool moveCommentary() const { return moveCommentary_; }
     bool coachingHints() const { return coachingHints_; }
     bool zenMode() const { return zenMode_; }
-    bool showMoveHistory() const { return showMoveHistory_; }
 
     bool gameEndOverlayVisible() const { return gameEndOverlayVisible_; }
     QVariantMap gameEndOverlayData() const { return gameEndOverlayData_; }
@@ -292,7 +292,6 @@ public:
     Q_INVOKABLE void setMoveCommentary(bool v);
     Q_INVOKABLE void setCoachingHints(bool v);
     Q_INVOKABLE void toggleZenMode();
-    Q_INVOKABLE void toggleMoveHistory();
     Q_INVOKABLE QString exportPgn() const;
 
     // Headless CLI queries (for `reti inspect`, `reti export`, `reti legal`)
@@ -367,7 +366,6 @@ private:
     bool moveCommentary_ = true;
     bool coachingHints_ = false;
     bool zenMode_ = false;
-    bool showMoveHistory_ = false;
     bool manualFlip_ = false;
 
     // Live game state

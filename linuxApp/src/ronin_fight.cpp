@@ -2092,4 +2092,136 @@ void drawRoninDuelFull(QPainter &p,
     strokeLine(p, accentEdge, QPointF(0.0, botY + slant - borderOuter * 0.72), QPointF(boardW, botY - slant - borderOuter * 0.72), borderInner, Qt::FlatCap);
 }
 
+void drawRoninCheckmateClimax(QPainter &p,
+                              QSizeF canvasSize,
+                              qreal progress,
+                              bool isVictory,
+                              Side winnerSide) {
+    const qreal t = clamp01(progress);
+    const qreal w = canvasSize.width();
+    const qreal h = canvasSize.height();
+    const qreal cx = w * 0.5;
+    const qreal groundY = h * 0.58;
+    const qreal fighterH = std::min(w, h) * 0.44;
+
+    const QColor winCloth = (winnerSide == Side::White) ? QColor(0xF7, 0xF1, 0xE2) : QColor(0x1F, 0x26, 0x31);
+    const QColor winShade = (winnerSide == Side::White) ? QColor(0xD9, 0xCD, 0xBA) : QColor(0x12, 0x17, 0x1E);
+    const QColor winSash = (winnerSide == Side::White) ? CRIMSON_SILK : JADE_SILK;
+    const QColor loseCloth = (winnerSide == Side::White) ? QColor(0x1F, 0x26, 0x31) : QColor(0xF7, 0xF1, 0xE2);
+    const QColor loseShade = (winnerSide == Side::White) ? QColor(0x12, 0x17, 0x1E) : QColor(0xD9, 0xCD, 0xBA);
+    const QColor loseSash = (winnerSide == Side::White) ? JADE_SILK : CRIMSON_SILK;
+
+    if (t >= 0.34 && t <= 0.41) {
+        const qreal u = (t - 0.34) / 0.07;
+        p.fillRect(QRectF(0, 0, w, h), QColor(0xFF, 0xFD, 0xF7));
+        drawMangaSpeedLines(p, QPointF(cx, groundY - fighterH * 0.48), 0, 0, w, h, 64, fighterH * 0.32, INK_SUMI, 0.95, 1921);
+        RoninFighterPose dp; dp.root = QPointF(cx + w * 0.16, groundY); dp.facing = -1.0; dp.torsoLean = -0.42; dp.crouch = 0.54; dp.frontArmAngle = -1.6; dp.backArmAngle = 1.2; dp.weaponAngle = -2.0; dp.cloakBillow = 1.6; dp.silhouetteOnly = true;
+        drawMangaArchetype(p, dp, PieceType::King, INK_SUMI, INK_SUMI, Qt::white, INK_SUMI, fighterH, 1.0);
+        RoninFighterPose ap; ap.root = QPointF(cx - w * 0.08, groundY); ap.facing = 1.0; ap.torsoLean = 0.46; ap.crouch = 0.44; ap.frontArmAngle = 0.72; ap.backArmAngle = 1.3; ap.weaponAngle = 0.55; ap.cloakBillow = 1.8; ap.silhouetteOnly = true;
+        drawMangaArchetype(p, ap, PieceType::King, INK_SUMI, INK_SUMI, Qt::white, INK_SUMI, fighterH, 1.0);
+        const qreal sy = groundY - fighterH * 0.50;
+        strokeLine(p, INK_SUMI, QPointF(0, sy + fighterH * 0.46), QPointF(w, sy - fighterH * 0.46), fighterH * (0.28 - 0.06 * u));
+        strokeLine(p, CRIMSON_SILK, QPointF(0, sy + fighterH * 0.46), QPointF(w, sy - fighterH * 0.46), fighterH * 0.16);
+        strokeLine(p, Qt::white, QPointF(0, sy + fighterH * 0.46), QPointF(w, sy - fighterH * 0.46), fighterH * 0.065);
+        return;
+    }
+
+    QPointF shake(0, 0);
+    if (t >= 0.41 && t <= 0.56) {
+        const qreal su = (t - 0.41) / 0.15;
+        const qreal mag = w * 0.020 * (1.0 - su);
+        shake = QPointF(std::sin(t * 320.0) * mag, std::cos(t * 270.0) * mag * 0.7);
+    }
+
+    const qreal moonGrowth = clamp01(t / 0.34);
+    const qreal moonR = std::min(w, h) * (0.26 + 0.08 * moonGrowth);
+    const QPointF moonC(cx + shake.x(), groundY - fighterH * 0.58 + shake.y());
+    QRadialGradient mg(moonC, moonR * 1.95);
+    mg.setColorAt(0.0, withAlpha(isVictory ? CRIMSON_SILK : QColor(0x42, 0x4B, 0x54), 0.42 * moonGrowth));
+    mg.setColorAt(0.55, withAlpha(isVictory ? GOLD_IMPERIAL : QColor(0x1F, 0x27, 0x2E), 0.16 * moonGrowth));
+    mg.setColorAt(1.0, Qt::transparent);
+    p.setPen(Qt::NoPen);
+    p.setBrush(mg);
+    p.drawEllipse(moonC, moonR * 1.95, moonR * 1.95);
+    p.setBrush(withAlpha(isVictory ? CRIMSON_SILK : QColor(0x56, 0x4B, 0x48), 0.28 * moonGrowth));
+    p.drawEllipse(moonC, moonR, moonR);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(withAlpha(GOLD_IMPERIAL, 0.52 * moonGrowth), 3.2));
+    p.drawEllipse(moonC, moonR * 1.06, moonR * 1.06);
+
+    strokeLine(p, withAlpha(INK_SUMI, 0.75), QPointF(0, groundY + shake.y()), QPointF(w, groundY + shake.y()), 3.6);
+
+    if (t < 0.34) {
+        const qreal u = clamp01(t / 0.34);
+        const qreal ease = 1.0 - (1.0 - u) * (1.0 - u);
+        drawMangaSpeedLines(p, moonC, 0, 0, w, h, 44, fighterH * 0.48, INK_SUMI, 0.28 * u, 404);
+        const qreal atkX = cx - w * (0.34 - 0.24 * ease);
+        const qreal defX = cx + w * (0.28 - 0.06 * ease);
+        drawGroundShadow(p, atkX, groundY, fighterH * 0.30);
+        drawGroundShadow(p, defX, groundY, fighterH * 0.30);
+        if (u > 0.25) {
+            const qreal du = (u - 0.25) / 0.75;
+            drawSumiGoldenDragon(p, QPointF(atkX - fighterH * 0.42, groundY - fighterH * 0.48),
+                                 QPointF(atkX + fighterH * (0.20 + 0.85 * du), groundY - fighterH * 0.56),
+                                 fighterH * 0.22, GOLD_IMPERIAL, du * 0.90, u * 6.0);
+        }
+        RoninFighterPose dp; dp.root = QPointF(defX, groundY); dp.facing = -1.0; dp.torsoLean = 0.08; dp.crouch = 0.28; dp.frontArmAngle = -1.25; dp.backArmAngle = 0.65; dp.weaponAngle = -1.58; dp.cloakBillow = 1.3; dp.sashPhase = u * 8.0; dp.expressionIntensity = 0.85;
+        drawMangaArchetype(p, dp, PieceType::King, loseCloth, loseShade, GOLD_IMPERIAL, loseSash, fighterH, 1.0);
+        RoninFighterPose ap; ap.root = QPointF(atkX, groundY); ap.facing = 1.0; ap.torsoLean = 0.36 * ease; ap.crouch = 0.36; ap.frontArmAngle = -2.1 + 2.4 * ease; ap.backArmAngle = 1.15; ap.weaponAngle = -2.65 + 2.75 * ease; ap.cloakBillow = 1.6; ap.sashPhase = u * 10.0; ap.expressionIntensity = 1.0;
+        drawMangaArchetype(p, ap, PieceType::King, winCloth, winShade, GOLD_IMPERIAL, winSash, fighterH, 1.0);
+        if (u > 0.55) {
+            const qreal g = std::sin(((u - 0.55) / 0.45) * kPi);
+            drawSteelGlint(p, QPointF(cx, groundY - fighterH * 0.54), fighterH * 0.48 * g, g, GOLD_LIGHT);
+        }
+    } else {
+        const qreal u = clamp01((t - 0.41) / 0.59);
+        const qreal postBlast = clamp01(u / 0.35);
+        const qreal fadeBlast = clamp01(1.0 - postBlast);
+        const qreal kneel = clamp01(u / 0.30);
+
+        const qreal atkX = cx - w * 0.16 + shake.x();
+        const qreal defX = cx + w * (0.20 + 0.04 * kneel) + shake.x();
+        drawGroundShadow(p, atkX, groundY + shake.y(), fighterH * 0.30);
+        drawGroundShadow(p, defX, groundY + shake.y(), fighterH * 0.30);
+
+        if (fadeBlast > 0.02) {
+            drawSumiGoldenDragon(p, QPointF(atkX - fighterH * 0.30, groundY - fighterH * 0.46),
+                                 QPointF(w * 0.92, groundY - fighterH * 0.58),
+                                 fighterH * 0.26, GOLD_IMPERIAL, fadeBlast * 0.92, 6.0 + u * 8.0);
+            drawCurvedBladeRibbon(p, moonC, fighterH * 0.95, -2.55, 3.85, CRIMSON_SILK, STEEL_BRIGHT, fadeBlast * 0.90, fighterH * 0.14);
+            drawImpactBurst(p, QPointF(defX, groundY - fighterH * 0.50), postBlast, GOLD_IMPERIAL, fighterH * 1.15);
+            drawBallisticSparks(p, QPointF(defX, groundY - fighterH * 0.50), postBlast, 56, fighterH * 1.20, 2026, GOLD_IMPERIAL);
+        }
+
+        RoninFighterPose dp; dp.root = QPointF(defX, groundY + shake.y()); dp.facing = -1.0; dp.torsoLean = 0.22 * kneel; dp.crouch = 0.42 + 0.46 * kneel; dp.frontArmAngle = 0.72; dp.backArmAngle = 1.0; dp.weaponAngle = 1.55; dp.cloakBillow = 1.35; dp.sashPhase = 10.0 + u * 6.0; dp.expressionIntensity = 0.2;
+        drawMangaArchetype(p, dp, PieceType::King, loseCloth, loseShade, GOLD_IMPERIAL, loseSash, fighterH, 0.92);
+
+        RoninFighterPose ap; ap.root = QPointF(atkX, groundY + shake.y()); ap.facing = 1.0; ap.torsoLean = 0.08; ap.crouch = 0.18; ap.frontArmAngle = 0.48; ap.backArmAngle = 1.1; ap.weaponAngle = 0.78; ap.cloakBillow = 1.55; ap.sashPhase = 10.0 + u * 8.0; ap.expressionIntensity = 0.90;
+        drawMangaArchetype(p, ap, PieceType::King, winCloth, winShade, GOLD_IMPERIAL, winSash, fighterH, 1.0);
+
+        drawDriftingPetals(p, QPointF(cx - w * 0.25, groundY - fighterH * 0.55), u * 0.9, 1.0, 30, fighterH * 1.65);
+        drawDriftingPetals(p, QPointF(cx + w * 0.10, groundY - fighterH * 0.25), std::min(1.0, u * 0.85 + 0.15), 1.0, 24, fighterH * 1.45);
+
+        const qreal sealT = clamp01((t - 0.48) / 0.12);
+        if (sealT > 0.0) {
+            const qreal sc = 1.65 - 0.65 * sealT;
+            const qreal sz = fighterH * 0.34 * sc;
+            const qreal sx = cx + fighterH * 0.64 - sz * 0.5;
+            const qreal sy = moonC.y() - fighterH * 0.52 - sz * 0.5;
+            p.setPen(Qt::NoPen);
+            p.setBrush(withAlpha(CRIMSON_SILK, 0.95 * sealT));
+            p.drawRoundedRect(QRectF(sx, sy, sz, sz), 8.0, 8.0);
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(withAlpha(QColor(0xFF, 0xF7, 0xE8), 0.90 * sealT), 2.4));
+            p.drawRoundedRect(QRectF(sx + 5.0, sy + 5.0, sz - 10.0, sz - 10.0), 5.0, 5.0);
+            QFont sf(QStringLiteral("Noto Sans CJK JP"));
+            sf.setPixelSize(static_cast<int>(std::clamp(sz * 0.36, 12.0, 28.0)));
+            sf.setWeight(QFont::Black);
+            p.setFont(sf);
+            p.setPen(withAlpha(QColor(0xFF, 0xF7, 0xE8), 0.96 * sealT));
+            p.drawText(QRectF(sx, sy, sz, sz), Qt::AlignCenter, QStringLiteral("勝負"));
+        }
+    }
+}
+
 } // namespace reti

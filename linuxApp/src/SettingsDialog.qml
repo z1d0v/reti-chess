@@ -9,306 +9,828 @@ Dialog {
     anchors.centerIn: Overlay.overlay
     modal: true
     focus: true
-    padding: 20
+    padding: 0
+    width: Math.min(548, parent ? parent.width - 32 : 548)
     Material.roundedScale: theme.radius
 
     readonly property var pal: backend.palette
+    readonly property int activeTableIndex: {
+        var list = backend.tables
+        for (var i = 0; i < list.length; ++i) {
+            if (list[i].key === backend.activeTable) return i
+        }
+        return 0
+    }
+    readonly property var activeTableMeta: {
+        var list = backend.tables
+        return list.length > dlg.activeTableIndex ? list[dlg.activeTableIndex] : null
+    }
+
+    onOpened: {
+        tableCarousel.positionViewAtIndex(Math.max(0, dlg.activeTableIndex - 1), ListView.Beginning)
+    }
 
     background: Rectangle {
         color: pal.surfaceElev
         border.width: 1
         border.color: pal.hairline
-        radius: Math.max(8, Math.min(14, theme.radius + 6))
+        radius: Math.max(12, Math.min(16, theme.radius + 8))
+    }
+
+    // Sleek custom pill toggle row (exact mobile RetiToggleRow rhythm)
+    component RetiToggleRow: Item {
+        id: trow
+        property string title: ""
+        property string subtitle: ""
+        property bool checked: false
+        signal toggled(bool value)
+
+        Layout.fillWidth: true
+        implicitHeight: 50
+
+        RowLayout {
+            anchors.fill: parent
+            spacing: 14
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Label {
+                    Layout.fillWidth: true
+                    text: trow.title
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    color: pal.ink
+                    elide: Text.ElideRight
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: trow.subtitle
+                    font.pixelSize: 11
+                    color: pal.muted
+                    elide: Text.ElideRight
+                }
+            }
+
+            Rectangle {
+                id: pillTrack
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 24
+                radius: 12
+                color: trow.checked ? pal.accent : pal.surface
+                border.width: 1
+                border.color: trow.checked ? pal.accent : pal.hairline
+
+                Behavior on color { ColorAnimation { duration: 150 } }
+
+                Rectangle {
+                    width: 18
+                    height: 18
+                    radius: 9
+                    y: 3
+                    x: trow.checked ? 21 : 3
+                    color: trow.checked ? pal.onAccent : pal.muted
+
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: trow.toggled(!trow.checked)
+        }
+    }
+
+    // Hairline-divided About metadata row (exact mobile AboutMetaRow)
+    component AboutMetaRow: Rectangle {
+        id: mrow
+        property string label: ""
+        property string value: ""
+        property bool accentValue: false
+        property bool clickable: false
+        signal clicked()
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: 38
+        color: mrow.clickable && mrowArea.containsMouse ? pal.surfacePressed : "transparent"
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 12
+
+            Label {
+                text: mrow.label
+                font.pixelSize: 12
+                color: pal.muted
+            }
+            Item { Layout.fillWidth: true }
+            RowLayout {
+                spacing: 5
+                Label {
+                    text: mrow.value
+                    font.family: mrow.accentValue ? "" : "JetBrains Mono"
+                    font.pixelSize: 12
+                    font.weight: mrow.accentValue ? Font.DemiBold : Font.Normal
+                    color: mrow.accentValue ? pal.accent : pal.inkSoft
+                    elide: Text.ElideRight
+                }
+                RetiIconItem {
+                    visible: mrow.clickable
+                    Layout.preferredWidth: 13
+                    Layout.preferredHeight: 13
+                    iconName: "externalLink"
+                    color: mrow.accentValue ? pal.accent : pal.muted
+                    strokeWidth: 1.85
+                }
+            }
+        }
+
+        MouseArea {
+            id: mrowArea
+            anchors.fill: parent
+            enabled: mrow.clickable
+            hoverEnabled: true
+            cursorShape: mrow.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: mrow.clicked()
+        }
     }
 
     contentItem: Flickable {
         id: setFlick
-        implicitWidth: 532
-        implicitHeight: Math.min(620, setCol.implicitHeight)
+        implicitWidth: 544
+        implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 84 : 640), setCol.implicitHeight + 40)
         contentWidth: width
-        contentHeight: setCol.implicitHeight
+        contentHeight: setCol.implicitHeight + 40
         clip: true
+        boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
         ColumnLayout {
             id: setCol
-            width: setFlick.width - 10
-            spacing: 14
+            x: 22
+            y: 20
+            width: setFlick.width - 44
+            spacing: 16
 
+            // Header
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: qsTr("Settings"); font.pixelSize: 22; font.weight: Font.DemiBold; color: pal.ink }
+                Label {
+                    text: qsTr("Settings")
+                    font.pixelSize: 21
+                    font.weight: Font.DemiBold
+                    color: pal.ink
+                }
                 Item { Layout.fillWidth: true }
-                Button { flat: true; text: "✕"; onClicked: dlg.close() }
-            }
-
-            // Tables & Sets (exact order: Ronin -> Washi -> Fable -> Modern -> Walnut -> Omarchy)
-            Label { text: qsTr("TABLES & SETS"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.8; color: pal.accent }
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 3
-                columnSpacing: 8
-                rowSpacing: 8
-
-                Repeater {
-                    model: backend.tables
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        readonly property bool sel: backend.activeTable === modelData.key
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 110
-                        radius: Math.max(8, theme.radius + 2)
-                        color: sel ? pal.accentWash : pal.surface
-                        border.width: sel ? 2 : 1
-                        border.color: sel ? pal.accent : pal.hairline
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 6
-
-                            // Mini 2x2 board swatch with live vector pieces
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 52
-                                radius: 5
-                                clip: true
-                                border.width: 1
-                                border.color: modelData.boardBorder
-
-                                GridLayout {
-                                    anchors.fill: parent
-                                    columns: 2
-                                    columnSpacing: 0; rowSpacing: 0
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: modelData.lightSquare }
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: modelData.darkSquare }
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: modelData.darkSquare }
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: modelData.lightSquare }
-                                }
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 10
-                                    PieceGlyphItem {
-                                        Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                                        pieceType: "knight"; isWhite: true
-                                        tableKey: modelData.key; themeSource: theme
-                                    }
-                                    PieceGlyphItem {
-                                        Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                                        pieceType: "queen"; isWhite: false
-                                        tableKey: modelData.key; themeSource: theme
-                                    }
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Label {
-                                    text: modelData.displayName
-                                    font.pixelSize: 13
-                                    font.weight: sel ? Font.DemiBold : Font.Medium
-                                    color: sel ? pal.accent : pal.ink
-                                    Layout.fillWidth: true
-                                }
-                                Label {
-                                    text: String(index + 1)
-                                    font.family: "JetBrains Mono"
-                                    font.pixelSize: 10
-                                    color: pal.muted
-                                }
-                            }
-                            Label {
-                                text: modelData.pieceStyleName
-                                font.pixelSize: 10
-                                color: pal.muted
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                backend.selectTable(modelData.key)
-                                dlg.close()
-                            }
-                        }
+                Rectangle {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    radius: 16
+                    color: setCloseArea.containsMouse ? pal.surfacePressed : pal.surface
+                    border.width: 1
+                    border.color: pal.hairline
+                    RetiIconItem {
+                        anchors.centerIn: parent
+                        width: 14; height: 14
+                        iconName: "close"
+                        color: pal.muted
+                        strokeWidth: 2.0
+                    }
+                    MouseArea {
+                        id: setCloseArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: dlg.close()
                     }
                 }
             }
 
-            // Computer Engine
-            Label { text: qsTr("COMPUTER ENGINE"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.8; color: pal.accent }
-
+            // =================================================================
+            // 1. TABLES & SETS — Un-stretched Horizontal Square-Board Carousel
+            // =================================================================
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: qsTr("TABLES & SETS")
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.0
+                        color: pal.muted
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        text: (dlg.activeTableMeta ? dlg.activeTableMeta.displayName : "")
+                                  + " · " + (dlg.activeTableIndex + 1) + " / " + backend.tables.length
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: pal.accent
+                    }
+                }
+
+                // Horizontal carousel + edge fades + clickable ‹ / › chevrons
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 136
+
+                    ListView {
+                        id: tableCarousel
+                        anchors.fill: parent
+                        orientation: ListView.Horizontal
+                        spacing: 10
+                        clip: true
+                        rightMargin: 28
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: backend.tables
+
+                        readonly property bool canScrollBack: contentX > 4
+                        readonly property bool canScrollFwd: (contentWidth - width - contentX) > 4
+
+                        WheelHandler {
+                            onWheel: function(event) {
+                                var delta = (Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y))
+                                                ? -event.angleDelta.x : -event.angleDelta.y
+                                var maxX = Math.max(0, tableCarousel.contentWidth - tableCarousel.width)
+                                tableCarousel.contentX = Math.max(0, Math.min(maxX, tableCarousel.contentX + delta * 0.55))
+                            }
+                        }
+
+                        delegate: Rectangle {
+                            id: tableCard
+                            required property var modelData
+                            required property int index
+                            readonly property bool sel: backend.activeTable === modelData.key
+                            width: 114
+                            height: 134
+                            radius: 12
+                            color: tableCard.sel ? pal.accentWash : (cardMouse.containsMouse ? pal.surfacePressed : pal.surface)
+                            border.width: tableCard.sel ? 1.5 : 1
+                            border.color: tableCard.sel ? pal.accent : pal.hairline
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 9
+                                spacing: 6
+
+                                // True 1:1 square 74×74 miniature board with live pieces
+                                MiniBoardPreviewItem {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 74
+                                    Layout.preferredHeight: 74
+                                    tableKey: tableCard.modelData.key
+                                    layoutKind: "setPreview"
+                                    themeSource: theme
+                                }
+
+                                Label {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: tableCard.modelData.displayName
+                                    font.pixelSize: 13
+                                    font.weight: tableCard.sel ? Font.DemiBold : Font.Medium
+                                    color: tableCard.sel ? pal.accent : pal.ink
+                                    elide: Text.ElideRight
+                                }
+
+                                Label {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: tableCard.modelData.pickerSubtitle || tableCard.modelData.pieceStyleName
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 10
+                                    color: tableCard.modelData.hasFightAnimation ? tableCard.modelData.accent : pal.muted
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            MouseArea {
+                                id: cardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    backend.selectTable(tableCard.modelData.key)
+                                    dlg.close()
+                                }
+                            }
+                        }
+                    }
+
+                    // Left edge fade + clickable ‹ chevron
+                    Rectangle {
+                        visible: tableCarousel.canScrollBack
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 40
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: pal.surfaceElev }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 26; height: 26; radius: 13
+                            color: leftChevArea.containsMouse ? pal.accentWash : pal.surfaceElev
+                            border.width: 1
+                            border.color: pal.accentHairline
+
+                            RetiIconItem {
+                                anchors.centerIn: parent
+                                width: 13; height: 13
+                                iconName: "chevronLeft"
+                                color: pal.accent
+                                strokeWidth: 2.0
+                            }
+                            MouseArea {
+                                id: leftChevArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: tableCarousel.contentX = Math.max(0, tableCarousel.contentX - 248)
+                            }
+                        }
+                    }
+
+                    // Right edge fade + clickable › chevron
+                    Rectangle {
+                        visible: tableCarousel.canScrollFwd
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 44
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 1.0; color: pal.surfaceElev }
+                        }
+
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 26; height: 26; radius: 13
+                            color: rightChevArea.containsMouse ? pal.accentWash : pal.surfaceElev
+                            border.width: 1
+                            border.color: pal.accentHairline
+
+                            RetiIconItem {
+                                anchors.centerIn: parent
+                                width: 13; height: 13
+                                iconName: "chevronRight"
+                                color: pal.accent
+                                strokeWidth: 2.0
+                            }
+                            MouseArea {
+                                id: rightChevArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var maxX = Math.max(0, tableCarousel.contentWidth - tableCarousel.width)
+                                    tableCarousel.contentX = Math.min(maxX, tableCarousel.contentX + 248)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Animated Pill-Dot Progress Track
+                Row {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 6
+                    Repeater {
+                        model: backend.tables
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool isSel: backend.activeTable === modelData.key
+                            height: 4
+                            width: isSel ? 18 : 5
+                            radius: 2
+                            color: isSel ? pal.accent : pal.mutedDim
+
+                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    backend.selectTable(modelData.key)
+                                    tableCarousel.positionViewAtIndex(index, ListView.Contain)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Active table tagline + badge
+                Label {
+                    Layout.fillWidth: true
+                    text: dlg.activeTableMeta
+                              ? (dlg.activeTableMeta.tagline
+                                 + (dlg.activeTableMeta.badgeText && dlg.activeTableMeta.badgeText.length > 0
+                                        ? (" · " + dlg.activeTableMeta.badgeText) : ""))
+                              : ""
+                    font.pixelSize: 12
+                    color: pal.muted
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+
+            // =================================================================
+            // 2. COMPUTER ENGINE
+            // =================================================================
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Label {
+                    text: qsTr("COMPUTER ENGINE")
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.0
+                    color: pal.muted
+                }
 
                 Rectangle {
                     id: nativeCard
-                    Layout.fillWidth: true
-                    implicitHeight: 50
-                    radius: Math.max(6, theme.radius + 2)
                     readonly property bool sel: backend.engineKind === "native"
-                    color: sel ? pal.accentWash : pal.surface
-                    border.width: sel ? 1.5 : 1
-                    border.color: sel ? pal.accent : pal.hairline
+                    Layout.fillWidth: true
+                    implicitHeight: 54
+                    radius: 10
+                    color: nativeCard.sel ? pal.accentWash : (nativeArea.containsMouse ? pal.surfacePressed : pal.surface)
+                    border.width: 1
+                    border.color: nativeCard.sel ? pal.accent : pal.hairline
 
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
                         ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Label { text: qsTr("Built-in Native C++"); font.pixelSize: 13; font.weight: Font.Medium; color: pal.ink }
-                            Label { text: qsTr("Default · fast tactical search & sharp endgames"); font.pixelSize: 11; color: pal.muted }
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Label {
+                                text: qsTr("Built-in Native C++")
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                color: nativeCard.sel ? pal.accent : pal.ink
+                            }
+                            Label {
+                                text: qsTr("Default · fast tactical search & sharp endgames")
+                                font.pixelSize: 11
+                                color: pal.muted
+                            }
                         }
-                        Label { visible: nativeCard.sel; text: "✓"; font.pixelSize: 14; color: pal.accent }
+                        RetiIconItem {
+                            visible: nativeCard.sel
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                            iconName: "check"
+                            color: pal.accent
+                            strokeWidth: 2.0
+                        }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.selectEngineKind("native") }
+                    MouseArea {
+                        id: nativeArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: backend.selectEngineKind("native")
+                    }
                 }
 
                 Rectangle {
                     id: maiaCard
+                    readonly property bool sel: backend.engineKind === "maia3"
                     Layout.fillWidth: true
                     implicitHeight: 54
-                    radius: Math.max(6, theme.radius + 2)
-                    readonly property bool sel: backend.engineKind === "maia3"
-                    color: sel ? pal.accentWash : pal.surface
-                    border.width: sel ? 1.5 : 1
-                    border.color: sel ? pal.accent : pal.hairline
+                    radius: 10
+                    color: maiaCard.sel ? pal.accentWash : (maiaArea.containsMouse ? pal.surfacePressed : pal.surface)
+                    border.width: 1
+                    border.color: maiaCard.sel ? pal.accent : pal.hairline
 
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
                         ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Label { text: qsTr("Maia-3 (5M Neural)"); font.pixelSize: 13; font.weight: Font.Medium; color: pal.ink }
+                            Layout.fillWidth: true
+                            spacing: 2
                             Label {
+                                text: qsTr("Maia-3 (5M Neural)")
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                color: maiaCard.sel ? pal.accent : pal.ink
+                            }
+                            Label {
+                                Layout.fillWidth: true
                                 text: backend.maia3Available
                                           ? qsTr("Human-like moves trained on real games (600–2400)")
                                           : backend.maia3Status
                                 font.pixelSize: 11
                                 color: pal.muted
                                 elide: Text.ElideRight
-                                Layout.fillWidth: true
                             }
                         }
-                        Label { visible: maiaCard.sel; text: "✓"; font.pixelSize: 14; color: pal.accent }
-                    }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.selectEngineKind("maia3") }
-                }
-            }
-
-            // Board & Feel toggles
-            Label { text: qsTr("BOARD & FEEL"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.8; color: pal.accent }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Sound effects"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Per-table synthesized acoustics & duel sounds"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.soundEnabled; onToggled: backend.setSoundEnabled(checked) }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Table animations"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Signature glides, Zen ink & capture duels (off for simple mode)"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.tableAnimations; onToggled: backend.setTableAnimations(checked) }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Board coordinates"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Files a–h and ranks 1–8 tucked inside edge squares"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.showCoordinates; onToggled: backend.setShowCoordinates(checked) }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Legal move hints"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Quiet dots showing reachable empty squares"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.showLegalHints; onToggled: backend.setShowLegalHints(checked) }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Move commentary"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Natural 1–2 sentence tactical & opening insights"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.moveCommentary; onToggled: backend.setMoveCommentary(checked) }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        Label { Layout.fillWidth: true; text: qsTr("Coaching hints"); font.pixelSize: 13; color: pal.ink }
-                        Label { Layout.fillWidth: true; text: qsTr("Suggested move + explanation in casual vs-Computer play"); font.pixelSize: 11; color: pal.muted; elide: Text.ElideRight }
-                    }
-                    Switch { checked: backend.coachingHints; onToggled: backend.setCoachingHints(checked) }
-                }
-            }
-
-            // About Reti
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: aboutRow.implicitHeight + 24
-                radius: Math.max(8, theme.radius + 2)
-                color: pal.surface
-                border.width: 1
-                border.color: pal.hairline
-
-                RowLayout {
-                    id: aboutRow
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 12
-
-                    Rectangle {
-                        Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: 10
-                        color: pal.surfaceElev; border.width: 1; border.color: pal.hairline
-                        PieceGlyphItem {
-                            anchors.centerIn: parent; width: 40; height: 40
-                            pieceType: "knight"; isWhite: true
-                            tableKey: backend.activeTable; themeSource: theme
+                        RetiIconItem {
+                            visible: maiaCard.sel
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                            iconName: "check"
+                            color: pal.accent
+                            strokeWidth: 2.0
                         }
                     }
+                    MouseArea {
+                        id: maiaArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: backend.selectEngineKind("maia3")
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+
+            // =================================================================
+            // 3. BOARD & FEEL
+            // =================================================================
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Label {
+                    Layout.bottomMargin: 4
+                    text: qsTr("BOARD & FEEL")
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.0
+                    color: pal.muted
+                }
+
+                RetiToggleRow {
+                    title: qsTr("Sound effects")
+                    subtitle: qsTr("Per-table synthesized acoustics & duel sounds")
+                    checked: backend.soundEnabled
+                    onToggled: function(v) { backend.setSoundEnabled(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Table animations")
+                    subtitle: qsTr("Signature glides, Zen ink & capture duels (off for simple mode)")
+                    checked: backend.tableAnimations
+                    onToggled: function(v) { backend.setTableAnimations(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Board coordinates")
+                    subtitle: qsTr("Files a–h and ranks 1–8 tucked inside edge squares")
+                    checked: backend.showCoordinates
+                    onToggled: function(v) { backend.setShowCoordinates(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Legal move hints")
+                    subtitle: qsTr("Subtle dots on empty legal destination squares when a piece is selected")
+                    checked: backend.showLegalHints
+                    onToggled: function(v) { backend.setShowLegalHints(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Move commentary")
+                    subtitle: qsTr("Balanced chess insights — scroll or press [ to peek at the previous move")
+                    checked: backend.moveCommentary
+                    onToggled: function(v) { backend.setMoveCommentary(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Coaching hints")
+                    subtitle: qsTr("Suggests a move with a strategic & tactical explanation (casual AI only)")
+                    checked: backend.coachingHints
+                    onToggled: function(v) { backend.setCoachingHints(v) }
+                }
+                RetiToggleRow {
+                    title: qsTr("Zen mode")
+                    subtitle: qsTr("Hide header, companion cards, and footer for pure focus")
+                    checked: backend.zenMode
+                    onToggled: function() { backend.toggleZenMode() }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+
+            // =================================================================
+            // 4. ABOUT — Refined Studio Card (exact port of mobile SettingsSheet)
+            // =================================================================
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Label {
+                    text: qsTr("ABOUT")
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.0
+                    color: pal.muted
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: aboutCardCol.implicitHeight
+                    radius: 14
+                    clip: true
+                    color: pal.surface
+                    border.width: 1
+                    border.color: pal.hairline
 
                     ColumnLayout {
-                        Layout.fillWidth: true; spacing: 2
-                        Label { text: "Reti Chess · v1.2.3"; font.pixelSize: 13; font.weight: Font.DemiBold; color: pal.ink }
-                        Label { text: qsTr("Developed by z1d0v · Offline, zero cloud, native Qt 6"); font.pixelSize: 11; color: pal.muted }
-                    }
+                        id: aboutCardCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
 
-                    Button {
-                        flat: true
-                        text: qsTr("1921 Study")
-                        onClicked: { backend.startReti1921Study(); dlg.close() }
+                        // Top Identity & 1921 Réti Story
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.margins: 16
+                            spacing: 12
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                Rectangle {
+                                    Layout.preferredWidth: 48
+                                    Layout.preferredHeight: 48
+                                    radius: 12
+                                    color: pal.surfaceElev
+                                    border.width: 1
+                                    border.color: pal.accentHairline
+
+                                    RetiMarkItem {
+                                        anchors.centerIn: parent
+                                        width: 42
+                                        height: 42
+                                        tableKey: backend.activeTable
+                                        themeSource: theme
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 3
+
+                                    RowLayout {
+                                        spacing: 8
+                                        Label {
+                                            text: "Reti"
+                                            font.pixelSize: 19
+                                            font.weight: Font.DemiBold
+                                            color: pal.ink
+                                        }
+                                        Rectangle {
+                                            Layout.preferredHeight: 20
+                                            implicitWidth: verLbl.implicitWidth + 14
+                                            radius: 6
+                                            color: pal.accentWash
+                                            border.width: 1
+                                            border.color: pal.accentHairline
+                                            Label {
+                                                id: verLbl
+                                                anchors.centerIn: parent
+                                                text: "v1.2.3"
+                                                font.family: "JetBrains Mono"
+                                                font.pixelSize: 11
+                                                font.weight: Font.Medium
+                                                color: pal.accent
+                                            }
+                                        }
+                                    }
+
+                                    Label {
+                                        text: qsTr("Chess, distilled")
+                                        font.pixelSize: 12
+                                        color: pal.muted
+                                    }
+                                }
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: qsTr("Named for Richard Réti's 1921 four-piece endgame study — one quiet diagonal king walk solving two impossible goals at once.")
+                                font.pixelSize: 13
+                                lineHeight: 1.42
+                                color: pal.inkSoft
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        // Hairline-divided metadata rows
+                        Rectangle {
+                            visible: Boolean(backend.ascentRecordMap.hasRecord)
+                            Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline
+                        }
+                        AboutMetaRow {
+                            visible: Boolean(backend.ascentRecordMap.hasRecord)
+                            label: qsTr("Ascent record")
+                            value: (backend.ascentRecordMap.bestRunElo || 0) + " · " + (backend.ascentRecordMap.rankLabel || "")
+                            accentValue: true
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+                        AboutMetaRow {
+                            label: qsTr("Developed by")
+                            value: "z1d0v"
+                            accentValue: true
+                            clickable: true
+                            onClicked: Qt.openUrlExternally("https://github.com/z1d0v")
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+                        AboutMetaRow {
+                            label: qsTr("Privacy")
+                            value: qsTr("100% offline · Zero ads or tracking")
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+                        AboutMetaRow {
+                            label: qsTr("AI engines")
+                            value: qsTr("Native C++ · Maia-3 5M (CSSLab)")
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+                        AboutMetaRow {
+                            label: qsTr("License")
+                            value: "GNU AGPL-3.0"
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: pal.hairline }
+
+                        // Interactive Accent-Washed 1921 Réti Study Footer Row
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: studyRow.implicitHeight + 26
+                            color: studyRowArea.containsMouse ? pal.accentWash : Qt.rgba(pal.accentWash.r, pal.accentWash.g, pal.accentWash.b, pal.accentWash.a * 0.65)
+
+                            RowLayout {
+                                id: studyRow
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
+                                spacing: 10
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Label {
+                                        text: qsTr("Play the 1921 Réti Study")
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        color: pal.accent
+                                    }
+                                    Label {
+                                        text: qsTr("White to move and draw · Classic 4-piece composition")
+                                        font.pixelSize: 11
+                                        color: pal.muted
+                                    }
+                                }
+
+                                RetiIconItem {
+                                    Layout.preferredWidth: 16
+                                    Layout.preferredHeight: 16
+                                    iconName: "chevronRight"
+                                    color: pal.accent
+                                    strokeWidth: 1.9
+                                }
+                            }
+
+                            MouseArea {
+                                id: studyRowArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    backend.startReti1921Study()
+                                    dlg.close()
+                                }
+                            }
+                        }
                     }
                 }
             }

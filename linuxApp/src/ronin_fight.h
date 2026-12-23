@@ -42,4 +42,11 @@ void drawRoninDuelFull(QPainter &p,
                        qreal attackerRotationBase,
                        qreal defenderRotationBase);
 
+// Full-window 4.2-second Ronin Manga Checkmate Climax (Shobu Ari!).
+void drawRoninCheckmateClimax(QPainter &p,
+                              QSizeF canvasSize,
+                              qreal progress,
+                              bool isVictory,
+                              Side winnerSide);
+
 } // namespace reti

@@ -28,8 +28,10 @@ TablePalette makeRonin() {
     p.displayName = "Ronin";
     p.tagline = "Sunlit emerald courtyard & Imperial gilded chessmen";
     p.pieceStyleName = "Imperial Filigree";
+    p.pickerSubtitle = "Teens · Duel";
     p.badgeText = "Martial arts & katana duels";
     p.isDark = false;
+    p.hasFightAnimation = true;
     p.captureStyle = CaptureAnimStyle::RoninDuel;
     p.soundProfile = SoundProfile::Ronin;
     p.slideDurationMs = 170;
@@ -82,7 +84,9 @@ TablePalette makeWashi() {
     p.displayName = "Washi";
     p.tagline = "Warm paper, sumi ink & slow-motion Zen";
     p.pieceStyleName = "Zen · Slow-mo";
+    p.pickerSubtitle = "Zen · Slow-mo";
     p.isDark = false;
+    p.hasFightAnimation = false;
     p.captureStyle = CaptureAnimStyle::WashiZen;
     p.soundProfile = SoundProfile::Woodblock;
     p.slideDurationMs = 420;
@@ -135,8 +139,10 @@ TablePalette makeFable() {
     p.displayName = "Fable";
     p.tagline = "Sunlit meadow & friendly wooden characters";
     p.pieceStyleName = "Storybook";
+    p.pickerSubtitle = "Kids · Fight";
     p.badgeText = "Comic capture scuffle";
     p.isDark = false;
+    p.hasFightAnimation = true;
     p.captureStyle = CaptureAnimStyle::FableScuffle;
     p.soundProfile = SoundProfile::Storybook;
     p.slideDurationMs = 195;
@@ -189,7 +195,9 @@ TablePalette makeModern() {
     p.displayName = "Modern";
     p.tagline = "Obsidian, alabaster & champagne gold";
     p.pieceStyleName = "Architectural";
+    p.pickerSubtitle = "Architectural";
     p.isDark = true;
+    p.hasFightAnimation = false;
     p.captureStyle = CaptureAnimStyle::ModernArchitectural;
     p.soundProfile = SoundProfile::Slate;
     p.slideDurationMs = 220;
@@ -242,7 +250,9 @@ TablePalette makeWalnut() {
     p.displayName = "Walnut";
     p.tagline = "Satin maple & roasted walnut · 1849 Collector Staunton";
     p.pieceStyleName = "Collector Staunton";
+    p.pickerSubtitle = "1849 Staunton";
     p.isDark = true;
+    p.hasFightAnimation = false;
     p.captureStyle = CaptureAnimStyle::WalnutHeirloom;
     p.soundProfile = SoundProfile::Hardwood;
     p.slideDurationMs = 280;
@@ -307,8 +317,10 @@ TablePalette makeOmarchy(const Theme *theme) {
     p.displayName = "Omarchy";
     p.tagline = "Follows your live desktop theme & accent";
     p.pieceStyleName = "Live Desktop";
+    p.pickerSubtitle = "Live Desktop";
     p.badgeText = "Follows colors.toml live";
     p.isDark = !light;
+    p.hasFightAnimation = false;
     p.captureStyle = CaptureAnimStyle::ModernArchitectural;
     p.soundProfile = SoundProfile::Slate;
     p.slideDurationMs = 210;
@@ -406,8 +418,10 @@ QVariantMap TablePalette::toVariantMap() const {
         {"displayName", displayName},
         {"tagline", tagline},
         {"pieceStyleName", pieceStyleName},
+        {"pickerSubtitle", pickerSubtitle},
         {"badgeText", badgeText},
         {"isDark", isDark},
+        {"hasFightAnimation", hasFightAnimation},
         {"bg", bg},
         {"surface", surface},
         {"surfaceElev", surfaceElev},

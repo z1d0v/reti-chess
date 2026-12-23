@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import Reti 1.0
 
 Dialog {
     id: dlg
@@ -9,6 +10,7 @@ Dialog {
     modal: true
     focus: true
     padding: 20
+    width: Math.min(430, parent ? parent.width - 32 : 430)
     Material.roundedScale: theme.radius
 
     readonly property var pal: backend.palette
@@ -17,25 +19,49 @@ Dialog {
         color: pal.surfaceElev
         border.width: 1
         border.color: pal.hairline
-        radius: Math.max(8, Math.min(14, theme.radius + 6))
+        radius: Math.max(12, Math.min(16, theme.radius + 8))
     }
 
     contentItem: ColumnLayout {
-        implicitWidth: 400
+        implicitWidth: 390
         spacing: 12
 
         RowLayout {
             Layout.fillWidth: true
-            Label { text: qsTr("Keyboard shortcuts"); font.pixelSize: 18; font.weight: Font.DemiBold; color: pal.ink }
+            Label {
+                text: qsTr("Keyboard shortcuts")
+                font.pixelSize: 19
+                font.weight: Font.DemiBold
+                color: pal.ink
+            }
             Item { Layout.fillWidth: true }
-            Button { flat: true; text: "✕"; onClicked: dlg.close() }
+            Rectangle {
+                Layout.preferredWidth: 30
+                Layout.preferredHeight: 30
+                radius: 15
+                color: scCloseArea.containsMouse ? pal.surfacePressed : pal.surface
+                border.width: 1
+                border.color: pal.hairline
+                RetiIconItem {
+                    anchors.centerIn: parent
+                    width: 13; height: 13
+                    iconName: "close"
+                    color: pal.muted
+                    strokeWidth: 2.0
+                }
+                MouseArea {
+                    id: scCloseArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: dlg.close()
+                }
+            }
         }
 
-        GridLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 20
-            rowSpacing: 6
+            spacing: 7
 
             Repeater {
                 model: [
@@ -43,11 +69,11 @@ Dialog {
                     { k: "Space / Enter", d: qsTr("Select, move, or skip fight animation") },
                     { k: "1 – 6", d: qsTr("Switch table (Ronin → Omarchy)") },
                     { k: "N / Ctrl+N", d: qsTr("Play Hub / Quick restart") },
+                    { k: "A", d: qsTr("Open Ascent ladder") },
                     { k: "H", d: qsTr("Coaching or puzzle hint") },
                     { k: "Ctrl+Z", d: qsTr("Undo move") },
                     { k: "[ / ]", d: qsTr("Previous / Latest commentary") },
                     { k: "F", d: qsTr("Flip board") },
-                    { k: "B", d: qsTr("Toggle move history") },
                     { k: "Tab", d: qsTr("Zen mode") },
                     { k: ",", d: qsTr("Settings") },
                     { k: "? / F1", d: qsTr("Show shortcuts") },
@@ -55,7 +81,6 @@ Dialog {
                 ]
                 delegate: RowLayout {
                     required property var modelData
-                    Layout.columnSpan: 2
                     Layout.fillWidth: true
                     spacing: 12
                     Label {
@@ -63,6 +88,7 @@ Dialog {
                         text: modelData.k
                         font.family: "JetBrains Mono"
                         font.pixelSize: 12
+                        font.weight: Font.Medium
                         color: pal.accent
                     }
                     Label {

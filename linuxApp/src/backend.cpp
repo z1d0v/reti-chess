@@ -59,6 +59,43 @@ QVariantList capturedToVariant(const std::vector<reti::PieceType> &list) {
     return out;
 }
 
+QString earlyFallTitleForTable(reti::TableId id) {
+    switch (id) {
+    case reti::TableId::Ronin:   return "Back to the Dojo";
+    case reti::TableId::Washi:   return "Humble Apprentice";
+    case reti::TableId::Fable:   return "Dizzy Tumble!";
+    case reti::TableId::Walnut:  return "Toppled Pawn";
+    case reti::TableId::Modern:
+    case reti::TableId::Omarchy: return "First Step, Pure Zen";
+    }
+    return "Back to the Dojo";
+}
+
+QString ceremonyFlavorForTable(reti::TableId id, const QString &tier) {
+    if (tier == "new_record") {
+        switch (id) {
+        case reti::TableId::Ronin:   return "The blade is sheathed under falling blossoms — a new personal peak across the courtyard.";
+        case reti::TableId::Washi:   return "A single unbroken sumi stroke marks a new summit.";
+        case reti::TableId::Fable:   return "The whole wooden kingdom is cheering your brand-new record!";
+        case reti::TableId::Walnut:  return "Timeless precision — a new high mark across satin maple and roasted walnut.";
+        case reti::TableId::Modern:
+        case reti::TableId::Omarchy: return "Clarity, calculation, and quiet geometry — a new personal best.";
+        }
+    }
+    if (tier == "milestone") {
+        return "A sharp, composed climb — ready to push one rung higher next time.";
+    }
+    switch (id) {
+    case reti::TableId::Ronin:   return "Your katana slipped right out of the scabbard — every master starts with a tumble.";
+    case reti::TableId::Washi:   return "One autumn leaf falls quietly. Tomorrow's board begins fresh.";
+    case reti::TableId::Fable:   return "A few dizzy stars and a wobbly crown — ready for an instant rematch!";
+    case reti::TableId::Walnut:  return "Even a grandmaster knocks over a pawn once in a while.";
+    case reti::TableId::Modern:
+    case reti::TableId::Omarchy: return "Minimal steps, maximum humility. Try another climb.";
+    }
+    return "Minimal steps, maximum humility. Try another climb.";
+}
+
 } // namespace
 
 Backend::Backend(Theme *omarchyTheme, const QString &stateFilePath, QObject *parent)
@@ -161,6 +198,17 @@ bool Backend::isHumanTurn() const {
     }
     if (mode_ == reti::GameMode::VsComputer) return board_.turn == humanSide_;
     return true;
+}
+
+QString Backend::resignPromptText() const {
+    if (isAscentGame()) {
+        return "Tip your King to resign this rung? One loss ends your Ascent run.";
+    }
+    if (mode_ == reti::GameMode::VsComputer) {
+        return "Tip your King to concede this game?";
+    }
+    return QString("%1 tips the King to concede this match?")
+        .arg(board_.turn == reti::Side::White ? "White" : "Black");
 }
 
 QString Backend::headerModeTag() const {
@@ -289,6 +337,7 @@ QVariantMap Backend::ascentRunMap() const {
         {"losses", r.losses()},
         {"highestBotBeaten", r.highestBotBeaten()},
         {"aggregateAccuracy", r.aggregateAccuracyPercent()},
+        {"totalMeasuredMoves", r.totalMeasuredMoves()},
         {"isFinished", r.isFinished},
         {"finalRunElo", r.finalRunElo},
         {"finalPlayQualityElo", r.finalPlayQualityElo},
@@ -873,6 +922,7 @@ void Backend::triggerGameEndOverlay(reti::GameOutcome outcome) {
     if (!tableAnimations_) return;
     gameEndOverlayData_ = {
         {"kind", isDraw ? "draw" : (isDefeat ? "defeat" : "victory")},
+        {"tableKey", activeTable()},
         {"title", QString::fromStdString(reti::outcomeTitle(outcome))},
         {"subtitle", QString::fromStdString(reti::outcomeSubtitle(outcome))},
         {"isCheckmate", cm},
@@ -890,16 +940,26 @@ void Backend::triggerAscentCeremony(const reti::AscentRunState &r) {
                        : ((r.wins() == 0 && r.draws() == 0) ? "early_fall" : "milestone");
     bool isFirst = (tier == "new_record");
     bool isLast = (tier == "early_fall");
-    sound_->playCeremony(activeTablePalette().soundProfile, isFirst, isLast, soundEnabled_);
+    const auto pal = activeTablePalette();
+    sound_->playCeremony(pal.soundProfile, isFirst, isLast, soundEnabled_);
 
     QString summary = (r.wins() == 0 && r.draws() == 0)
                           ? QString("Fell at %1").arg(r.startElo)
                           : (r.draws() > 0
                                  ? QString("%1W · %2D · Peak %3").arg(r.wins()).arg(r.draws()).arg(std::max(r.highestBotBeaten(), r.startElo))
                                  : QString("%1W · Peak %2").arg(r.wins()).arg(r.highestBotBeaten()));
+    QString headline = (tier == "new_record")
+                           ? QString("New Record · %1 Elo").arg(r.finalRunElo)
+                           : (tier == "early_fall"
+                                  ? earlyFallTitleForTable(activeTable_)
+                                  : QString("Ascent · %1 Elo").arg(r.finalRunElo));
     auto rank = reti::ascentRankForElo(r.finalRunElo);
     ascentCeremonyData_ = {
         {"tier", tier},
+        {"tableKey", activeTable()},
+        {"tableDisplayName", pal.displayName},
+        {"headline", headline},
+        {"flavorLine", ceremonyFlavorForTable(activeTable_, tier)},
         {"runElo", r.finalRunElo},
         {"playQualityElo", r.finalPlayQualityElo},
         {"accuracyPercent", r.finalAccuracyPercent},
@@ -1521,7 +1581,6 @@ void Backend::setCoachingHints(bool v) {
     saveState();
 }
 void Backend::toggleZenMode() { zenMode_ = !zenMode_; emit settingsChanged(); saveState(); }
-void Backend::toggleMoveHistory() { showMoveHistory_ = !showMoveHistory_; emit settingsChanged(); saveState(); }
 
 QString Backend::exportPgn() const {
     return QString::fromStdString(reti::GameRules::exportPgn(
@@ -1593,7 +1652,6 @@ void Backend::saveState() const {
         {"moveCommentary", moveCommentary_},
         {"coachingHints", coachingHints_},
         {"zenMode", zenMode_},
-        {"showMoveHistory", showMoveHistory_},
     };
 
     QJsonArray ucis;
@@ -1682,7 +1740,6 @@ void Backend::loadState() {
         moveCommentary_ = s.value("moveCommentary").toBool(true);
         coachingHints_ = s.value("coachingHints").toBool(false);
         zenMode_ = s.value("zenMode").toBool(false);
-        showMoveHistory_ = s.value("showMoveHistory").toBool(false);
     }
 
     const QJsonObject rec = root.value("ascentRecord").toObject();
