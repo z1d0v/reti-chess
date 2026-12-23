@@ -215,6 +215,7 @@ ApplicationWindow {
         property string label: ""
         property string keyHint: ""
         property bool activeAccent: false
+        property bool dangerHover: false
         property bool showBadgeDot: false
         property bool actionEnabled: true
         property string tooltipText: ""
@@ -224,7 +225,9 @@ ApplicationWindow {
         implicitWidth: Math.max(46, fabCol.implicitWidth + 12)
         Layout.preferredHeight: 42
         radius: win.smallRadius
-        color: fabArea.containsMouse && fab.actionEnabled ? pal.surfaceElev : "transparent"
+        color: fabArea.containsMouse && fab.actionEnabled
+                   ? (fab.dangerHover ? pal.dangerWash : pal.surfaceElev)
+                   : "transparent"
 
         ColumnLayout {
             id: fabCol
@@ -241,7 +244,9 @@ ApplicationWindow {
                     iconName: fab.iconName
                     color: !fab.actionEnabled
                                ? pal.mutedDim
-                               : (fab.activeAccent ? pal.accent : (fabArea.containsMouse ? pal.ink : pal.inkSoft))
+                               : (fab.dangerHover && fabArea.containsMouse
+                                      ? pal.danger
+                                      : (fab.activeAccent ? pal.accent : (fabArea.containsMouse ? pal.ink : pal.inkSoft)))
                     strokeWidth: 1.8
                 }
 
@@ -266,7 +271,9 @@ ApplicationWindow {
                 font.weight: fab.activeAccent ? Font.DemiBold : Font.Medium
                 color: !fab.actionEnabled
                            ? pal.mutedDim
-                           : (fab.activeAccent ? pal.accent : pal.muted)
+                           : (fab.dangerHover && fabArea.containsMouse
+                                  ? pal.danger
+                                  : (fab.activeAccent ? pal.accent : pal.muted))
             }
         }
 
@@ -350,6 +357,161 @@ ApplicationWindow {
 
         ToolTip.visible: pillArea.containsMouse
         ToolTip.text: qsTr("Play hub (N) · Right-click for quick rematch")
+    }
+
+    // Wide Desktop Split Two-Slot Commentary Card (Top half = Opponent/Top Player, Bottom half = You/Bottom Player)
+    component SplitCommentaryCard: Rectangle {
+        id: splitCard
+        objectName: "splitCommentaryCard"
+        readonly property bool hasOpening: backend.openingWhisper.length > 0
+        implicitHeight: (splitCard.hasOpening ? 31 : 0) + 132 + 1 + 132
+        radius: win.cornerRadius
+        color: pal.surfaceElev
+        border.width: 1
+        border.color: pal.hairline
+        clip: true
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // Quiet Opening Name header band (appears once an opening is recognized)
+            Rectangle {
+                visible: splitCard.hasOpening
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                color: Qt.rgba(pal.surface.r, pal.surface.g, pal.surface.b, 0.55)
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: 15
+                    anchors.rightMargin: 15
+                    text: backend.openingWhisper
+                    font.family: "JetBrains Mono"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: pal.accent
+                    elide: Text.ElideRight
+                }
+            }
+            Rectangle {
+                visible: splitCard.hasOpening
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: pal.hairline
+            }
+
+            // TOP COMPARTMENT — Opponent / Top Player (mirrors top PlayerStrip)
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 132
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 15
+                    anchors.rightMargin: 15
+                    anchors.topMargin: 12
+                    anchors.bottomMargin: 12
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 7
+                        Rectangle {
+                            Layout.preferredWidth: 6
+                            Layout.preferredHeight: 6
+                            radius: 3
+                            color: backend.topCommentRecent ? pal.accent : pal.mutedDim
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: backend.topCommentTag.length > 0 ? backend.topCommentTag : backend.topPlayerLabel
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
+                            font.weight: backend.topCommentRecent ? Font.DemiBold : Font.Medium
+                            color: backend.topCommentRecent ? pal.accent : pal.muted
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        text: backend.topCommentText.length > 0
+                                  ? backend.topCommentText
+                                  : qsTr("Waiting across the board…")
+                        font.pixelSize: 13
+                        lineHeight: 1.38
+                        color: backend.topCommentText.length > 0
+                                   ? (backend.topCommentRecent ? pal.ink : pal.inkSoft)
+                                   : pal.mutedDim
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // Crisp hairline divider splitting the two halves
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: pal.hairline
+            }
+
+            // BOTTOM COMPARTMENT — You / Bottom Player (mirrors bottom PlayerStrip)
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 132
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 15
+                    anchors.rightMargin: 15
+                    anchors.topMargin: 12
+                    anchors.bottomMargin: 12
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 7
+                        Rectangle {
+                            Layout.preferredWidth: 6
+                            Layout.preferredHeight: 6
+                            radius: 3
+                            color: backend.bottomCommentRecent ? pal.accent : pal.mutedDim
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: backend.bottomCommentTag.length > 0 ? backend.bottomCommentTag : backend.bottomPlayerLabel
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
+                            font.weight: backend.bottomCommentRecent ? Font.DemiBold : Font.Medium
+                            color: backend.bottomCommentRecent ? pal.accent : pal.muted
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        text: backend.bottomCommentText.length > 0
+                                  ? backend.bottomCommentText
+                                  : qsTr("Make your opening move.")
+                        font.pixelSize: 13
+                        lineHeight: 1.38
+                        color: backend.bottomCommentText.length > 0
+                                   ? (backend.bottomCommentRecent ? pal.ink : pal.inkSoft)
+                                   : pal.muted
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
     }
 
     // Reusable 3-Band Pixel-Locked Commentary / GameOver / PuzzleSolved Component
@@ -1274,6 +1436,16 @@ ApplicationWindow {
                                     onClicked: backend.toggleFlipBoard()
                                 }
 
+                                FooterActionButton {
+                                    visible: backend.showResignAction
+                                    iconName: "flag"
+                                    label: qsTr("Resign")
+                                    keyHint: "^⇧R"
+                                    dangerHover: true
+                                    tooltipText: qsTr("Resign game (Ctrl+Shift+R) · or right-click your King")
+                                    onClicked: resignDialog.open()
+                                }
+
                                 Item { Layout.fillWidth: true }
 
                                 FooterActionButton {
@@ -1325,9 +1497,17 @@ ApplicationWindow {
                                 id: railCol
                                 width: railFlick.width
                                 spacing: 12
+                                readonly property bool postGamePhase: backend.isGameOver || (backend.isPuzzleMode && backend.puzzleSolved)
 
-                                // 3A. Move Commentary / GameOverBanner / PuzzleSolvedBanner (never overwritten by Hints!)
+                                // 3A-1. Split Two-Slot Commentary Card (live non-puzzle play — always shows BOTH Opponent & You!)
+                                SplitCommentaryCard {
+                                    visible: !railCol.postGamePhase && !backend.isPuzzleMode && backend.moveCommentary
+                                    Layout.fillWidth: true
+                                }
+
+                                // 3A-2. Puzzle Prompt / GameOverBanner / PuzzleSolvedBanner
                                 CommentaryOrBannerCard {
+                                    visible: railCol.postGamePhase || backend.isPuzzleMode
                                     Layout.fillWidth: true
                                     framed: true
                                 }
@@ -1440,9 +1620,79 @@ ApplicationWindow {
                                     }
                                 }
 
-                                // 3C. Always-visible Ascent Hero Card
+                                // 3B-2. Quiet Live Ascent Rung Pill (shown during live play ONLY when an Ascent run is active)
                                 Rectangle {
-                                    id: ascentHeroCard
+                                    visible: !railCol.postGamePhase && backend.hasAscentRun && !backend.ascentFinished
+                                    Layout.fillWidth: true
+                                    implicitHeight: 48
+                                    radius: win.cornerRadius
+                                    color: liveAscArea.containsMouse ? pal.accentWash : pal.surfaceElev
+                                    border.width: 1
+                                    border.color: pal.accentHairline
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+
+                                        MiniBoardPreviewItem {
+                                            Layout.preferredWidth: 30
+                                            Layout.preferredHeight: 30
+                                            tableKey: backend.activeTable
+                                            layoutKind: "ascentBadge"
+                                            pieceType: backend.ascentRunMap.rankPiece || "pawn"
+                                            themeSource: theme
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Label {
+                                                text: qsTr("LIVE CLIMB") + " · " + backend.ascentCurrentRungElo + " ELO"
+                                                font.family: "JetBrains Mono"
+                                                font.pixelSize: 10
+                                                font.weight: Font.DemiBold
+                                                color: pal.accent
+                                            }
+                                            Label {
+                                                text: (backend.ascentRunMap.wins || 0) + "W · " + (backend.ascentRunMap.draws || 0) + "D"
+                                                font.family: "JetBrains Mono"
+                                                font.pixelSize: 11
+                                                color: pal.muted
+                                            }
+                                        }
+                                        RetiIconItem {
+                                            Layout.preferredWidth: 14
+                                            Layout.preferredHeight: 14
+                                            iconName: "chevronRight"
+                                            color: pal.accent
+                                            strokeWidth: 1.9
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: liveAscArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: function(mouse) {
+                                            if (mouse.button === Qt.RightButton) endAscentDialog.open()
+                                            else ascentDialog.open()
+                                        }
+                                    }
+                                }
+
+                                // 3C–3E. Next-Activity Mode Launchers — revealed ONLY after a game or puzzle ends!
+                                ColumnLayout {
+                                    objectName: "postGameLaunchers"
+                                    visible: railCol.postGamePhase
+                                    Layout.fillWidth: true
+                                    spacing: 12
+
+                                    // 3C. Ascent Hero Card
+                                    Rectangle {
+                                        id: ascentHeroCard
                                     Layout.fillWidth: true
                                     implicitHeight: Math.max(134, ascentHeroRow.implicitHeight + 26)
                                     radius: win.cornerRadius + 2
@@ -1751,6 +2001,7 @@ ApplicationWindow {
                                         onClicked: playHubDialog.openSection("puzzles")
                                     }
                                 }
+                                }
                             }
                         }
 
@@ -1806,6 +2057,17 @@ ApplicationWindow {
                                 keyHint: "F"
                                 tooltipText: qsTr("Flip board (F)")
                                 onClicked: backend.toggleFlipBoard()
+                            }
+
+                            FooterActionButton {
+                                objectName: "resignFooterButton"
+                                visible: backend.showResignAction
+                                iconName: "flag"
+                                label: qsTr("Resign")
+                                keyHint: "^⇧R"
+                                dangerHover: true
+                                tooltipText: qsTr("Resign game (Ctrl+Shift+R) · or right-click your King")
+                                onClicked: resignDialog.open()
                             }
 
                             Item { Layout.fillWidth: true }
@@ -2084,7 +2346,6 @@ ApplicationWindow {
         id: playHubDialog
         objectName: "playHubDialog"
         onOpenAscentRequested: ascentDialog.open()
-        onRequestResign: resignDialog.open()
     }
 
     AscentDialog {

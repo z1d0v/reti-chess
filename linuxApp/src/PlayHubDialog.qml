@@ -14,7 +14,6 @@ Dialog {
     Material.roundedScale: theme.radius
 
     signal openAscentRequested()
-    signal requestResign()
 
     readonly property var pal: backend.palette
     property string section: "computer" // "computer" | "two_player" | "puzzles"
@@ -24,6 +23,20 @@ Dialog {
     property string chosenClock: backend.clockPreset
     property string puzzleTier: ""
     property int focusGroup: -1
+
+    readonly property var difficultyTiers: [
+        { id: "sprout", label: qsTr("Sprout"), elo: "~600" },
+        { id: "casual", label: qsTr("Casual"), elo: "~1000" },
+        { id: "club",   label: qsTr("Club"),   elo: "~1400" },
+        { id: "strong", label: qsTr("Strong"), elo: "~1800" },
+        { id: "master", label: qsTr("Master"), elo: "~2200" }
+    ]
+    readonly property int difficultyIndex: {
+        for (var i = 0; i < dlg.difficultyTiers.length; ++i) {
+            if (dlg.difficultyTiers[i].id === dlg.chosenDifficulty) return i
+        }
+        return 1
+    }
 
     function openSection(sec) {
         dlg.section = sec
@@ -43,7 +56,8 @@ Dialog {
                 dlg.focusGroup = 0
                 dlg.chosenSide = dlg.cycleArray(["white", "random", "black"], dlg.chosenSide, delta)
             } else if (dlg.focusGroup === 1) {
-                dlg.chosenDifficulty = dlg.cycleArray(["sprout", "casual", "club", "strong", "master"], dlg.chosenDifficulty, delta)
+                var nextIdx = Math.max(0, Math.min(4, dlg.difficultyIndex + delta))
+                dlg.chosenDifficulty = dlg.difficultyTiers[nextIdx].id
             } else {
                 dlg.chosenClock = dlg.cycleArray(clocks, dlg.chosenClock, delta)
             }
@@ -87,11 +101,12 @@ Dialog {
 
     contentItem: Flickable {
         id: hubFlick
+        objectName: "playHubFlickable"
         focus: true
         implicitWidth: 536
-        implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 84 : 620), contentCol.implicitHeight + 40)
+        implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 64 : 640), contentCol.implicitHeight + 36)
         contentWidth: width
-        contentHeight: contentCol.implicitHeight + 40
+        contentHeight: contentCol.implicitHeight + 36
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
@@ -122,9 +137,9 @@ Dialog {
         ColumnLayout {
             id: contentCol
             x: 22
-            y: 20
+            y: 18
             width: hubFlick.width - 44
-            spacing: 14
+            spacing: 11
 
             // Sheet Header
             RowLayout {
@@ -132,31 +147,31 @@ Dialog {
                 spacing: 10
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 1
                     Label {
                         Layout.fillWidth: true
                         text: qsTr("Play")
-                        font.pixelSize: 21
+                        font.pixelSize: 20
                         font.weight: Font.DemiBold
                         color: pal.ink
                     }
                     Label {
                         Layout.fillWidth: true
                         text: qsTr("Choose a mode and set the table.")
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         color: pal.muted
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    radius: 16
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+                    radius: 15
                     color: closeArea.containsMouse ? pal.surfacePressed : pal.surface
                     border.width: 1
                     border.color: pal.hairline
                     RetiIconItem {
                         anchors.centerIn: parent
-                        width: 14; height: 14
+                        width: 13; height: 13
                         iconName: "close"
                         color: pal.muted
                         strokeWidth: 2.0
@@ -175,8 +190,8 @@ Dialog {
             Rectangle {
                 id: hubAscentBanner
                 Layout.fillWidth: true
-                implicitHeight: 108
-                radius: 14
+                implicitHeight: 88
+                radius: 13
                 clip: true
                 border.width: 1.25
                 border.color: hubAscentArea.containsMouse ? pal.accent : pal.accentHairline
@@ -192,7 +207,7 @@ Dialog {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: 210
+                    width: 196
                     opacity: 0.88
                     tableKey: backend.activeTable
                     layoutKind: "ascentStaircase"
@@ -201,12 +216,15 @@ Dialog {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    anchors.topMargin: 10
+                    anchors.bottomMargin: 10
                     spacing: 12
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 3
+                        spacing: 2
 
                         Label {
                             text: (backend.hasAscentRun && !backend.ascentFinished)
@@ -221,22 +239,22 @@ Dialog {
                         }
                         Label {
                             text: qsTr("Ascent")
-                            font.pixelSize: 18
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                             color: pal.ink
                         }
                         Label {
                             Layout.fillWidth: true
                             text: qsTr("Climb against stronger bots until one loss ends the run.")
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             color: pal.muted
                             elide: Text.ElideRight
                         }
                     }
 
                     MiniBoardPreviewItem {
-                        Layout.preferredWidth: 46
-                        Layout.preferredHeight: 46
+                        Layout.preferredWidth: 42
+                        Layout.preferredHeight: 42
                         tableKey: backend.activeTable
                         layoutKind: "ascentBadge"
                         pieceType: (backend.hasAscentRun && !backend.ascentFinished)
@@ -248,9 +266,9 @@ Dialog {
                     }
 
                     Rectangle {
-                        Layout.preferredHeight: 30
-                        implicitWidth: climbBtnRow.implicitWidth + 18
-                        radius: 15
+                        Layout.preferredHeight: 28
+                        implicitWidth: climbBtnRow.implicitWidth + 16
+                        radius: 14
                         color: hubAscentArea.containsMouse ? pal.accentBright : pal.accent
 
                         RowLayout {
@@ -295,7 +313,7 @@ Dialog {
                     id: compModeCard
                     readonly property bool sel: dlg.section === "computer"
                     Layout.fillWidth: true
-                    implicitHeight: 104
+                    implicitHeight: 84
                     radius: 12
                     color: compModeCard.sel ? pal.accentWash : (compModeArea.containsMouse ? pal.surfacePressed : pal.surface)
                     border.width: compModeCard.sel ? 1.5 : 1
@@ -303,13 +321,13 @@ Dialog {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 4
+                        anchors.margins: 9
+                        spacing: 3
 
                         MiniBoardPreviewItem {
                             Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 82
-                            Layout.preferredHeight: 42
+                            Layout.preferredWidth: 70
+                            Layout.preferredHeight: 34
                             tableKey: backend.activeTable
                             layoutKind: "computerVignette"
                             themeSource: theme
@@ -317,7 +335,7 @@ Dialog {
                         Label {
                             Layout.alignment: Qt.AlignHCenter
                             text: qsTr("vs Computer")
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: compModeCard.sel ? pal.accent : pal.ink
                         }
@@ -342,7 +360,7 @@ Dialog {
                     id: twoModeCard
                     readonly property bool sel: dlg.section === "two_player"
                     Layout.fillWidth: true
-                    implicitHeight: 104
+                    implicitHeight: 84
                     radius: 12
                     color: twoModeCard.sel ? pal.accentWash : (twoModeArea.containsMouse ? pal.surfacePressed : pal.surface)
                     border.width: twoModeCard.sel ? 1.5 : 1
@@ -350,13 +368,13 @@ Dialog {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 4
+                        anchors.margins: 9
+                        spacing: 3
 
                         MiniBoardPreviewItem {
                             Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 82
-                            Layout.preferredHeight: 42
+                            Layout.preferredWidth: 70
+                            Layout.preferredHeight: 34
                             tableKey: backend.activeTable
                             layoutKind: "humanVignette"
                             themeSource: theme
@@ -364,7 +382,7 @@ Dialog {
                         Label {
                             Layout.alignment: Qt.AlignHCenter
                             text: qsTr("2 Players")
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: twoModeCard.sel ? pal.accent : pal.ink
                         }
@@ -391,55 +409,54 @@ Dialog {
                 id: puzModeCard
                 readonly property bool sel: dlg.section === "puzzles"
                 Layout.fillWidth: true
-                implicitHeight: 54
-                radius: 12
+                implicitHeight: 46
+                radius: 11
                 color: puzModeCard.sel ? pal.accentWash : (puzModeArea.containsMouse ? pal.surfacePressed : pal.surface)
                 border.width: puzModeCard.sel ? 1.25 : 1
                 border.color: puzModeCard.sel ? pal.accent : pal.hairline
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 13
-                    anchors.rightMargin: 13
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
                     spacing: 10
 
                     Rectangle {
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
-                        radius: 16
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        radius: 14
                         color: puzModeCard.sel ? pal.accent : pal.surfaceElev
                         border.width: 1
                         border.color: puzModeCard.sel ? pal.accent : pal.hairline
 
                         RetiIconItem {
                             anchors.centerIn: parent
-                            width: 16; height: 16
+                            width: 14; height: 14
                             iconName: "puzzle"
                             color: puzModeCard.sel ? pal.onAccent : pal.accent
                             strokeWidth: 1.85
                         }
                     }
 
-                    ColumnLayout {
+                    Label {
+                        text: qsTr("Puzzles & Studies")
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: puzModeCard.sel ? pal.accent : pal.ink
+                    }
+
+                    Label {
                         Layout.fillWidth: true
-                        spacing: 1
-                        Label {
-                            text: qsTr("Puzzles & Studies")
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            color: puzModeCard.sel ? pal.accent : pal.ink
-                        }
-                        Label {
-                            text: backend.solvedPuzzleCount + " / " + backend.totalPuzzleCount + " " + qsTr("classic tactics & endgames")
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 11
-                            color: pal.muted
-                        }
+                        text: "· " + backend.solvedPuzzleCount + " / " + backend.totalPuzzleCount + " " + qsTr("classic tactics & endgames")
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 11
+                        color: pal.muted
+                        elide: Text.ElideRight
                     }
 
                     RetiIconItem {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
+                        Layout.preferredWidth: 15
+                        Layout.preferredHeight: 15
                         iconName: "chevronRight"
                         color: puzModeCard.sel ? pal.accent : pal.muted
                         strokeWidth: 1.85
@@ -461,11 +478,11 @@ Dialog {
                 color: pal.hairline
             }
 
-            // 4A. CONTEXTUAL CONFIGURATOR: vs COMPUTER
+            // 4A. CONTEXTUAL CONFIGURATOR: vs COMPUTER (Zero-Scroll Fit!)
             ColumnLayout {
                 visible: dlg.section === "computer"
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: 9
 
                 Label {
                     text: qsTr("PLAY AS")
@@ -491,7 +508,7 @@ Dialog {
                             required property var modelData
                             readonly property bool sel: dlg.chosenSide === modelData.id
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 54
+                            Layout.preferredHeight: 44
                             radius: 10
                             color: sideChip.sel ? pal.accentWash : (sideArea.containsMouse ? pal.surfacePressed : pal.surface)
                             border.width: sideChip.sel ? 1.5 : 1
@@ -499,11 +516,11 @@ Dialog {
 
                             RowLayout {
                                 anchors.centerIn: parent
-                                spacing: 8
+                                spacing: 7
 
                                 Item {
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 28
+                                    Layout.preferredWidth: 26
+                                    Layout.preferredHeight: 26
                                     PieceGlyphItem {
                                         visible: sideChip.modelData.id !== "random"
                                         anchors.fill: parent
@@ -540,14 +557,34 @@ Dialog {
                     }
                 }
 
+                // TACTILE 5-STOP STRENGTH SLIDER (Sprout ~600 -> Master ~2200)
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    spacing: 8
                     Label {
                         text: qsTr("STRENGTH")
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.0
                         color: dlg.focusGroup === 1 ? pal.accent : pal.muted
+                    }
+                    Rectangle {
+                        Layout.preferredHeight: 20
+                        implicitWidth: tierBadgeLbl.implicitWidth + 14
+                        radius: 6
+                        color: pal.accentWash
+                        border.width: 1
+                        border.color: pal.accentHairline
+                        Label {
+                            id: tierBadgeLbl
+                            anchors.centerIn: parent
+                            text: dlg.difficultyTiers[dlg.difficultyIndex].label + " · " + dlg.difficultyTiers[dlg.difficultyIndex].elo
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: pal.accent
+                        }
                     }
                     Item { Layout.fillWidth: true }
                     Label {
@@ -558,80 +595,133 @@ Dialog {
                     }
                 }
 
-                // Vertical Strength Rows with 5 Rising Elo Bars
-                ColumnLayout {
+                Rectangle {
+                    id: strengthCard
                     Layout.fillWidth: true
-                    spacing: 6
+                    Layout.preferredHeight: 62
+                    radius: 11
+                    color: pal.surface
+                    border.width: dlg.focusGroup === 1 ? 1.25 : 1
+                    border.color: dlg.focusGroup === 1 ? pal.accent : pal.hairline
 
-                    Repeater {
-                        model: [
-                            { id: "sprout", label: qsTr("Sprout"), elo: "~600", level: 1 },
-                            { id: "casual", label: qsTr("Casual"), elo: "~1000", level: 2 },
-                            { id: "club", label: qsTr("Club"), elo: "~1400", level: 3 },
-                            { id: "strong", label: qsTr("Strong"), elo: "~1800", level: 4 },
-                            { id: "master", label: qsTr("Master"), elo: "~2200", level: 5 }
-                        ]
-                        delegate: Rectangle {
-                            id: diffRow
-                            required property var modelData
-                            readonly property bool sel: dlg.chosenDifficulty === modelData.id
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 8
+                        spacing: 6
+
+                        // Stepped Track + Interactive Thumb
+                        Item {
+                            id: trackArea
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 42
-                            radius: 10
-                            color: diffRow.sel ? pal.accentWash : (diffArea.containsMouse ? pal.surfacePressed : pal.surface)
-                            border.width: diffRow.sel ? 1.25 : 1
-                            border.color: diffRow.sel ? pal.accent : pal.hairline
+                            Layout.preferredHeight: 22
+                            readonly property real padX: 12
+                            readonly property real spanW: Math.max(1, width - padX * 2)
+                            readonly property real thumbX: padX + (dlg.difficultyIndex / 4.0) * spanW
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 13
-                                anchors.rightMargin: 13
-                                spacing: 10
+                            // Background track
+                            Rectangle {
+                                x: trackArea.padX
+                                width: trackArea.spanW
+                                height: 4
+                                radius: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: pal.hairline
+                            }
 
-                                Label {
-                                    text: diffRow.modelData.label
-                                    font.pixelSize: 13
-                                    font.weight: diffRow.sel ? Font.DemiBold : Font.Medium
-                                    color: diffRow.sel ? pal.accent : pal.ink
+                            // Active filled track
+                            Rectangle {
+                                x: trackArea.padX
+                                width: Math.max(0, trackArea.thumbX - trackArea.padX)
+                                height: 4
+                                radius: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: pal.accent
+                                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            }
+
+                            // 5 crisp stop dots
+                            Repeater {
+                                model: 5
+                                delegate: Rectangle {
+                                    required property int index
+                                    width: 8
+                                    height: 8
+                                    radius: 4
+                                    x: trackArea.padX + (index / 4.0) * trackArea.spanW - 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: (index <= dlg.difficultyIndex) ? pal.accent : pal.surfaceElev
+                                    border.width: 1.5
+                                    border.color: (index <= dlg.difficultyIndex) ? pal.accent : pal.mutedDim
                                 }
-                                Item { Layout.fillWidth: true }
-                                Label {
-                                    text: diffRow.modelData.elo
-                                    font.family: "JetBrains Mono"
-                                    font.pixelSize: 11
-                                    color: diffRow.sel ? pal.accent : pal.muted
-                                }
+                            }
 
-                                // 5 Rising Strength Bars
-                                Row {
-                                    spacing: 3
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Repeater {
-                                        model: 5
-                                        delegate: Item {
-                                            required property int index
-                                            width: 4
-                                            height: 16
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom
-                                                width: 4
-                                                height: 4 + index * 3
-                                                radius: 2
-                                                color: (index < diffRow.modelData.level)
-                                                           ? (diffRow.sel ? pal.accent : pal.inkSoft)
-                                                           : pal.hairline
-                                            }
-                                        }
-                                    }
+                            // Tactile circular thumb
+                            Rectangle {
+                                width: 18
+                                height: 18
+                                radius: 9
+                                x: trackArea.thumbX - 9
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: pal.accent
+                                border.width: 2
+                                border.color: pal.surfaceElev
+                                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 6
+                                    height: 6
+                                    radius: 3
+                                    color: pal.onAccent
                                 }
                             }
 
                             MouseArea {
-                                id: diffArea
                                 anchors.fill: parent
-                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: dlg.chosenDifficulty = diffRow.modelData.id
+                                function updateFromX(mx) {
+                                    var t = Math.max(0, Math.min(1, (mx - trackArea.padX) / trackArea.spanW))
+                                    var idx = Math.round(t * 4)
+                                    dlg.chosenDifficulty = dlg.difficultyTiers[idx].id
+                                }
+                                onPressed: function(mouse) { updateFromX(mouse.x) }
+                                onPositionChanged: function(mouse) { if (pressed) updateFromX(mouse.x) }
+                            }
+                        }
+
+                        // Aligned 5-stop tier labels positioned dead-center beneath each stop dot!
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 16
+
+                            Repeater {
+                                model: dlg.difficultyTiers
+                                delegate: Label {
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool sel: dlg.difficultyIndex === index
+                                    readonly property real stopX: trackArea.padX + (index / 4.0) * trackArea.spanW
+                                    x: index === 0
+                                           ? Math.max(0, stopX - 6)
+                                           : (index === 4
+                                                  ? Math.min(parent.width - width, stopX - width + 6)
+                                                  : Math.round(stopX - width * 0.5))
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.label
+                                    font.pixelSize: 11
+                                    font.weight: sel ? Font.DemiBold : Font.Normal
+                                    color: sel ? pal.accent : pal.muted
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: dlg.chosenDifficulty = modelData.id
+                                    }
+                                }
                             }
                         }
                     }
@@ -642,7 +732,7 @@ Dialog {
             ColumnLayout {
                 visible: dlg.section === "two_player"
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 9
 
                 Label {
                     text: qsTr("BOARD LAYOUT")
@@ -666,7 +756,7 @@ Dialog {
                             required property var modelData
                             readonly property bool sel: dlg.twoPlayerMode === modelData.id
                             Layout.fillWidth: true
-                            implicitHeight: 152
+                            implicitHeight: 138
                             radius: 12
                             color: layoutCard.sel ? pal.accentWash : (layoutArea.containsMouse ? pal.surfacePressed : pal.surface)
                             border.width: layoutCard.sel ? 1.5 : 1
@@ -674,13 +764,13 @@ Dialog {
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 6
+                                anchors.margins: 10
+                                spacing: 5
 
                                 MiniBoardPreviewItem {
                                     Layout.alignment: Qt.AlignHCenter
-                                    Layout.preferredWidth: 80
-                                    Layout.preferredHeight: 80
+                                    Layout.preferredWidth: 74
+                                    Layout.preferredHeight: 74
                                     tableKey: backend.activeTable
                                     layoutKind: layoutCard.modelData.kind
                                     themeSource: theme
@@ -716,7 +806,7 @@ Dialog {
             ColumnLayout {
                 visible: dlg.section !== "puzzles"
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
 
                 Label {
                     text: qsTr("CLOCK")
@@ -766,7 +856,7 @@ Dialog {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: 42
                     radius: 11
                     color: startBtnArea.containsMouse ? pal.accentBright : pal.accent
 
@@ -783,11 +873,7 @@ Dialog {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            var modeToStart = (dlg.section === "computer") ? "vs_computer" : dlg.twoPlayerMode
-                            backend.startNewGame(modeToStart, dlg.chosenSide, dlg.chosenDifficulty, dlg.chosenClock)
-                            dlg.close()
-                        }
+                        onClicked: dlg.launchCurrentSelection()
                     }
                 }
             }
@@ -877,7 +963,7 @@ Dialog {
                             required property var modelData
                             visible: dlg.puzzleTier === "" || modelData.tier === dlg.puzzleTier
                             Layout.fillWidth: true
-                            Layout.preferredHeight: visible ? 44 : 0
+                            Layout.preferredHeight: visible ? 42 : 0
                             radius: 10
                             color: modelData.active ? pal.accentWash : (puzRowArea.containsMouse ? pal.surfacePressed : pal.surface)
                             border.width: 1
@@ -935,35 +1021,6 @@ Dialog {
                                 }
                             }
                         }
-                    }
-                }
-            }
-
-            // Quiet Resign backup link when a live game has moves
-            Rectangle {
-                visible: backend.canResign && backend.sanHistory.length > 0
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-                radius: 10
-                color: resignBtnArea.containsMouse ? pal.dangerWash : "transparent"
-                border.width: 1
-                border.color: pal.hairline
-
-                Label {
-                    anchors.centerIn: parent
-                    text: qsTr("Resign current game")
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                    color: pal.danger
-                }
-                MouseArea {
-                    id: resignBtnArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        dlg.close()
-                        dlg.requestResign()
                     }
                 }
             }

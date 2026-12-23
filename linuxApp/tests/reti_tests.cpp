@@ -640,9 +640,32 @@ private slots:
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!algPill->isVisible());
 
-        // Separated Coach Hint card opens cleanly below Move Commentary without overwriting it.
+        // Separated Coach Hint card opens cleanly below Split Commentary without overwriting it.
         backend.setCoachingHints(true);
+        backend.startNewGame("pass_and_play", "white", "casual", "untimed");
+        auto *splitCard = item(window->contentItem(), "splitCommentaryCard");
+        auto *postGame = item(window->contentItem(), "postGameLaunchers");
+        QVERIFY(splitCard != nullptr);
+        QVERIFY(postGame != nullptr);
+        QVERIFY(splitCard->isVisible());
+        QVERIFY(!postGame->isVisible());
+        QCOMPARE(backend.showResignAction(), false);
+
+        // Play White e4 and Black e5 to populate BOTH halves of the Split Commentary Card.
+        QVERIFY(backend.submitAlgebraicMove("e4"));
+        QCOMPARE(backend.showResignAction(), true);
+        QVERIFY(backend.submitAlgebraicMove("e5"));
+        // Flip back to White at bottom (pass_and_play flips turn-by-turn, turn is now White).
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.topCommentText().isEmpty() && !backend.bottomCommentText().isEmpty(), 5000);
+        QVERIFY(backend.topCommentRecent());
+        QVERIFY(!backend.bottomCommentRecent());
+
+        // Switching to vs_computer with Coach Hint active shows both Split Commentary and Coach Hint.
         backend.startNewGame("vs_computer", "white", "casual", "untimed");
+        QVERIFY(backend.submitAlgebraicMove("e4"));
+        QTRY_VERIFY_WITH_TIMEOUT(backend.sanHistory().size() >= 2, 8000);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.topCommentText().isEmpty() && !backend.bottomCommentText().isEmpty(), 5000);
+
         auto *coachCard = item(window->contentItem(), "coachHintCard");
         QVERIFY(coachCard != nullptr);
         QCOMPARE(backend.coachHintVisible(), false);
@@ -650,12 +673,22 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(backend.hasCoachingHint(), 8000);
         QVERIFY(backend.coachHintVisible());
         QTRY_VERIFY(coachCard->height() > 50.0);
-        if (const QString shot = qEnvironmentVariable("RETI_TEST_HINT_SHOT"); !shot.isEmpty()) {
+        if (const QString shot = qEnvironmentVariable("RETI_TEST_SPLIT_SHOT"); !shot.isEmpty()) {
             QTest::qWait(260);
             window->grabWindow().save(shot);
         }
         QTest::keyClick(window, Qt::Key_Escape);
         QVERIFY(!backend.coachHintVisible());
+
+        // Resigning ends the game, hides Resign button, and reveals post-game mode launchers.
+        backend.resignCurrentGame();
+        backend.dismissGameEndOverlay();
+        QCOMPARE(backend.showResignAction(), false);
+        QTRY_VERIFY(postGame->isVisible());
+        if (const QString shot = qEnvironmentVariable("RETI_TEST_GAMEOVER_SHOT"); !shot.isEmpty()) {
+            QTest::qWait(200);
+            window->grabWindow().save(shot);
+        }
 
         // Shortcuts dialog via '?'.
         auto *help = window->findChild<QObject *>("help");
@@ -665,11 +698,17 @@ private slots:
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 
-        // Play Hub dialog via 'N'.
+        // Play Hub dialog via 'N' — must fit with ZERO scrolling at 1120x740!
         auto *playHub = window->findChild<QObject *>("playHubDialog");
         QVERIFY(playHub != nullptr);
         QTest::keyClick(window, Qt::Key_N);
         QTRY_VERIFY(playHub->property("opened").toBool());
+        auto *hubFlick = playHub->findChild<QQuickItem *>("playHubFlickable");
+        QVERIFY(hubFlick != nullptr);
+        QTRY_VERIFY(hubFlick->height() > 100.0);
+        const qreal hubContentH = hubFlick->property("contentHeight").toReal();
+        QVERIFY2(hubContentH <= hubFlick->height() + 1.0,
+                 qPrintable(QString("PlayHub overflows: contentHeight=%1 height=%2").arg(hubContentH).arg(hubFlick->height())));
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!playHub->property("visible").toBool());
 

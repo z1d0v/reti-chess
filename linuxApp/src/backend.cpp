@@ -345,6 +345,40 @@ QString Backend::moveCommentTagText() const {
     return moveCommentTag_;
 }
 
+QString Backend::topCommentTag() const {
+    if (!moveCommentary_ || isPuzzleMode()) return {};
+    const auto s = reti::opposite(boardOrientation());
+    return (s == reti::Side::White) ? whiteCommentTag_ : blackCommentTag_;
+}
+
+QString Backend::topCommentText() const {
+    if (!moveCommentary_ || isPuzzleMode()) return {};
+    const auto s = reti::opposite(boardOrientation());
+    return (s == reti::Side::White) ? whiteComment_ : blackComment_;
+}
+
+bool Backend::topCommentRecent() const {
+    return moveCommentary_ && !isPuzzleMode() && lastCommentSide_.has_value() &&
+           *lastCommentSide_ == reti::opposite(boardOrientation());
+}
+
+QString Backend::bottomCommentTag() const {
+    if (!moveCommentary_ || isPuzzleMode()) return {};
+    const auto s = boardOrientation();
+    return (s == reti::Side::White) ? whiteCommentTag_ : blackCommentTag_;
+}
+
+QString Backend::bottomCommentText() const {
+    if (!moveCommentary_ || isPuzzleMode()) return {};
+    const auto s = boardOrientation();
+    return (s == reti::Side::White) ? whiteComment_ : blackComment_;
+}
+
+bool Backend::bottomCommentRecent() const {
+    return moveCommentary_ && !isPuzzleMode() && lastCommentSide_.has_value() &&
+           *lastCommentSide_ == boardOrientation();
+}
+
 bool Backend::coachHintVisible() const {
     return isHintThinking_ || hasCoachingHint_ || (isPuzzleMode() && !puzzleHintText_.isEmpty());
 }
@@ -848,6 +882,14 @@ void Backend::commitMove(const reti::ChessMove &move, bool animateGlide) {
         viewingPreviousComment_ = false;
     } else if (followedHint) {
         viewingPreviousComment_ = false;
+        if (before.turn == reti::Side::White) {
+            whiteCommentTag_ = moveTag;
+            whiteComment_ = "Followed Coach's suggested move.";
+        } else {
+            blackCommentTag_ = moveTag;
+            blackComment_ = "Followed Coach's suggested move.";
+        }
+        lastCommentSide_ = before.turn;
     }
 
     ++boardRevision_;
@@ -936,7 +978,9 @@ void Backend::scheduleCommentary(const reti::BoardState &before, const reti::Che
 
         std::lock_guard<std::mutex> lock(life->mu);
         if (!life->alive) return;
-        QMetaObject::invokeMethod(this, [this, gen, expectedPly, qCur, moveTag, prevTag, qBack, stayOnHumanMove]() {
+        const reti::Side curSide = before.turn;
+        const reti::Side prevSide = prevBefore.turn;
+        QMetaObject::invokeMethod(this, [this, gen, expectedPly, qCur, moveTag, curSide, prevTag, prevSide, qBack, stayOnHumanMove]() {
             if (gen != commentaryGen_ || uciHistory_.size() != expectedPly || isPuzzleMode()) return;
             QString promotedPrev;
             QString promotedTag;
@@ -951,6 +995,26 @@ void Backend::scheduleCommentary(const reti::BoardState &before, const reti::Che
             previousMoveComment_ = promotedPrev;
             previousMoveCommentTag_ = promotedTag;
             viewingPreviousComment_ = stayOnHumanMove && !promotedPrev.isEmpty();
+
+            if (!qCur.isEmpty()) {
+                if (curSide == reti::Side::White) {
+                    whiteComment_ = qCur;
+                    whiteCommentTag_ = moveTag;
+                } else {
+                    blackComment_ = qCur;
+                    blackCommentTag_ = moveTag;
+                }
+                lastCommentSide_ = curSide;
+            }
+            if (!promotedPrev.isEmpty() && prevSide != curSide) {
+                if (prevSide == reti::Side::White && whiteComment_.isEmpty()) {
+                    whiteComment_ = promotedPrev;
+                    whiteCommentTag_ = promotedTag;
+                } else if (prevSide == reti::Side::Black && blackComment_.isEmpty()) {
+                    blackComment_ = promotedPrev;
+                    blackCommentTag_ = promotedTag;
+                }
+            }
             emit commentaryChanged();
         }, Qt::QueuedConnection);
     }).detach();
@@ -1235,6 +1299,15 @@ void Backend::startNewGameInternal(reti::GameMode mode, reti::Side humanSide, re
     moveCommentTag_.clear();
     previousMoveComment_.clear();
     previousMoveCommentTag_.clear();
+    whiteComment_.clear();
+    whiteCommentTag_.clear();
+    blackComment_.clear();
+    blackCommentTag_.clear();
+    lastCommentSide_.reset();
+    if (!moveComment_.isEmpty()) {
+        if (board_.turn == reti::Side::White) whiteComment_ = moveComment_;
+        else blackComment_ = moveComment_;
+    }
     viewingPreviousComment_ = false;
 
     ++boardRevision_;
@@ -1325,6 +1398,11 @@ void Backend::undoMove() {
     moveCommentTag_.clear();
     previousMoveComment_.clear();
     previousMoveCommentTag_.clear();
+    whiteComment_.clear();
+    whiteCommentTag_.clear();
+    blackComment_.clear();
+    blackCommentTag_.clear();
+    lastCommentSide_.reset();
     viewingPreviousComment_ = false;
 
     ++boardRevision_;
@@ -1371,6 +1449,7 @@ void Backend::toggleFlipBoard() {
     ++boardRevision_;
     emit stateChanged();
     emit boardChanged();
+    emit commentaryChanged();
 }
 
 void Backend::startAscent(int startElo, const QString &clockId) {

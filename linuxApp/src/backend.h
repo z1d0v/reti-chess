@@ -87,6 +87,12 @@ class Backend : public QObject {
     Q_PROPERTY(bool displayCommentAccent READ displayCommentAccent NOTIFY commentaryChanged)
     Q_PROPERTY(QString moveCommentText READ moveCommentText NOTIFY commentaryChanged)
     Q_PROPERTY(QString moveCommentTagText READ moveCommentTagText NOTIFY commentaryChanged)
+    Q_PROPERTY(QString topCommentTag READ topCommentTag NOTIFY commentaryChanged)
+    Q_PROPERTY(QString topCommentText READ topCommentText NOTIFY commentaryChanged)
+    Q_PROPERTY(bool topCommentRecent READ topCommentRecent NOTIFY commentaryChanged)
+    Q_PROPERTY(QString bottomCommentTag READ bottomCommentTag NOTIFY commentaryChanged)
+    Q_PROPERTY(QString bottomCommentText READ bottomCommentText NOTIFY commentaryChanged)
+    Q_PROPERTY(bool bottomCommentRecent READ bottomCommentRecent NOTIFY commentaryChanged)
     Q_PROPERTY(bool coachHintVisible READ coachHintVisible NOTIFY commentaryChanged)
     Q_PROPERTY(bool coachHintThinking READ coachHintThinking NOTIFY commentaryChanged)
     Q_PROPERTY(QString coachHintTag READ coachHintTag NOTIFY commentaryChanged)
@@ -103,6 +109,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool allowsCoachingHint READ allowsCoachingHint NOTIFY stateChanged)
     Q_PROPERTY(bool canRequestCoachingHint READ canRequestCoachingHint NOTIFY stateChanged)
     Q_PROPERTY(bool canResign READ canResign NOTIFY stateChanged)
+    Q_PROPERTY(bool showResignAction READ showResignAction NOTIFY stateChanged)
     Q_PROPERTY(QString resignPromptText READ resignPromptText NOTIFY stateChanged)
 
     // Ascent Elo ladder
@@ -208,6 +215,12 @@ public:
     bool displayCommentAccent() const;
     QString moveCommentText() const;
     QString moveCommentTagText() const;
+    QString topCommentTag() const;
+    QString topCommentText() const;
+    bool topCommentRecent() const;
+    QString bottomCommentTag() const;
+    QString bottomCommentText() const;
+    bool bottomCommentRecent() const;
     bool coachHintVisible() const;
     bool coachHintThinking() const { return isHintThinking_; }
     QString coachHintTag() const;
@@ -223,6 +236,7 @@ public:
     bool allowsCoachingHint() const { return coachingHints_ && mode_ == reti::GameMode::VsComputer && !isAscentGame() && !isPuzzleMode(); }
     bool canRequestCoachingHint() const { return allowsCoachingHint() && isHumanTurn() && !hasPendingPromotion() && !isHintThinking_; }
     bool canResign() const { return !isGameOver() && !isPuzzleMode() && !hasPendingPromotion(); }
+    bool showResignAction() const { return canResign() && !uciHistory_.empty(); }
     QString resignPromptText() const;
 
     bool hasAscentRun() const { return ascentRun_.has_value(); }
@@ -437,6 +451,11 @@ private:
     QString moveCommentTag_;
     QString previousMoveComment_;
     QString previousMoveCommentTag_;
+    QString whiteComment_;
+    QString whiteCommentTag_;
+    QString blackComment_;
+    QString blackCommentTag_;
+    std::optional<reti::Side> lastCommentSide_;
     bool viewingPreviousComment_ = false;
     bool hasCoachingHint_ = false;
     bool isHintThinking_ = false;

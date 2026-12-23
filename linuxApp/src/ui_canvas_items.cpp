@@ -173,6 +173,15 @@ void RetiIconItem::paint(QPainter *painter) {
         dn.moveTo(16, 6); dn.lineTo(16, 18);
         dn.moveTo(13, 15); dn.lineTo(16, 18); dn.lineTo(19, 15);
         p.drawPath(dn);
+    } else if (iconName_ == "flag") {
+        // Minimalist geometric resign flag (pole + crisp banner wave)
+        p.drawLine(QPointF(6.5, 4.5), QPointF(6.5, 19.5));
+        QPainterPath banner;
+        banner.moveTo(6.5, 5.5);
+        banner.cubicTo(10.0, 4.2, 13.5, 7.2, 18.0, 5.8);
+        banner.lineTo(18.0, 13.2);
+        banner.cubicTo(13.5, 14.6, 10.0, 11.6, 6.5, 12.9);
+        p.drawPath(banner);
     } else if (iconName_ == "help") {
         QPainterPath q;
         q.moveTo(9.2, 9.2);
