@@ -23,18 +23,60 @@ Dialog {
     property string chosenDifficulty: backend.difficulty
     property string chosenClock: backend.clockPreset
     property string puzzleTier: ""
+    property int focusGroup: -1
 
     function openSection(sec) {
         dlg.section = sec
         dlg.open()
     }
 
+    function cycleArray(arr, cur, delta) {
+        var idx = arr.indexOf(cur)
+        if (idx < 0) idx = 0
+        return arr[(idx + delta + arr.length) % arr.length]
+    }
+
+    function stepGroupHorizontal(delta) {
+        var clocks = ["untimed", "3+2", "5+0", "10+0", "15+10"]
+        if (dlg.section === "computer") {
+            if (dlg.focusGroup <= 0) {
+                dlg.focusGroup = 0
+                dlg.chosenSide = dlg.cycleArray(["white", "random", "black"], dlg.chosenSide, delta)
+            } else if (dlg.focusGroup === 1) {
+                dlg.chosenDifficulty = dlg.cycleArray(["sprout", "casual", "club", "strong", "master"], dlg.chosenDifficulty, delta)
+            } else {
+                dlg.chosenClock = dlg.cycleArray(clocks, dlg.chosenClock, delta)
+            }
+        } else if (dlg.section === "two_player") {
+            if (dlg.focusGroup <= 0) {
+                dlg.focusGroup = 0
+                dlg.twoPlayerMode = (dlg.twoPlayerMode === "pass_and_play") ? "tabletop" : "pass_and_play"
+            } else {
+                dlg.chosenClock = dlg.cycleArray(clocks, dlg.chosenClock, delta)
+            }
+        } else {
+            dlg.puzzleTier = dlg.cycleArray(["", "warmup", "club", "sharp", "master"], dlg.puzzleTier, delta)
+        }
+    }
+
+    function launchCurrentSelection() {
+        if (dlg.section === "puzzles") {
+            backend.startNextPuzzle(dlg.puzzleTier)
+        } else {
+            var modeToStart = (dlg.section === "computer") ? "vs_computer" : dlg.twoPlayerMode
+            backend.startNewGame(modeToStart, dlg.chosenSide, dlg.chosenDifficulty, dlg.chosenClock)
+        }
+        dlg.close()
+    }
+
     onAboutToShow: {
+        dlg.focusGroup = -1
         dlg.chosenDifficulty = backend.difficulty
         dlg.chosenClock = backend.clockPreset
         if (backend.mode === "tabletop") dlg.twoPlayerMode = "tabletop"
         else if (backend.mode === "pass_and_play") dlg.twoPlayerMode = "pass_and_play"
     }
+    onOpened: hubFlick.forceActiveFocus()
 
     background: Rectangle {
         color: pal.surfaceElev
@@ -45,6 +87,7 @@ Dialog {
 
     contentItem: Flickable {
         id: hubFlick
+        focus: true
         implicitWidth: 536
         implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 84 : 620), contentCol.implicitHeight + 40)
         contentWidth: width
@@ -52,6 +95,29 @@ Dialog {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        Keys.onPressed: function(event) {
+            var maxGrp = (dlg.section === "computer") ? 2 : (dlg.section === "two_player" ? 1 : 0)
+            if (event.key === Qt.Key_1) { dlg.section = "computer"; dlg.focusGroup = 0; event.accepted = true }
+            else if (event.key === Qt.Key_2) { dlg.section = "two_player"; dlg.focusGroup = 0; event.accepted = true }
+            else if (event.key === Qt.Key_3) { dlg.section = "puzzles"; dlg.focusGroup = 0; event.accepted = true }
+            else if (event.key === Qt.Key_A) { dlg.close(); dlg.openAscentRequested(); event.accepted = true }
+            else if (event.key === Qt.Key_Down) {
+                dlg.focusGroup = (dlg.focusGroup < 0) ? 0 : Math.min(maxGrp, dlg.focusGroup + 1)
+                event.accepted = true
+            } else if (event.key === Qt.Key_Up) {
+                dlg.focusGroup = (dlg.focusGroup <= 0) ? 0 : (dlg.focusGroup - 1)
+                event.accepted = true
+            } else if (event.key === Qt.Key_Left) {
+                dlg.stepGroupHorizontal(-1); event.accepted = true
+            } else if (event.key === Qt.Key_Right) {
+                dlg.stepGroupHorizontal(1); event.accepted = true
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                dlg.launchCurrentSelection(); event.accepted = true
+            } else if (event.key === Qt.Key_Escape) {
+                dlg.close(); event.accepted = true
+            }
+        }
 
         ColumnLayout {
             id: contentCol
@@ -406,7 +472,7 @@ Dialog {
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.0
-                    color: pal.muted
+                    color: dlg.focusGroup === 0 ? pal.accent : pal.muted
                 }
 
                 // Visual Side Chips (White King / Yin-Yang / Black King)
@@ -481,7 +547,7 @@ Dialog {
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.0
-                        color: pal.muted
+                        color: dlg.focusGroup === 1 ? pal.accent : pal.muted
                     }
                     Item { Layout.fillWidth: true }
                     Label {
@@ -583,7 +649,7 @@ Dialog {
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.0
-                    color: pal.muted
+                    color: dlg.focusGroup === 0 ? pal.accent : pal.muted
                 }
 
                 RowLayout {
@@ -657,7 +723,9 @@ Dialog {
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.0
-                    color: pal.muted
+                    color: ((dlg.section === "computer" && dlg.focusGroup === 2) ||
+                            (dlg.section === "two_player" && dlg.focusGroup === 1))
+                               ? pal.accent : pal.muted
                 }
 
                 RowLayout {

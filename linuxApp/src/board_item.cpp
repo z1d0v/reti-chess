@@ -377,9 +377,20 @@ void ChessBoardItem::paint(QPainter *painter) {
 
     if (backend_->cursorVisible() && backend_->cursorSquare() != reti::SQ_NONE) {
         const QPointF tl = squareToTopLeft(backend_->cursorSquare(), sqPx, orient);
+        const QRectF r(tl.x() + 2.5, tl.y() + 2.5, sqPx - 5.0, sqPx - 5.0);
+        const qreal arm = sqPx * 0.22;
+        p.fillRect(QRectF(tl, QSizeF(sqPx, sqPx)), withAlphaF(pal.accent, 0.11));
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(pal.accent, 2.5));
-        p.drawRect(QRectF(tl.x() + 2.0, tl.y() + 2.0, sqPx - 4.0, sqPx - 4.0));
+        p.setPen(QPen(pal.accent, 2.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        // Four crisp architectural L-brackets around the focused square
+        p.drawLine(QPointF(r.left(), r.top() + arm), r.topLeft());
+        p.drawLine(r.topLeft(), QPointF(r.left() + arm, r.top()));
+        p.drawLine(QPointF(r.right() - arm, r.top()), r.topRight());
+        p.drawLine(r.topRight(), QPointF(r.right(), r.top() + arm));
+        p.drawLine(QPointF(r.left(), r.bottom() - arm), r.bottomLeft());
+        p.drawLine(r.bottomLeft(), QPointF(r.left() + arm, r.bottom()));
+        p.drawLine(QPointF(r.right() - arm, r.bottom()), r.bottomRight());
+        p.drawLine(r.bottomRight(), QPointF(r.right(), r.bottom() - arm));
     }
 
     if (const int pHint = backend_->puzzleHintSquare(); pHint != reti::SQ_NONE) {
@@ -463,22 +474,59 @@ void ChessBoardItem::paint(QPainter *painter) {
         reti::drawChessPiece(p, pc, pal, tl, sqPx, 1.0, pieceRot(pc.side) + extraRot);
     }
 
-    // 4. Legal move dots & Coaching Hint arrow (underneath full-board Ronin cut-in panel!)
-    if (!isCustomCaptureRunning() && backend_->showLegalHints() && !backend_->legalMovesFromSelected().empty()) {
-        p.setPen(Qt::NoPen);
-        p.setBrush(pal.legalDot);
-        bool seen[64]{};
-        for (const auto &m : backend_->legalMovesFromSelected()) {
-            if (m.isCapture() || seen[m.to]) continue;
-            seen[m.to] = true;
-            const QPointF tl = squareToTopLeft(m.to, sqPx, orient);
-            p.drawEllipse(QPointF(tl.x() + sqPx * 0.5, tl.y() + sqPx * 0.5), sqPx * 0.145, sqPx * 0.145);
+    // 4. Legal move dots (selected piece OR soft preview under keyboard cursor) & arrows
+    if (!isCustomCaptureRunning() && backend_->showLegalHints()) {
+        if (!backend_->legalMovesFromSelected().empty()) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(pal.legalDot);
+            bool seen[64]{};
+            for (const auto &m : backend_->legalMovesFromSelected()) {
+                if (seen[m.to]) continue;
+                seen[m.to] = true;
+                const QPointF tl = squareToTopLeft(m.to, sqPx, orient);
+                if (m.isCapture()) {
+                    p.setBrush(Qt::NoBrush);
+                    p.setPen(QPen(pal.captureRing, std::max(2.2, sqPx * 0.055)));
+                    p.drawEllipse(QPointF(tl.x() + sqPx * 0.5, tl.y() + sqPx * 0.5), sqPx * 0.43, sqPx * 0.43);
+                    p.setPen(Qt::NoPen);
+                    p.setBrush(pal.legalDot);
+                } else {
+                    p.drawEllipse(QPointF(tl.x() + sqPx * 0.5, tl.y() + sqPx * 0.5), sqPx * 0.145, sqPx * 0.145);
+                }
+            }
+        } else {
+            const auto preview = backend_->cursorPreviewMoves();
+            if (!preview.empty()) {
+                p.setPen(Qt::NoPen);
+                p.setBrush(withAlphaF(pal.legalDot, pal.legalDot.alphaF() * 0.55));
+                bool seen[64]{};
+                for (const auto &m : preview) {
+                    if (seen[m.to]) continue;
+                    seen[m.to] = true;
+                    const QPointF tl = squareToTopLeft(m.to, sqPx, orient);
+                    if (m.isCapture()) {
+                        p.setBrush(Qt::NoBrush);
+                        p.setPen(QPen(withAlphaF(pal.captureRing, 0.48), std::max(1.8, sqPx * 0.042)));
+                        p.drawEllipse(QPointF(tl.x() + sqPx * 0.5, tl.y() + sqPx * 0.5), sqPx * 0.42, sqPx * 0.42);
+                        p.setPen(Qt::NoPen);
+                        p.setBrush(withAlphaF(pal.legalDot, pal.legalDot.alphaF() * 0.55));
+                    } else {
+                        p.drawEllipse(QPointF(tl.x() + sqPx * 0.5, tl.y() + sqPx * 0.5), sqPx * 0.12, sqPx * 0.12);
+                    }
+                }
+            }
         }
     }
 
     if (!isCustomCaptureRunning()) {
         if (auto arrow = backend_->coachingHintArrow(); arrow.has_value()) {
             drawHintOverlay(p, arrow->first, arrow->second, pal, sqPx, orient);
+        }
+        if (auto alg = backend_->algebraicPreviewArrow(); alg.has_value()) {
+            p.save();
+            p.setOpacity(0.72);
+            drawHintOverlay(p, alg->first, alg->second, pal, sqPx, orient);
+            p.restore();
         }
     }
 

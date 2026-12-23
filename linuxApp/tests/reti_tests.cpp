@@ -330,6 +330,77 @@ private slots:
         QCOMPARE(reloaded.inspectSnapshot().value("table").toString(), QString("omarchy"));
     }
 
+    void algebraicMoveMatcherAndKeyboardControlsWork() {
+        using namespace reti;
+        // Exact SAN, case-insensitive SAN, UCI, and prefix candidates from initial board.
+        const BoardState start = BoardState::initial();
+        const auto mE4 = MoveGen::matchAlgebraic(start, "e4");
+        QVERIFY(mE4.exact.has_value());
+        QCOMPARE(mE4.exact->move.uci(), std::string("e2e4"));
+
+        const auto mNf3 = MoveGen::matchAlgebraic(start, "nf3");
+        QVERIFY(mNf3.exact.has_value());
+        QCOMPARE(mNf3.exact->san, std::string("Nf3"));
+
+        const auto mUci = MoveGen::matchAlgebraic(start, "g1f3");
+        QVERIFY(mUci.exact.has_value());
+        QCOMPARE(mUci.exact->san, std::string("Nf3"));
+
+        const auto mPrefixN = MoveGen::matchAlgebraic(start, "N");
+        QVERIFY(!mPrefixN.exact.has_value());
+        QCOMPARE(static_cast<int>(mPrefixN.candidates.size()), 4);
+
+        // Castling normalization (0-0 -> O-O).
+        const auto castlePos = BoardState::fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+        QVERIFY(castlePos.has_value());
+        const auto mOO = MoveGen::matchAlgebraic(*castlePos, "0-0");
+        QVERIFY(mOO.exact.has_value());
+        QVERIFY(mOO.exact->move.isCastleKingSide);
+
+        // Promotion notation (e8=Q).
+        const auto promoPos = BoardState::fromFen("7k/4P3/8/8/8/8/8/7K w - - 0 1");
+        QVERIFY(promoPos.has_value());
+        const auto mPromo = MoveGen::matchAlgebraic(*promoPos, "e8=Q");
+        QVERIFY(mPromo.exact.has_value());
+        QCOMPARE(mPromo.exact->move.promotion, PieceType::Queen);
+
+        // Backend: Tab piece cycling, algebraic submit, and separated Coach Hint vs Commentary.
+        QTemporaryDir dir;
+        Theme theme(dir.path());
+        Backend backend(&theme, dir.filePath("state.json"));
+        backend.startNewGame("pass_and_play", "white", "casual", "untimed");
+
+        QVERIFY(!backend.cursorVisible());
+        backend.cycleBoardCursor(1);
+        QVERIFY(backend.cursorVisible());
+        const int firstSq = backend.cursorSquare();
+        backend.cycleBoardCursor(1);
+        QVERIFY(backend.cursorSquare() != firstSq);
+
+        // Submit move via algebraic input.
+        const auto prev = backend.previewAlgebraicInput("e4");
+        QCOMPARE(prev.value("exact").toBool(), true);
+        QCOMPARE(prev.value("topSan").toString(), QString("e4"));
+        QVERIFY(backend.submitAlgebraicMove("e4"));
+        QCOMPARE(backend.sanHistory().size(), 1);
+        QCOMPARE(backend.sanHistory().first(), QString("e4"));
+
+        // Separated Coach Hint preserves moveCommentText while populating coachHintCard.
+        backend.startNewGame("vs_computer", "white", "casual", "untimed");
+        backend.setCoachingHints(true);
+        const QString commentBefore = backend.moveCommentText();
+        backend.requestCoachingHint();
+        QTRY_VERIFY_WITH_TIMEOUT(backend.hasCoachingHint(), 8000);
+        QVERIFY(backend.coachHintVisible());
+        QVERIFY(!backend.coachHintSan().isEmpty());
+        QCOMPARE(backend.moveCommentText(), commentBefore);
+
+        // Playing suggested move from Coach Hint card executes the move and hides the hint.
+        backend.playCoachingHintMove();
+        QCOMPARE(backend.sanHistory().size(), 1);
+        QVERIFY(!backend.coachHintVisible());
+    }
+
     void themeFallsBack() {
         QTemporaryDir dir;
         Theme theme(dir.path());
@@ -539,12 +610,52 @@ private slots:
         QTest::keyClick(window, Qt::Key_1);
         QCOMPARE(backend.activeTable(), QString("ronin"));
 
-        // Zen toggle via Tab.
+        // Zen toggle via 'Z'.
         QVERIFY(!backend.zenMode());
-        QTest::keyClick(window, Qt::Key_Tab);
+        QTest::keyClick(window, Qt::Key_Z);
         QVERIFY(backend.zenMode());
-        QTest::keyClick(window, Qt::Key_Tab);
+        QTest::keyClick(window, Qt::Key_Z);
         QVERIFY(!backend.zenMode());
+
+        // Smart piece cycling via Tab.
+        QVERIFY(!backend.cursorVisible());
+        QTest::keyClick(window, Qt::Key_Tab);
+        QVERIFY(backend.cursorVisible());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!backend.cursorVisible());
+
+        // Command Palette via Ctrl+K.
+        auto *cmdPalette = window->findChild<QObject *>("commandPaletteDialog");
+        QVERIFY(cmdPalette != nullptr);
+        QTest::keyClick(window, Qt::Key_K, Qt::ControlModifier);
+        QTRY_VERIFY(cmdPalette->property("opened").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!cmdPalette->property("visible").toBool());
+
+        // Algebraic Move Whisper Pill via '/'.
+        auto *algPill = item(window->contentItem(), "algebraicMovePill");
+        QVERIFY(algPill != nullptr);
+        QTest::keyClick(window, '/');
+        QTRY_VERIFY(algPill->isVisible());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!algPill->isVisible());
+
+        // Separated Coach Hint card opens cleanly below Move Commentary without overwriting it.
+        backend.setCoachingHints(true);
+        backend.startNewGame("vs_computer", "white", "casual", "untimed");
+        auto *coachCard = item(window->contentItem(), "coachHintCard");
+        QVERIFY(coachCard != nullptr);
+        QCOMPARE(backend.coachHintVisible(), false);
+        QTest::keyClick(window, Qt::Key_H);
+        QTRY_VERIFY_WITH_TIMEOUT(backend.hasCoachingHint(), 8000);
+        QVERIFY(backend.coachHintVisible());
+        QTRY_VERIFY(coachCard->height() > 50.0);
+        if (const QString shot = qEnvironmentVariable("RETI_TEST_HINT_SHOT"); !shot.isEmpty()) {
+            QTest::qWait(260);
+            window->grabWindow().save(shot);
+        }
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!backend.coachHintVisible());
 
         // Shortcuts dialog via '?'.
         auto *help = window->findChild<QObject *>("help");

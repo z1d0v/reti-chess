@@ -5,6 +5,7 @@
         <file alias="AscentDialog.qml">AscentDialog.qml</file>
         <file alias="SettingsDialog.qml">SettingsDialog.qml</file>
         <file alias="ShortcutsDialog.qml">ShortcutsDialog.qml</file>
+        <file alias="CommandPaletteDialog.qml">CommandPaletteDialog.qml</file>
         <file alias="reti.svg">../share/reti.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>
         <file alias="i18n/da.json">i18n/da.json</file>

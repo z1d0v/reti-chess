@@ -171,6 +171,16 @@ struct MaterialBalance {
     int blackLead = 0;
 };
 
+struct AlgebraicCandidate {
+    ChessMove move;
+    std::string san;
+};
+
+struct AlgebraicMatchResult {
+    std::optional<AlgebraicCandidate> exact;
+    std::vector<AlgebraicCandidate> candidates;
+};
+
 namespace MoveGen {
 bool isSquareAttacked(const std::array<uint8_t, 64> &squares, int sq, Side bySide);
 bool isInCheck(const BoardState &state, Side side);
@@ -179,6 +189,7 @@ std::vector<ChessMove> legalMoves(const BoardState &state, bool capturesOnly = f
 std::optional<ChessMove> parseUci(const BoardState &state, const std::string &uci);
 std::string toSan(const BoardState &state, const ChessMove &move,
                   const std::vector<ChessMove> *precomputedLegal = nullptr);
+AlgebraicMatchResult matchAlgebraic(const BoardState &state, const std::string &query);
 } // namespace MoveGen
 
 namespace GameRules {

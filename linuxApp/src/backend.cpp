@@ -3,9 +3,12 @@
 #include "opening_book.h"
 #include "theme.h"
 
+#include <QClipboard>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -191,6 +194,23 @@ std::optional<std::pair<int, int>> Backend::coachingHintArrow() const {
     return std::make_pair(hintFrom_, hintTo_);
 }
 
+std::optional<std::pair<int, int>> Backend::algebraicPreviewArrow() const {
+    if (algPreviewFrom_ == reti::SQ_NONE || algPreviewTo_ == reti::SQ_NONE) return std::nullopt;
+    return std::make_pair(algPreviewFrom_, algPreviewTo_);
+}
+
+std::vector<reti::ChessMove> Backend::cursorPreviewMoves() const {
+    if (!cursorVisible_ || selectedSquare_ != reti::SQ_NONE || !isHumanTurn() || hasPendingPromotion()) return {};
+    if (cursorSquare_ < 0 || cursorSquare_ >= 64) return {};
+    const auto pc = board_.pieceAt(cursorSquare_);
+    if (pc.isEmpty() || pc.side != board_.turn) return {};
+    std::vector<reti::ChessMove> out;
+    for (const auto &m : reti::MoveGen::legalMoves(board_)) {
+        if (m.from == cursorSquare_) out.push_back(m);
+    }
+    return out;
+}
+
 bool Backend::isHumanTurn() const {
     if (isGameOver() || isEngineThinking_) return false;
     if (activePuzzle_.has_value()) {
@@ -261,6 +281,18 @@ QString Backend::bottomClockText() const {
     return QString::fromStdString(reti::formatClockMs(ms));
 }
 
+bool Backend::topClockLow() const {
+    if (!isTimed()) return false;
+    int64_t ms = (reti::opposite(boardOrientation()) == reti::Side::White) ? whiteTimeMs_ : blackTimeMs_;
+    return ms > 0 && ms <= 10000;
+}
+
+bool Backend::bottomClockLow() const {
+    if (!isTimed()) return false;
+    int64_t ms = (boardOrientation() == reti::Side::White) ? whiteTimeMs_ : blackTimeMs_;
+    return ms > 0 && ms <= 10000;
+}
+
 QVariantList Backend::topCaptured() const {
     auto s = reti::opposite(boardOrientation());
     return capturedToVariant(s == reti::Side::White ? material_.capturedByWhite : material_.capturedByBlack);
@@ -286,25 +318,58 @@ QStringList Backend::sanHistory() const {
 QString Backend::displayComment() const {
     if (isHintThinking_) return "Evaluating tactical & strategic ideas…";
     if (hasCoachingHint_) return hintExplanation_;
-    if (!moveCommentary_ && !isPuzzleMode()) return {};
-    if (viewingPreviousComment_ && !previousMoveComment_.isEmpty()) return previousMoveComment_;
-    return moveComment_;
+    if (isPuzzleMode() && !puzzleHintText_.isEmpty()) return puzzleHintText_;
+    return moveCommentText();
 }
 
 QString Backend::displayCommentTag() const {
     if (isHintThinking_) return "Coach";
     if (hasCoachingHint_) return QString("Coach · %1").arg(hintSan_);
-    if (!moveCommentary_ && !isPuzzleMode()) return {};
-    if (viewingPreviousComment_ && !previousMoveComment_.isEmpty()) return previousMoveCommentTag_;
-    return moveCommentTag_;
+    if (isPuzzleMode() && !puzzleHintTag_.isEmpty()) return puzzleHintTag_;
+    return moveCommentTagText();
 }
 
 bool Backend::displayCommentAccent() const {
     return isHintThinking_ || hasCoachingHint_ || isPuzzleMode();
 }
 
+QString Backend::moveCommentText() const {
+    if (!moveCommentary_ && !isPuzzleMode()) return {};
+    if (viewingPreviousComment_ && !previousMoveComment_.isEmpty()) return previousMoveComment_;
+    return moveComment_;
+}
+
+QString Backend::moveCommentTagText() const {
+    if (!moveCommentary_ && !isPuzzleMode()) return {};
+    if (viewingPreviousComment_ && !previousMoveComment_.isEmpty()) return previousMoveCommentTag_;
+    return moveCommentTag_;
+}
+
+bool Backend::coachHintVisible() const {
+    return isHintThinking_ || hasCoachingHint_ || (isPuzzleMode() && !puzzleHintText_.isEmpty());
+}
+
+QString Backend::coachHintTag() const {
+    if (isHintThinking_) return "Coach";
+    if (hasCoachingHint_) return QString("Coach · %1").arg(hintSan_);
+    if (isPuzzleMode() && !puzzleHintTag_.isEmpty()) return puzzleHintTag_;
+    return {};
+}
+
+QString Backend::coachHintText() const {
+    if (isHintThinking_) return "Evaluating tactical & strategic ideas…";
+    if (hasCoachingHint_) return hintExplanation_;
+    if (isPuzzleMode() && !puzzleHintText_.isEmpty()) return puzzleHintText_;
+    return {};
+}
+
+QString Backend::coachHintSan() const {
+    if (hasCoachingHint_ && isHumanTurn() && !isPuzzleMode() && !hintSan_.isEmpty()) return hintSan_;
+    return {};
+}
+
 bool Backend::canSwipeToPreviousComment() const {
-    return !hasCoachingHint_ && !isHintThinking_ && !isPuzzleMode() &&
+    return !isPuzzleMode() &&
            moveCommentary_ && !previousMoveComment_.isEmpty() && !moveComment_.isEmpty();
 }
 
@@ -513,6 +578,111 @@ void Backend::moveCursor(int dCol, int dRow) {
     cursorVisible_ = true;
     ++boardRevision_;
     emit boardChanged();
+}
+
+void Backend::cycleBoardCursor(int delta) {
+    if (!isHumanTurn() || hasPendingPromotion() || delta == 0) return;
+    const bool whiteBottom = (boardOrientation() == reti::Side::White);
+    auto visualKey = [&](int sq) -> int {
+        const int f = reti::fileOf(sq);
+        const int r = reti::rankOf(sq);
+        const int col = whiteBottom ? f : (7 - f);
+        const int row = whiteBottom ? (7 - r) : r;
+        return row * 8 + col;
+    };
+
+    std::vector<int> stops;
+    if (selectedSquare_ != reti::SQ_NONE && !legalFromSelected_.empty()) {
+        for (const auto &m : legalFromSelected_) {
+            if (std::find(stops.begin(), stops.end(), m.to) == stops.end()) stops.push_back(m.to);
+        }
+    } else {
+        for (const auto &m : reti::MoveGen::legalMoves(board_)) {
+            if (std::find(stops.begin(), stops.end(), m.from) == stops.end()) stops.push_back(m.from);
+        }
+    }
+    if (stops.empty()) return;
+
+    std::sort(stops.begin(), stops.end(), [&](int a, int b) {
+        return visualKey(a) < visualKey(b);
+    });
+
+    int idx = -1;
+    if (cursorVisible_) {
+        for (size_t i = 0; i < stops.size(); ++i) {
+            if (stops[i] == cursorSquare_) { idx = static_cast<int>(i); break; }
+        }
+    }
+    const int n = static_cast<int>(stops.size());
+    int nextIdx = 0;
+    if (idx < 0) {
+        nextIdx = (delta > 0) ? 0 : (n - 1);
+    } else {
+        nextIdx = (idx + (delta > 0 ? 1 : -1) + n) % n;
+    }
+    cursorSquare_ = stops[nextIdx];
+    cursorVisible_ = true;
+    ++boardRevision_;
+    emit boardChanged();
+}
+
+QVariantMap Backend::previewAlgebraicInput(const QString &text) {
+    if (!isHumanTurn() || hasPendingPromotion()) {
+        clearAlgebraicPreview();
+        return {{"exact", false}, {"topSan", ""}, {"matches", QStringList{}}};
+    }
+    const auto res = reti::MoveGen::matchAlgebraic(board_, text.toStdString());
+    QStringList matches;
+    for (const auto &c : res.candidates) matches.append(QString::fromStdString(c.san));
+
+    int nextFrom = reti::SQ_NONE;
+    int nextTo = reti::SQ_NONE;
+    QString topSan;
+    if (res.exact.has_value()) {
+        nextFrom = res.exact->move.from;
+        nextTo = res.exact->move.to;
+        topSan = QString::fromStdString(res.exact->san);
+    } else if (!res.candidates.empty()) {
+        nextFrom = res.candidates.front().move.from;
+        nextTo = res.candidates.front().move.to;
+        topSan = QString::fromStdString(res.candidates.front().san);
+    }
+
+    if (algPreviewFrom_ != nextFrom || algPreviewTo_ != nextTo) {
+        algPreviewFrom_ = nextFrom;
+        algPreviewTo_ = nextTo;
+        ++boardRevision_;
+        emit boardChanged();
+    }
+    return {
+        {"exact", res.exact.has_value() || res.candidates.size() == 1},
+        {"topSan", topSan},
+        {"matches", matches},
+    };
+}
+
+bool Backend::submitAlgebraicMove(const QString &text) {
+    if (!isHumanTurn() || hasPendingPromotion()) return false;
+    const auto res = reti::MoveGen::matchAlgebraic(board_, text.toStdString());
+    std::optional<reti::ChessMove> chosen;
+    if (res.exact.has_value()) chosen = res.exact->move;
+    else if (res.candidates.size() == 1) chosen = res.candidates.front().move;
+    if (!chosen.has_value()) return false;
+
+    algPreviewFrom_ = reti::SQ_NONE;
+    algPreviewTo_ = reti::SQ_NONE;
+    if (isPuzzleMode()) handlePuzzleHumanMove(*chosen, true);
+    else commitMove(*chosen, true);
+    return true;
+}
+
+void Backend::clearAlgebraicPreview() {
+    if (algPreviewFrom_ != reti::SQ_NONE || algPreviewTo_ != reti::SQ_NONE) {
+        algPreviewFrom_ = reti::SQ_NONE;
+        algPreviewTo_ = reti::SQ_NONE;
+        ++boardRevision_;
+        emit boardChanged();
+    }
 }
 
 void Backend::activateCursor() {
@@ -1021,6 +1191,10 @@ void Backend::startNewGameInternal(reti::GameMode mode, reti::Side humanSide, re
     puzzleStepIndex_ = 0;
     puzzleSolved_ = false;
     puzzleHintSquare_ = reti::SQ_NONE;
+    puzzleHintText_.clear();
+    puzzleHintTag_.clear();
+    algPreviewFrom_ = reti::SQ_NONE;
+    algPreviewTo_ = reti::SQ_NONE;
 
     auto parsed = reti::BoardState::fromFen(initialFen).value_or(reti::BoardState::initial());
     initialFen_ = initialFen;
@@ -1265,6 +1439,10 @@ void Backend::startPuzzle(const QString &puzzleId) {
     puzzleStepIndex_ = 0;
     puzzleSolved_ = false;
     puzzleHintSquare_ = reti::SQ_NONE;
+    puzzleHintText_.clear();
+    puzzleHintTag_.clear();
+    algPreviewFrom_ = reti::SQ_NONE;
+    algPreviewTo_ = reti::SQ_NONE;
     activeAscentRungElo_ = 0;
 
     auto startBoard = reti::BoardState::fromFen(puz->fen).value_or(reti::BoardState::initial());
@@ -1331,9 +1509,9 @@ void Backend::requestPuzzleHint() {
     QString promo = (expected->promotion != reti::PieceType::None && expected->promotion != reti::PieceType::Queen)
                         ? " Look closely at the promotion piece."
                         : "";
-    moveComment_ = QString("Hint: Look closely at your %1 on %2.%3")
-                       .arg(pieceKeyName(p.type), QString::fromStdString(reti::sqName(expected->from)), promo);
-    moveCommentTag_ = QString("Hint · %1").arg(QString::fromStdString(activePuzzle_->theme));
+    puzzleHintText_ = QString("Look closely at your %1 on %2.%3")
+                          .arg(pieceKeyName(p.type), QString::fromStdString(reti::sqName(expected->from)), promo);
+    puzzleHintTag_ = QString("Hint · %1").arg(QString::fromStdString(activePuzzle_->theme));
     ++boardRevision_;
     emit boardChanged();
     emit commentaryChanged();
@@ -1373,6 +1551,8 @@ void Backend::handlePuzzleHumanMove(const reti::ChessMove &move, bool animateGli
         solvedPuzzleIds_.insert(puz.id);
         puzzleSolved_ = true;
         puzzleHintSquare_ = reti::SQ_NONE;
+        puzzleHintText_.clear();
+        puzzleHintTag_.clear();
         sound_->playGameOver(false, soundEnabled_, activeTablePalette().soundProfile, false, puz.expectMate);
         moveComment_ = QString::fromStdString(puz.solvedNote);
         moveCommentTag_ = QString("Solved · %1").arg(QString::fromStdString(puz.title));
@@ -1386,6 +1566,8 @@ void Backend::handlePuzzleHumanMove(const reti::ChessMove &move, bool animateGli
     moveComment_ = (rem == 1) ? "Good move — find the finishing blow." : "Right on track — keep the forcing sequence going.";
     moveCommentTag_ = QString("Correct · %1").arg(QString::fromStdString(puz.theme));
     puzzleHintSquare_ = reti::SQ_NONE;
+    puzzleHintText_.clear();
+    puzzleHintTag_.clear();
     isEngineThinking_ = true;
     emit stateChanged();
     emit commentaryChanged();
@@ -1507,6 +1689,45 @@ void Backend::requestCoachingHint() {
     }).detach();
 }
 
+void Backend::playCoachingHintMove() {
+    if (!hasCoachingHint_ || !isHumanTurn() || isPuzzleMode() || hasPendingPromotion()) return;
+    const int from = hintFrom_;
+    const int to = hintTo_;
+    const QString expectedSan = hintSan_;
+    const auto legal = reti::MoveGen::legalMoves(board_);
+    std::optional<reti::ChessMove> chosen;
+    for (const auto &m : legal) {
+        if (m.from == from && m.to == to) {
+            if (QString::fromStdString(reti::MoveGen::toSan(board_, m, &legal)) == expectedSan) {
+                chosen = m;
+                break;
+            }
+            if (!chosen.has_value()) chosen = m;
+        }
+    }
+    if (chosen.has_value()) commitMove(*chosen, true);
+}
+
+void Backend::dismissCoachingHint() {
+    ++hintGen_;
+    const bool hadAny = isHintThinking_ || hasCoachingHint_ ||
+                        puzzleHintSquare_ != reti::SQ_NONE || !puzzleHintText_.isEmpty();
+    isHintThinking_ = false;
+    hasCoachingHint_ = false;
+    hintFrom_ = reti::SQ_NONE;
+    hintTo_ = reti::SQ_NONE;
+    hintSan_.clear();
+    hintExplanation_.clear();
+    puzzleHintSquare_ = reti::SQ_NONE;
+    puzzleHintText_.clear();
+    puzzleHintTag_.clear();
+    if (hadAny) {
+        ++boardRevision_;
+        emit boardChanged();
+        emit commentaryChanged();
+    }
+}
+
 void Backend::showPreviousComment() {
     if (canSwipeToPreviousComment() && !viewingPreviousComment_) {
         viewingPreviousComment_ = true;
@@ -1588,6 +1809,20 @@ QString Backend::exportPgn() const {
         playerLabelFor(reti::Side::White).toStdString(),
         playerLabelFor(reti::Side::Black).toStdString(),
         openingWhisper_.toStdString()));
+}
+
+void Backend::copyPgnToClipboard() {
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        if (auto *cb = QGuiApplication::clipboard()) cb->setText(exportPgn());
+    }
+    emit toastRequested("PGN copied to clipboard");
+}
+
+void Backend::copyFenToClipboard() {
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        if (auto *cb = QGuiApplication::clipboard()) cb->setText(fen());
+    }
+    emit toastRequested("FEN copied to clipboard");
 }
 
 QVariantMap Backend::inspectSnapshot() const {

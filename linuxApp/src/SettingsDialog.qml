@@ -14,6 +14,7 @@ Dialog {
     Material.roundedScale: theme.radius
 
     readonly property var pal: backend.palette
+    property int focusRow: -1
     readonly property int activeTableIndex: {
         var list = backend.tables
         for (var i = 0; i < list.length; ++i) {
@@ -26,8 +27,44 @@ Dialog {
         return list.length > dlg.activeTableIndex ? list[dlg.activeTableIndex] : null
     }
 
+    function stepTable(delta) {
+        var list = backend.tables
+        if (list.length === 0) return
+        var next = (dlg.activeTableIndex + delta + list.length) % list.length
+        backend.selectTable(list[next].key)
+        tableCarousel.positionViewAtIndex(next, ListView.Contain)
+    }
+
+    function ensureFocusRowVisible() {
+        var approxY = [0, 210, 270, 355, 410, 465, 520, 575, 630, 685, 860, 960]
+        if (dlg.focusRow < 0 || dlg.focusRow >= approxY.length) return
+        var y = approxY[dlg.focusRow]
+        var maxY = Math.max(0, setFlick.contentHeight - setFlick.height)
+        if (y < setFlick.contentY + 24) setFlick.contentY = Math.max(0, y - 24)
+        else if (y + 80 > setFlick.contentY + setFlick.height) setFlick.contentY = Math.min(maxY, y + 80 - setFlick.height)
+    }
+
+    function activateFocusRow() {
+        switch (dlg.focusRow) {
+        case 0: dlg.close(); break
+        case 1: backend.selectEngineKind("native"); break
+        case 2: backend.selectEngineKind("maia3"); break
+        case 3: backend.setSoundEnabled(!backend.soundEnabled); break
+        case 4: backend.setTableAnimations(!backend.tableAnimations); break
+        case 5: backend.setShowCoordinates(!backend.showCoordinates); break
+        case 6: backend.setShowLegalHints(!backend.showLegalHints); break
+        case 7: backend.setMoveCommentary(!backend.moveCommentary); break
+        case 8: backend.setCoachingHints(!backend.coachingHints); break
+        case 9: backend.toggleZenMode(); break
+        case 10: Qt.openUrlExternally("https://github.com/z1d0v"); break
+        case 11: backend.startReti1921Study(); dlg.close(); break
+        }
+    }
+
     onOpened: {
+        dlg.focusRow = -1
         tableCarousel.positionViewAtIndex(Math.max(0, dlg.activeTableIndex - 1), ListView.Beginning)
+        setFlick.forceActiveFocus()
     }
 
     background: Rectangle {
@@ -37,19 +74,26 @@ Dialog {
         radius: Math.max(12, Math.min(16, theme.radius + 8))
     }
 
-    // Sleek custom pill toggle row (exact mobile RetiToggleRow rhythm)
-    component RetiToggleRow: Item {
+    // Sleek custom pill toggle row (exact mobile RetiToggleRow rhythm + subtle keyboard focus ring)
+    component RetiToggleRow: Rectangle {
         id: trow
         property string title: ""
         property string subtitle: ""
         property bool checked: false
+        property bool keyFocused: false
         signal toggled(bool value)
 
         Layout.fillWidth: true
         implicitHeight: 50
+        radius: 9
+        color: trow.keyFocused ? pal.accentWash : "transparent"
+        border.width: trow.keyFocused ? 1 : 0
+        border.color: pal.accentHairline
 
         RowLayout {
             anchors.fill: parent
+            anchors.leftMargin: trow.keyFocused ? 8 : 0
+            anchors.rightMargin: trow.keyFocused ? 8 : 0
             spacing: 14
 
             ColumnLayout {
@@ -110,11 +154,14 @@ Dialog {
         property string value: ""
         property bool accentValue: false
         property bool clickable: false
+        property bool keyFocused: false
         signal clicked()
 
         Layout.fillWidth: true
         Layout.preferredHeight: 38
-        color: mrow.clickable && mrowArea.containsMouse ? pal.surfacePressed : "transparent"
+        color: mrow.keyFocused
+                   ? pal.accentWash
+                   : (mrow.clickable && mrowArea.containsMouse ? pal.surfacePressed : "transparent")
 
         RowLayout {
             anchors.fill: parent
@@ -161,6 +208,7 @@ Dialog {
 
     contentItem: Flickable {
         id: setFlick
+        focus: true
         implicitWidth: 544
         implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 84 : 640), setCol.implicitHeight + 40)
         contentWidth: width
@@ -168,6 +216,34 @@ Dialog {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        Keys.onDownPressed: function(event) {
+            dlg.focusRow = (dlg.focusRow < 0) ? 0 : Math.min(11, dlg.focusRow + 1)
+            dlg.ensureFocusRowVisible()
+            event.accepted = true
+        }
+        Keys.onUpPressed: function(event) {
+            dlg.focusRow = (dlg.focusRow <= 0) ? 0 : (dlg.focusRow - 1)
+            dlg.ensureFocusRowVisible()
+            event.accepted = true
+        }
+        Keys.onLeftPressed: function(event) {
+            if (dlg.focusRow <= 0) { dlg.focusRow = 0; dlg.stepTable(-1) }
+            event.accepted = true
+        }
+        Keys.onRightPressed: function(event) {
+            if (dlg.focusRow <= 0) { dlg.focusRow = 0; dlg.stepTable(1) }
+            event.accepted = true
+        }
+        Keys.onSpacePressed: function(event) {
+            if (dlg.focusRow >= 0) dlg.activateFocusRow()
+            event.accepted = true
+        }
+        Keys.onReturnPressed: function(event) {
+            if (dlg.focusRow >= 0) dlg.activateFocusRow()
+            event.accepted = true
+        }
+        Keys.onEscapePressed: function(event) { dlg.close(); event.accepted = true }
 
         ColumnLayout {
             id: setCol
@@ -475,8 +551,8 @@ Dialog {
                     implicitHeight: 54
                     radius: 10
                     color: nativeCard.sel ? pal.accentWash : (nativeArea.containsMouse ? pal.surfacePressed : pal.surface)
-                    border.width: 1
-                    border.color: nativeCard.sel ? pal.accent : pal.hairline
+                    border.width: dlg.focusRow === 1 ? 1.5 : 1
+                    border.color: (nativeCard.sel || dlg.focusRow === 1) ? pal.accent : pal.hairline
 
                     RowLayout {
                         anchors.fill: parent
@@ -523,8 +599,8 @@ Dialog {
                     implicitHeight: 54
                     radius: 10
                     color: maiaCard.sel ? pal.accentWash : (maiaArea.containsMouse ? pal.surfacePressed : pal.surface)
-                    border.width: 1
-                    border.color: maiaCard.sel ? pal.accent : pal.hairline
+                    border.width: dlg.focusRow === 2 ? 1.5 : 1
+                    border.color: (maiaCard.sel || dlg.focusRow === 2) ? pal.accent : pal.hairline
 
                     RowLayout {
                         anchors.fill: parent
@@ -591,42 +667,49 @@ Dialog {
                     title: qsTr("Sound effects")
                     subtitle: qsTr("Per-table synthesized acoustics & duel sounds")
                     checked: backend.soundEnabled
+                    keyFocused: dlg.focusRow === 3
                     onToggled: function(v) { backend.setSoundEnabled(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Table animations")
                     subtitle: qsTr("Signature glides, Zen ink & capture duels (off for simple mode)")
                     checked: backend.tableAnimations
+                    keyFocused: dlg.focusRow === 4
                     onToggled: function(v) { backend.setTableAnimations(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Board coordinates")
                     subtitle: qsTr("Files a–h and ranks 1–8 tucked inside edge squares")
                     checked: backend.showCoordinates
+                    keyFocused: dlg.focusRow === 5
                     onToggled: function(v) { backend.setShowCoordinates(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Legal move hints")
                     subtitle: qsTr("Subtle dots on empty legal destination squares when a piece is selected")
                     checked: backend.showLegalHints
+                    keyFocused: dlg.focusRow === 6
                     onToggled: function(v) { backend.setShowLegalHints(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Move commentary")
                     subtitle: qsTr("Balanced chess insights — scroll or press [ to peek at the previous move")
                     checked: backend.moveCommentary
+                    keyFocused: dlg.focusRow === 7
                     onToggled: function(v) { backend.setMoveCommentary(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Coaching hints")
                     subtitle: qsTr("Suggests a move with a strategic & tactical explanation (casual AI only)")
                     checked: backend.coachingHints
+                    keyFocused: dlg.focusRow === 8
                     onToggled: function(v) { backend.setCoachingHints(v) }
                 }
                 RetiToggleRow {
                     title: qsTr("Zen mode")
                     subtitle: qsTr("Hide header, companion cards, and footer for pure focus")
                     checked: backend.zenMode
+                    keyFocused: dlg.focusRow === 9
                     onToggled: function() { backend.toggleZenMode() }
                 }
             }
@@ -757,6 +840,7 @@ Dialog {
                             value: "z1d0v"
                             accentValue: true
                             clickable: true
+                            keyFocused: dlg.focusRow === 10
                             onClicked: Qt.openUrlExternally("https://github.com/z1d0v")
                         }
 
@@ -784,7 +868,9 @@ Dialog {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: studyRow.implicitHeight + 26
-                            color: studyRowArea.containsMouse ? pal.accentWash : Qt.rgba(pal.accentWash.r, pal.accentWash.g, pal.accentWash.b, pal.accentWash.a * 0.65)
+                            color: (studyRowArea.containsMouse || dlg.focusRow === 11)
+                                       ? pal.accentWash
+                                       : Qt.rgba(pal.accentWash.r, pal.accentWash.g, pal.accentWash.b, pal.accentWash.a * 0.65)
 
                             RowLayout {
                                 id: studyRow

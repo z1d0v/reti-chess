@@ -18,10 +18,13 @@ Dialog {
     readonly property var pal: backend.palette
     property int chosenStartElo: backend.ascentWarmStartElo > 0 ? backend.ascentWarmStartElo : 600
     property string chosenClock: "untimed"
+    property int focusRow: -1
 
     onAboutToShow: {
+        dlg.focusRow = -1
         dlg.chosenStartElo = backend.ascentWarmStartElo > 0 ? backend.ascentWarmStartElo : 600
     }
+    onOpened: ascFlick.forceActiveFocus()
 
     background: Rectangle {
         color: pal.surfaceElev
@@ -32,6 +35,7 @@ Dialog {
 
     contentItem: Flickable {
         id: ascFlick
+        focus: true
         implicitWidth: 496
         implicitHeight: Math.min((Overlay.overlay ? Overlay.overlay.height - 84 : 620), ascCol.implicitHeight + 40)
         contentWidth: width
@@ -39,6 +43,39 @@ Dialog {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        Keys.onPressed: function(event) {
+            var clocks = ["untimed", "3+2", "5+0", "10+0", "15+10"]
+            if (event.key === Qt.Key_Escape) { dlg.close(); event.accepted = true; return }
+            if (!backend.hasAscentRun) {
+                var hasWarm = backend.ascentWarmStartElo > 0
+                if (event.key === Qt.Key_Up) {
+                    dlg.focusRow = hasWarm ? 0 : 1; event.accepted = true
+                } else if (event.key === Qt.Key_Down) {
+                    dlg.focusRow = 1; event.accepted = true
+                } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+                    var d = (event.key === Qt.Key_Right) ? 1 : -1
+                    if (hasWarm && dlg.focusRow === 0) {
+                        dlg.chosenStartElo = (dlg.chosenStartElo === 600) ? backend.ascentWarmStartElo : 600
+                    } else {
+                        dlg.focusRow = 1
+                        var ci = clocks.indexOf(dlg.chosenClock)
+                        if (ci < 0) ci = 0
+                        dlg.chosenClock = clocks[(ci + d + clocks.length) % clocks.length]
+                    }
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    backend.startAscent(dlg.chosenStartElo, dlg.chosenClock)
+                    dlg.close()
+                    event.accepted = true
+                }
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (backend.ascentFinished) backend.replayAscentSameSetup()
+                else if (!(backend.isAscentGame && !backend.isGameOver)) backend.launchNextAscentRung()
+                dlg.close()
+                event.accepted = true
+            }
+        }
 
         ColumnLayout {
             id: ascCol
@@ -219,7 +256,7 @@ Dialog {
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.0
-                    color: pal.muted
+                    color: dlg.focusRow === 0 ? pal.accent : pal.muted
                 }
 
                 RowLayout {
@@ -294,7 +331,7 @@ Dialog {
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.0
-                        color: pal.muted
+                        color: dlg.focusRow === 1 ? pal.accent : pal.muted
                     }
                     Item { Layout.fillWidth: true }
                     Label {

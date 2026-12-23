@@ -902,6 +902,109 @@ std::string toSan(const BoardState &state, const ChessMove &move,
     return out;
 }
 
+AlgebraicMatchResult matchAlgebraic(const BoardState &state, const std::string &rawQuery) {
+    AlgebraicMatchResult res;
+    std::string q;
+    q.reserve(rawQuery.size());
+    for (char c : rawQuery) {
+        if (!std::isspace(static_cast<unsigned char>(c))) q.push_back(c);
+    }
+    while (!q.empty() && (q.back() == '+' || q.back() == '#' || q.back() == '!' || q.back() == '?')) {
+        q.pop_back();
+    }
+    if (q.empty()) return res;
+
+    auto toLowerStr = [](std::string s) {
+        for (char &c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    auto cleanSan = [](std::string s) {
+        while (!s.empty() && (s.back() == '+' || s.back() == '#')) s.pop_back();
+        return s;
+    };
+    auto stripXEq = [](const std::string &s) {
+        std::string out;
+        out.reserve(s.size());
+        for (char c : s) {
+            if (c != 'x' && c != 'X' && c != '=') out.push_back(c);
+        }
+        return out;
+    };
+    auto normalizeCastle = [&](const std::string &s) {
+        const std::string l = toLowerStr(s);
+        if (l == "0-0-0" || l == "o-o-o" || l == "ooo" || l == "000") return std::string("O-O-O");
+        if (l == "0-0" || l == "o-o" || l == "oo" || l == "00") return std::string("O-O");
+        return s;
+    };
+
+    const std::string qNorm = normalizeCastle(q);
+    const std::string qLow = toLowerStr(qNorm);
+    const std::string qNoX = stripXEq(qNorm);
+    const std::string qNoXLow = toLowerStr(qNoX);
+
+    const auto legal = legalMoves(state);
+    std::vector<AlgebraicCandidate> all;
+    all.reserve(legal.size());
+    for (const auto &m : legal) {
+        all.push_back({m, toSan(state, m, &legal)});
+    }
+
+    // 1. Exact matches in strict priority order:
+    //    (a) case-sensitive SAN, (b) UCI, (c) case-sensitive SAN ignoring 'x'/'=',
+    //    (d) case-insensitive SAN, (e) case-insensitive SAN ignoring 'x'/'='.
+    auto tryExact = [&](auto pred) -> std::optional<AlgebraicCandidate> {
+        int count = 0;
+        std::optional<AlgebraicCandidate> hit;
+        for (const auto &c : all) {
+            if (pred(c)) {
+                ++count;
+                hit = c;
+            }
+        }
+        return (count == 1) ? hit : std::nullopt;
+    };
+
+    res.exact = tryExact([&](const AlgebraicCandidate &c) { return cleanSan(c.san) == qNorm; });
+    if (!res.exact.has_value()) {
+        res.exact = tryExact([&](const AlgebraicCandidate &c) { return toLowerStr(c.move.uci()) == qLow; });
+    }
+    if (!res.exact.has_value()) {
+        res.exact = tryExact([&](const AlgebraicCandidate &c) { return stripXEq(cleanSan(c.san)) == qNoX; });
+    }
+    if (!res.exact.has_value()) {
+        res.exact = tryExact([&](const AlgebraicCandidate &c) { return toLowerStr(cleanSan(c.san)) == qLow; });
+    }
+    if (!res.exact.has_value()) {
+        res.exact = tryExact([&](const AlgebraicCandidate &c) { return toLowerStr(stripXEq(cleanSan(c.san))) == qNoXLow; });
+    }
+
+    // 2. Prefix candidates (exact match first, then case-sensitive prefix, then case-insensitive / UCI prefix).
+    auto addUnique = [&](const AlgebraicCandidate &c) {
+        if (res.candidates.size() >= 6) return;
+        for (const auto &ex : res.candidates) {
+            if (ex.move == c.move) return;
+        }
+        res.candidates.push_back(c);
+    };
+    auto startsWith = [](const std::string &s, const std::string &prefix) {
+        return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
+    };
+
+    if (res.exact.has_value()) addUnique(*res.exact);
+    for (const auto &c : all) {
+        const std::string cs = cleanSan(c.san);
+        if (startsWith(cs, qNorm) || startsWith(stripXEq(cs), qNoX)) addUnique(c);
+    }
+    for (const auto &c : all) {
+        const std::string csLow = toLowerStr(cleanSan(c.san));
+        const std::string uciLow = toLowerStr(c.move.uci());
+        if (startsWith(csLow, qLow) || startsWith(stripXEq(csLow), qNoXLow) || startsWith(uciLow, qLow)) {
+            addUnique(c);
+        }
+    }
+    return res;
+}
+
 } // namespace MoveGen
 
 // -----------------------------------------------------------------------------

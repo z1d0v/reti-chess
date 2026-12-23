@@ -67,6 +67,8 @@ class Backend : public QObject {
     Q_PROPERTY(bool bottomPlayerThinking READ bottomPlayerThinking NOTIFY stateChanged)
     Q_PROPERTY(QString topClockText READ topClockText NOTIFY clockChanged)
     Q_PROPERTY(QString bottomClockText READ bottomClockText NOTIFY clockChanged)
+    Q_PROPERTY(bool topClockLow READ topClockLow NOTIFY clockChanged)
+    Q_PROPERTY(bool bottomClockLow READ bottomClockLow NOTIFY clockChanged)
     Q_PROPERTY(bool isTimed READ isTimed NOTIFY stateChanged)
     Q_PROPERTY(QVariantList topCaptured READ topCaptured NOTIFY boardChanged)
     Q_PROPERTY(QVariantList bottomCaptured READ bottomCaptured NOTIFY boardChanged)
@@ -79,10 +81,17 @@ class Backend : public QObject {
     Q_PROPERTY(bool hasPendingPromotion READ hasPendingPromotion NOTIFY stateChanged)
     Q_PROPERTY(bool pendingPromotionIsWhite READ pendingPromotionIsWhite NOTIFY stateChanged)
 
-    // Commentary & Coaching Hint
+    // Commentary & Coaching Hint (separated streams for wide desktop + combined for narrow mobile)
     Q_PROPERTY(QString displayComment READ displayComment NOTIFY commentaryChanged)
     Q_PROPERTY(QString displayCommentTag READ displayCommentTag NOTIFY commentaryChanged)
     Q_PROPERTY(bool displayCommentAccent READ displayCommentAccent NOTIFY commentaryChanged)
+    Q_PROPERTY(QString moveCommentText READ moveCommentText NOTIFY commentaryChanged)
+    Q_PROPERTY(QString moveCommentTagText READ moveCommentTagText NOTIFY commentaryChanged)
+    Q_PROPERTY(bool coachHintVisible READ coachHintVisible NOTIFY commentaryChanged)
+    Q_PROPERTY(bool coachHintThinking READ coachHintThinking NOTIFY commentaryChanged)
+    Q_PROPERTY(QString coachHintTag READ coachHintTag NOTIFY commentaryChanged)
+    Q_PROPERTY(QString coachHintText READ coachHintText NOTIFY commentaryChanged)
+    Q_PROPERTY(QString coachHintSan READ coachHintSan NOTIFY commentaryChanged)
     Q_PROPERTY(bool viewingPreviousComment READ viewingPreviousComment NOTIFY commentaryChanged)
     Q_PROPERTY(bool canSwipeToPreviousComment READ canSwipeToPreviousComment NOTIFY commentaryChanged)
     Q_PROPERTY(bool hasCoachingHint READ hasCoachingHint NOTIFY commentaryChanged)
@@ -147,6 +156,8 @@ public:
     int checkedKingSquare() const;
     int puzzleHintSquare() const { return puzzleHintSquare_; }
     std::optional<std::pair<int, int>> coachingHintArrow() const;
+    std::optional<std::pair<int, int>> algebraicPreviewArrow() const;
+    std::vector<reti::ChessMove> cursorPreviewMoves() const;
     const MoveAnimSnapshot &lastAnim() const { return lastAnim_; }
     int cursorSquare() const { return cursorSquare_; }
     bool cursorVisible() const { return cursorVisible_; }
@@ -179,6 +190,8 @@ public:
     bool bottomPlayerThinking() const;
     QString topClockText() const;
     QString bottomClockText() const;
+    bool topClockLow() const;
+    bool bottomClockLow() const;
     bool isTimed() const { return reti::clockIsTimed(clockPreset_) && !isPuzzleMode(); }
     QVariantList topCaptured() const;
     QVariantList bottomCaptured() const;
@@ -193,6 +206,13 @@ public:
     QString displayComment() const;
     QString displayCommentTag() const;
     bool displayCommentAccent() const;
+    QString moveCommentText() const;
+    QString moveCommentTagText() const;
+    bool coachHintVisible() const;
+    bool coachHintThinking() const { return isHintThinking_; }
+    QString coachHintTag() const;
+    QString coachHintText() const;
+    QString coachHintSan() const;
     bool viewingPreviousComment() const { return viewingPreviousComment_ && !previousMoveComment_.isEmpty(); }
     bool canSwipeToPreviousComment() const;
     bool hasCoachingHint() const { return hasCoachingHint_; }
@@ -245,10 +265,14 @@ public:
     Q_INVOKABLE void dismissPromotion();
     Q_INVOKABLE void skipActiveCaptureAnimation();
 
-    // Keyboard board navigation
+    // Keyboard board navigation & algebraic move entry
     Q_INVOKABLE void moveCursor(int dCol, int dRow);
+    Q_INVOKABLE void cycleBoardCursor(int delta);
     Q_INVOKABLE void activateCursor();
     Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE QVariantMap previewAlgebraicInput(const QString &text);
+    Q_INVOKABLE bool submitAlgebraicMove(const QString &text);
+    Q_INVOKABLE void clearAlgebraicPreview();
 
     // Game lifecycle
     Q_INVOKABLE void startNewGame(const QString &modeId, const QString &sidePref,
@@ -277,6 +301,8 @@ public:
 
     // Commentary & Coaching Hint
     Q_INVOKABLE void requestCoachingHint();
+    Q_INVOKABLE void playCoachingHintMove();
+    Q_INVOKABLE void dismissCoachingHint();
     Q_INVOKABLE void showPreviousComment();
     Q_INVOKABLE void showCurrentComment();
     Q_INVOKABLE void toggleCommentView();
@@ -293,6 +319,8 @@ public:
     Q_INVOKABLE void setCoachingHints(bool v);
     Q_INVOKABLE void toggleZenMode();
     Q_INVOKABLE QString exportPgn() const;
+    Q_INVOKABLE void copyPgnToClipboard();
+    Q_INVOKABLE void copyFenToClipboard();
 
     // Headless CLI queries (for `reti inspect`, `reti export`, `reti legal`)
     QVariantMap inspectSnapshot() const;
@@ -308,6 +336,7 @@ signals:
     void overlayChanged();
     void requestResignConfirm();
     void animationSkipped();
+    void toastRequested(const QString &message);
 
 private:
     struct HistoryNode {
@@ -397,9 +426,11 @@ private:
     QString studyLabel_;
     reti::MaterialBalance material_;
 
-    // Keyboard cursor
+    // Keyboard cursor & algebraic preview
     int cursorSquare_ = reti::SQ_E2;
     bool cursorVisible_ = false;
+    int algPreviewFrom_ = reti::SQ_NONE;
+    int algPreviewTo_ = reti::SQ_NONE;
 
     // Commentary & Coaching Hint
     QString moveComment_;
@@ -428,6 +459,8 @@ private:
     int puzzleStepIndex_ = 0;
     bool puzzleSolved_ = false;
     int puzzleHintSquare_ = reti::SQ_NONE;
+    QString puzzleHintText_;
+    QString puzzleHintTag_;
     std::set<std::string> solvedPuzzleIds_;
 
     // Overlays
