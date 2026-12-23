@@ -40,22 +40,6 @@ private:
     int pointToSquare(QPointF pos, qreal sqPx, reti::Side orient) const;
     void syncAnimationFromBackend();
     void tickAnimation();
-
-    void drawRoninDuel(QPainter &p, qreal prog, QPointF fromTl, QPointF toTl,
-                       reti::Piece atk, reti::Piece def, const reti::TablePalette &pal,
-                       qreal sqPx, qreal atkRot, qreal defRot) const;
-    void drawWashiZenCapture(QPainter &p, qreal prog, QPointF fromTl, QPointF toTl, QPointF capTl,
-                             reti::Piece atk, reti::Piece def, const reti::TablePalette &pal,
-                             qreal sqPx, qreal atkRot, qreal defRot) const;
-    void drawFableScuffle(QPainter &p, qreal prog, QPointF fromTl, QPointF toTl,
-                          reti::Piece atk, reti::Piece def, const reti::TablePalette &pal,
-                          qreal sqPx, qreal atkRot, qreal defRot) const;
-    void drawModernCapture(QPainter &p, qreal prog, QPointF fromTl, QPointF toTl, QPointF capTl,
-                           reti::Piece atk, reti::Piece def, const reti::TablePalette &pal,
-                           qreal sqPx, qreal atkRot, qreal defRot) const;
-    void drawWalnutCapture(QPainter &p, qreal prog, QPointF fromTl, QPointF toTl, QPointF capTl,
-                           reti::Piece atk, reti::Piece def, const reti::TablePalette &pal,
-                           qreal sqPx, qreal atkRot, qreal defRot) const;
     void drawHintOverlay(QPainter &p, int fromSq, int toSq, const reti::TablePalette &pal,
                          qreal sqPx, reti::Side orient) const;
 
