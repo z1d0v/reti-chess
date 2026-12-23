@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Reti
+Comment=Offline chess with six bespoke tables, martial arts duels, Ascent Elo ladder & Maia-3 AI
+Comment[da]=Offline skak med seks borde, dueller, Ascent-stige og Maia-3 AI
+Exec=reti open
+Icon=reti
+Terminal=false
+Categories=Game;BoardGame;
+StartupWMClass=reti

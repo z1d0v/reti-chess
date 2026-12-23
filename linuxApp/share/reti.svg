@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 80 80" width="108" height="108">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="14" y="14" width="80" height="80" rx="18" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <!-- Sunlit Ronin emerald courtyard background -->
+    <path fill="#6B9B71" d="M0,0h108v108h-108z" />
+    <path fill="#79A97F" d="M0,0 L108,0 L108,52 L0,64 Z" />
+    <!-- Ronin: Ornate Gilded Alabaster Imperial Knight with Crimson Plume -->
+    <g transform="translate(21,20) scale(0.66)">
+      <path
+        fill="#B9382C"
+        stroke="#232B33"
+        stroke-width="2.1"
+        stroke-linejoin="round"
+        d="M56,16 C75,16 83,31 78,48 Q70,40 65,37 Z" />
+      <path
+        fill="#FFFDF8"
+        stroke="#232B33"
+        stroke-width="2.9"
+        stroke-linejoin="round"
+        d="M29,74 C30,61 40,54 43,45 L33,49 C26,50 21,46 22,39 C23,33 30,27 38,22 L43,13 L50,19 L56,14 L59,23 C71,29 76,47 71,74 Z" />
+      <path
+        fill="none"
+        stroke="#C59339"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        d="M56,25 C66,34 68,51 63,69 M26,38 L44,29 M44,54 L65,57" />
+      <path
+        fill="#232B33"
+        d="M38,29.5 A2.5,2.5 0 1,1 37.99,29.5 Z" />
+      <path
+        fill="#FFFDF8"
+        stroke="#232B33"
+        stroke-width="2.7"
+        d="M27,73 L73,73 L78,86 L22,86 Z" />
+      <path
+        fill="none"
+        stroke="#C59339"
+        stroke-width="2.3"
+        stroke-linecap="round"
+        d="M29,79.5 L71,79.5" />
+    </g>
+  </g>
+  <rect x="14.9" y="14.9" width="78.2" height="78.2" rx="17.2" fill="none" stroke="#4D7853" stroke-width="1.8" />
+</svg>
